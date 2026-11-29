@@ -331,14 +331,28 @@
             <span>Hit me</span>
           </button>
 
-          <!-- Tag Filter Select -->
+                    <!-- Tag Filter Select -->
           <div class="relative">
             <select id="tagFilterSelect" onchange="renderJokesView()" class="appearance-none pl-3 pr-8 py-2 rounded-xl bg-white dark:bg-brand-900 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm">
               <option value="all">All tags</option>
             </select>
             <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg>
           </div>
-        </div>
+
+          <!-- Sort By Select -->
+          <div class="relative">
+            <select id="jokeSortSelect" onchange="onJokeSortChange(this.value)" class="appearance-none pl-3 pr-8 py-2 rounded-xl bg-white dark:bg-brand-900 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm">
+              <option value="default">Sort: Default</option>
+              <option value="newest">Newest to Oldest</option>
+              <option value="oldest">Oldest to Newest</option>
+              <option value="popular">Most Popular (Tallies)</option>
+              <option value="needsWork">Needs Work (Fails / Kinda)</option>
+              <option value="longest">Longest to Shortest</option>
+              <option value="shortest">Shortest to Longest</option>
+            </select>
+            <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg>
+          </div>
+
 
         <!-- Collapsible Sections Toggle -->
         <button type="button" id="toggleAllGroupsBtn" onclick="toggleAllJokeGroups()" class="px-3 py-2 rounded-xl bg-white/80 dark:bg-brand-900/80 border border-slate-200/70 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-500 transition active:scale-95">
@@ -1683,7 +1697,8 @@ self.addEventListener('fetch', (event) => {
     const state = {
       activeTab: 'jokes',
       activeStatusFilter: 'All',
-      activeSetVibeFilter: 'All',
+            activeSetVibeFilter: 'All',
+      jokeSortBy: 'default',
       darkMode: false,
       showSetBanner: true,
       customApiKey: '',
@@ -1857,7 +1872,8 @@ self.addEventListener('fetch', (event) => {
           showSetBanner: state.showSetBanner,
           customApiKey: state.customApiKey,
           collapsedJokeGroups: state.collapsedJokeGroups,
-          collapsedSetGroups: state.collapsedSetGroups
+                    collapsedSetGroups: state.collapsedSetGroups,
+          jokeSortBy: state.jokeSortBy
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       } catch (e) {
@@ -1878,7 +1894,8 @@ self.addEventListener('fetch', (event) => {
         if (typeof saved.showSetBanner === 'boolean') state.showSetBanner = saved.showSetBanner;
         if (typeof saved.customApiKey === 'string') state.customApiKey = saved.customApiKey;
         if (saved.collapsedJokeGroups) state.collapsedJokeGroups = saved.collapsedJokeGroups;
-        if (saved.collapsedSetGroups) state.collapsedSetGroups = saved.collapsedSetGroups;
+                if (saved.collapsedSetGroups) state.collapsedSetGroups = saved.collapsedSetGroups;
+        if (typeof saved.jokeSortBy === 'string') state.jokeSortBy = saved.jokeSortBy;
         return true;
       } catch (e) {
         return false;
@@ -2146,13 +2163,65 @@ self.addEventListener('fetch', (event) => {
     /* =========================================================================
        6. VIEW 1: JOKES LIBRARY (Search, Status Cards, Collapsible Color Sections)
     ========================================================================= */
+    function onJokeSortChange(val) {
+      state.jokeSortBy = val || 'default';
+      saveState();
+      renderJokesView();
+    }
+
+    function sortJokesList(list) {
+      const sortBy = state.jokeSortBy || 'default';
+      if (sortBy === 'default') return list;
+
+      const copy = [...list];
+      copy.sort((a, b) => {
+        if (sortBy === 'newest') {
+          return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+        }
+        if (sortBy === 'oldest') {
+          return (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0);
+        }
+        if (sortBy === 'longest') {
+          return getJokeTotalSeconds(b) - getJokeTotalSeconds(a);
+        }
+        if (sortBy === 'shortest') {
+          return getJokeTotalSeconds(a) - getJokeTotalSeconds(b);
+        }
+        if (sortBy === 'popular') {
+          const sa = getJokeStats(a);
+          const sb = getJokeStats(b);
+          const aHas = sa.total > 0 ? 1 : 0;
+          const bHas = sb.total > 0 ? 1 : 0;
+          if (aHas !== bHas) return bHas - aHas;
+          const scoreA = (sa.worked * 2) + (sa.kinda * 0.5) - (sa.bombed * 0.5);
+          const scoreB = (sb.worked * 2) + (sb.kinda * 0.5) - (sb.bombed * 0.5);
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          if ((sb.hitRate ?? -1) !== (sa.hitRate ?? -1)) return (sb.hitRate ?? -1) - (sa.hitRate ?? -1);
+          return sb.worked - sa.worked;
+        }
+        if (sortBy === 'needsWork') {
+          const sa = getJokeStats(a);
+          const sb = getJokeStats(b);
+          const aStruggle = (sa.bombed * 3) + (sa.kinda * 1.5);
+          const bStruggle = (sb.bombed * 3) + (sb.kinda * 1.5);
+          if (bStruggle !== aStruggle) return bStruggle - aStruggle;
+          const aRate = sa.hitRate === null ? 101 : sa.hitRate;
+          const bRate = sb.hitRate === null ? 101 : sb.hitRate;
+          if (aRate !== bRate) return aRate - bRate;
+          return sb.total - sa.total;
+        }
+        return 0;
+      });
+      return copy;
+    }
+
     function getFilteredJokes() {
       const q = (document.getElementById('jokeSearchInput').value || '').trim().toLowerCase();
       const tagFilter = document.getElementById('tagFilterSelect').value;
 
       document.getElementById('clearSearchBtn').classList.toggle('hidden', q.length === 0);
 
-      return state.jokes.filter(joke => {
+      const filtered = state.jokes.filter(joke => {
         if (state.activeStatusFilter !== 'All' && joke.status !== state.activeStatusFilter) return false;
         if (tagFilter !== 'all' && !(joke.tags || []).includes(tagFilter)) return false;
         if (q) {
@@ -2163,7 +2232,10 @@ self.addEventListener('fetch', (event) => {
         }
         return true;
       });
+
+      return sortJokesList(filtered);
     }
+
 
     function clearSearch() {
       document.getElementById('jokeSearchInput').value = '';
@@ -2183,6 +2255,9 @@ self.addEventListener('fetch', (event) => {
       tagSelect.innerHTML = `<option value="all">All tags</option>` +
         state.tags.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
       tagSelect.value = state.tags.some(t => t.id === currentTagVal) ? currentTagVal : 'all';
+
+      const sortSelect = document.getElementById('jokeSortSelect');
+      if (sortSelect) sortSelect.value = state.jokeSortBy || 'default';
 
       // 2. Render Horizontal Status Cards (Color-Coded)
       const pillsRow = document.getElementById('statusPillsRow');
