@@ -2171,21 +2171,25 @@ self.addEventListener('fetch', (event) => {
 
     function sortJokesList(list) {
       const sortBy = state.jokeSortBy || 'default';
-      if (sortBy === 'default') return list;
+      if (sortBy === 'default' || sortBy === 'custom') return list;
 
+      const indexMap = new Map(list.map((j, i) => [j.id, i]));
       const copy = [...list];
+
       copy.sort((a, b) => {
         if (sortBy === 'newest') {
-          return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+          const diff = (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0);
+          return diff !== 0 ? diff : indexMap.get(a.id) - indexMap.get(b.id);
         }
         if (sortBy === 'oldest') {
-          return (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0);
+          const diff = (Number(a.updatedAt || a.createdAt) || 0) - (Number(b.updatedAt || b.createdAt) || 0);
+          return diff !== 0 ? diff : indexMap.get(b.id) - indexMap.get(a.id);
         }
         if (sortBy === 'longest') {
-          return getJokeTotalSeconds(b) - getJokeTotalSeconds(a);
+          return Number(getJokeTotalSeconds(b)) - Number(getJokeTotalSeconds(a));
         }
         if (sortBy === 'shortest') {
-          return getJokeTotalSeconds(a) - getJokeTotalSeconds(b);
+          return Number(getJokeTotalSeconds(a)) - Number(getJokeTotalSeconds(b));
         }
         if (sortBy === 'popular') {
           const sa = getJokeStats(a);
@@ -2212,8 +2216,10 @@ self.addEventListener('fetch', (event) => {
         }
         return 0;
       });
+
       return copy;
     }
+
 
     function getFilteredJokes() {
       const q = (document.getElementById('jokeSearchInput').value || '').trim().toLowerCase();
@@ -2307,6 +2313,37 @@ self.addEventListener('fetch', (event) => {
       const groupOrder = state.activeStatusFilter === 'All'
         ? ['Thoughts', 'Unsorted', 'Material', 'Written', 'Development', 'Premise', 'Retired']
         : [state.activeStatusFilter];
+
+      // When viewing "All" with any Sort active, show one flat sorted list across all sections
+      if (state.activeStatusFilter === 'All' && state.jokeSortBy && state.jokeSortBy !== 'default' && state.jokeSortBy !== 'custom') {
+        const sortLabels = {
+          newest: 'Newest to Oldest',
+          oldest: 'Oldest to Newest',
+          popular: 'Most Popular (Tallies)',
+          needsWork: 'Needs Work (Fails / Kinda)',
+          longest: 'Longest to Shortest',
+          shortest: 'Shortest to Longest'
+        };
+        const totalSec = filtered.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
+        container.innerHTML = `
+          <div class="bg-white dark:bg-brand-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden border-l-4 border-l-brand-500">
+            <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-500 shrink-0"></span>
+                <span class="font-bold text-sm text-slate-900 dark:text-white truncate">${sortLabels[state.jokeSortBy] || 'Sorted'}</span>
+                <span class="text-xs font-medium text-slate-400 shrink-0">${filtered.length} · ${formatDuration(totalSec)}</span>
+              </div>
+              <button type="button" onclick="onJokeSortChange('default')" class="text-xs font-semibold text-brand-500 hover:underline shrink-0">Reset</button>
+            </div>
+            <div class="divide-y divide-slate-100 dark:divide-slate-800/80">
+              ${filtered.map(joke => renderJokeRowHTML(joke)).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+
 
       const visibleGroups = groupOrder
         .map(st => ({ status: st, items: filtered.filter(j => j.status === st) }))
