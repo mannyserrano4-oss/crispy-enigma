@@ -238,7 +238,7 @@
       animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* QR container centering */
+        /* QR container centering */
     #qrCanvasBox img, #qrCanvasBox canvas,
     #qrStageBox img, #qrStageBox canvas {
       margin: 0 auto;
@@ -246,7 +246,28 @@
       max-width: 100%;
       height: auto !important;
     }
+
+    /* Stage View Full-Screen Club Light Border (Yellow = 1 min left, Red = Time's Up) */
+    .stage-light-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: box-shadow 0.45s ease;
+      box-shadow: inset 0 0 0 0 transparent;
+    }
+    .stage-light-amber {
+      box-shadow: inset 0 0 0 6px #F59E0B, inset 0 0 40px rgba(245, 158, 11, 0.55);
+    }
+    @keyframes stageRedPulse {
+      0%, 100% { box-shadow: inset 0 0 0 8px #EF4444, inset 0 0 44px rgba(239, 68, 68, 0.72); }
+      50% { box-shadow: inset 0 0 0 11px #F87171, inset 0 0 64px rgba(239, 68, 68, 0.92); }
+    }
+    .stage-light-red {
+      animation: stageRedPulse 1.3s ease-in-out infinite;
+    }
   </style>
+
 </head>
 
 <body class="bg-[#F5F4FA] dark:bg-brand-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-brand-200 dark:selection:bg-brand-700">
@@ -1234,8 +1255,52 @@ Example:
           </div>
         </div>
 
+        <!-- Collapsible Inspiration Source -->
+        <div class="border border-sky-200/80 dark:border-sky-500/30 rounded-2xl overflow-hidden">
+          <button type="button" onclick="toggleEditorSection('sec-inspo')" class="w-full px-3.5 py-2.5 bg-sky-50/70 dark:bg-sky-500/15 flex items-center justify-between text-left">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+              Inspiration / Where It Came From (<span id="inspoSummaryBadge">None</span>)
+            </span>
+            <svg id="chev-sec-inspo" class="w-4 h-4 text-sky-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <div id="sec-inspo" class="accordion-body">
+            <div class="accordion-inner">
+              <div class="p-3.5 bg-white dark:bg-brand-900 space-y-2.5">
+                <div id="editJokeInspoChips" class="flex flex-wrap gap-1.5">
+                  <!-- Rendered dynamically -->
+                </div>
+                <input id="editJokeInspoNote" type="text" placeholder="Optional note (e.g., Overheard guy at Publix, late-night drive)..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Callbacks / Pairs With -->
+        <div class="border border-indigo-200/80 dark:border-indigo-500/30 rounded-2xl overflow-hidden">
+          <button type="button" onclick="toggleEditorSection('sec-callbacks')" class="w-full px-3.5 py-2.5 bg-indigo-50/70 dark:bg-indigo-500/15 flex items-center justify-between text-left">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
+              Callbacks / Pairs With (<span id="callbackCountBadge">0</span>)
+            </span>
+            <svg id="chev-sec-callbacks" class="w-4 h-4 text-indigo-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <div id="sec-callbacks" class="accordion-body">
+            <div class="accordion-inner">
+              <div class="p-3.5 bg-white dark:bg-brand-900 space-y-2.5">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Link an earlier joke that this bit calls back to. Set Builder will warn you if the setup bit isn't earlier in your set.</p>
+                <div id="editJokeCallbacksList" class="flex flex-wrap gap-1.5">
+                  <!-- Linked callbacks rendered dynamically -->
+                </div>
+                <select id="editJokeCallbackPicker" onchange="addCallbackToEditingJoke(this.value); this.value='';" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                  <option value="">+ Link a setup joke this calls back to...</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Collapsible Cutting Room Floor -->
         <div class="border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
+
           <button type="button" onclick="toggleEditorSection('sec-cut')" class="w-full px-3.5 py-2.5 bg-slate-50/90 dark:bg-slate-800/60 flex items-center justify-between text-left">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cutting Room Floor (Trimmed Lines)</span>
             <svg id="chev-sec-cut" class="w-4 h-4 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
@@ -1385,8 +1450,11 @@ Example:
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: STAGE / REHEARSAL MODE ==================== -->
+    <!-- ==================== MODAL 3: STAGE / REHEARSAL MODE ==================== -->
   <div id="stageModal" class="hidden modal-fullscreen fixed inset-0 z-50 bg-[#0B0A14] text-white flex flex-col">
+    <!-- Full-Screen Peripheral Club Light Border -->
+    <div id="stageLightBorder" class="stage-light-overlay"></div>
+
     <div class="px-4 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 safe-top">
       <div class="min-w-0">
         <h3 id="stageSetTitle" class="font-display font-bold text-lg truncate">Clean 5</h3>
@@ -1395,13 +1463,14 @@ Example:
       <div class="flex items-center gap-1.5 flex-wrap shrink-0">
         <button type="button" onclick="toggleStageCueBanner()" id="stageCueToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold transition">💡 Cue</button>
         <button type="button" onclick="toggleAllStageScripts()" id="stageExpandBtn" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">Expand All</button>
-        <button type="button" onclick="toggleStageTimer()" id="stageTimerBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-sm font-bold transition">
+        <button type="button" onclick="toggleStageTimer()" id="stageTimerBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-mono text-base sm:text-lg font-extrabold tracking-tight transition">
           ▶ 00:00
         </button>
-        <button type="button" onclick="resetStageTimer()" title="Reset Timer" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">↺</button>
-        <button type="button" onclick="closeStageModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">Close</button>
+        <button type="button" onclick="resetStageTimer()" title="Reset Timer" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">↺</button>
+        <button type="button" onclick="closeStageModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">Close</button>
       </div>
     </div>
+
 
     <!-- Collapsible & Editable Stage Memory Cue Banner -->
     <div id="stageCueBanner" class="hidden px-4 pt-3 max-w-2xl w-full mx-auto shrink-0">
@@ -1759,7 +1828,7 @@ self.addEventListener('fetch', (event) => {
       sleep: ["3 AM Thoughts", "Snooze Button", "Sleep Paralysis", "Alarm", "Melatonin"]
     };
 
-    // Quick-tap refinement cues for "What Punched It Up?"
+        // Quick-tap refinement cues for "What Punched It Up?"
     const PUNCH_UP_FACTORS = [
       { id: 'pause',      label: '⏱️ Pause / Beat' },
       { id: 'physical',   label: '🎭 Physical Cue' },
@@ -1770,6 +1839,19 @@ self.addEventListener('fetch', (event) => {
       { id: 'energy',     label: '🔊 Energy / Pacing' },
       { id: 'wording',    label: '✍️ Word Choice' }
     ];
+
+    // Quick-tap Inspiration Sources for Analytics Trends
+    const INSPO_SOURCES = [
+      { id: 'annoyance', label: '😤 Daily Annoyance' },
+      { id: 'convo',     label: '💬 Conversation / Text' },
+      { id: 'people',    label: '👀 People Watching' },
+      { id: 'shower',    label: '🚿 Shower / Late Night' },
+      { id: 'driving',   label: '🚗 Driving / Walking' },
+      { id: 'scrolling', label: '📱 Scrolling / News' },
+      { id: 'stage',     label: '🎤 Riffed On Stage' },
+      { id: 'app',       label: '✨ Spark / Word Chain' }
+    ];
+
 
     /* =========================================================================
        3. IN-MEMORY APPLICATION STATE & LOCALSTORAGE PERSISTENCE
@@ -1930,8 +2012,11 @@ self.addEventListener('fetch', (event) => {
       editingJokeTags: [],
       editingJokeAlts: [],
       editingJokeStats: { worked: 0, kinda: 0, bombed: 0 },
-      editingJokePunchUps: [],
+            editingJokePunchUps: [],
       selectedPunchUpFactors: [],
+      editingJokeInspoSources: [],
+      editingJokeCallbacks: [],
+
       editingSetId: null,
       editingSetTargetMin: 5,
       editingSetIsCustom: false,
@@ -2639,19 +2724,30 @@ self.addEventListener('fetch', (event) => {
       const st = getJokeStats(joke);
       state.editingJokeStats = { worked: st.worked, kinda: st.kinda, bombed: st.bombed };
       state.editingJokePunchUps = (joke.punchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] }));
-      state.selectedPunchUpFactors = [];
+            state.selectedPunchUpFactors = [];
       const puInput = document.getElementById('editJokePunchUpInput');
       if (puInput) puInput.value = '';
+
+      state.editingJokeInspoSources = [...(joke.inspo?.sources || [])];
+      const inspoNoteEl = document.getElementById('editJokeInspoNote');
+      if (inspoNoteEl) inspoNoteEl.value = joke.inspo?.note || '';
+
+      state.editingJokeCallbacks = [...(joke.callbackIds || [])].filter(cid => cid !== joke.id && state.jokes.some(x => x.id === cid));
 
       // Keep core Premise open, and secondary panels neatly collapsed until tapped
       setAccordionState('sec-premise', 'chev-sec-premise', true);
       setAccordionState('sec-alts', 'chev-sec-alts', false);
       setAccordionState('sec-perf', 'chev-sec-perf', false);
+      setAccordionState('sec-inspo', 'chev-sec-inspo', false);
+      setAccordionState('sec-callbacks', 'chev-sec-callbacks', false);
       setAccordionState('sec-cut', 'chev-sec-cut', false);
 
       renderEditingJokeTags();
       renderEditingJokeAlts();
       renderEditingJokePerformance();
+      renderEditingJokeInspo();
+      renderEditingJokeCallbacks();
+
       updateWordCountEstimate();
       updateJokeNavButtons();
 
@@ -2746,9 +2842,12 @@ self.addEventListener('fetch', (event) => {
         title: `${orig.title} (Copy)`,
         tags: [...(orig.tags || [])],
         alternates: (orig.alternates || []).map(a => ({ ...a, id: uid('alt') })),
-        stats: { worked: 0, kinda: 0, bombed: 0 },
+                stats: { worked: 0, kinda: 0, bombed: 0 },
         punchUps: (orig.punchUps || []).map(p => ({ ...p, id: uid('pu'), factors: [...(p.factors || [])] })),
+        inspo: orig.inspo ? { sources: [...(orig.inspo.sources || [])], note: orig.inspo.note || '' } : { sources: [], note: '' },
+        callbackIds: [...(orig.callbackIds || [])],
         updatedAt: Date.now()
+
       };
       state.jokes.unshift(copy);
       saveState();
@@ -3159,6 +3258,69 @@ self.addEventListener('fetch', (event) => {
       }).join('');
     }
 
+        // Inspo & Callback Editor Helpers
+    function toggleEditingJokeInspo(sourceId) {
+      const idx = state.editingJokeInspoSources.indexOf(sourceId);
+      if (idx === -1) state.editingJokeInspoSources.push(sourceId);
+      else state.editingJokeInspoSources.splice(idx, 1);
+      renderEditingJokeInspo();
+    }
+
+    function renderEditingJokeInspo() {
+      const wrap = document.getElementById('editJokeInspoChips');
+      const badge = document.getElementById('inspoSummaryBadge');
+      if (!wrap) return;
+      const count = state.editingJokeInspoSources.length;
+      if (badge) badge.textContent = count > 0 ? `${count} selected` : 'None';
+
+      wrap.innerHTML = INSPO_SOURCES.map(src => {
+        const active = state.editingJokeInspoSources.includes(src.id);
+        return `
+          <button type="button" onclick="toggleEditingJokeInspo('${src.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${
+            active
+              ? 'bg-sky-500 text-white border-sky-500 shadow-sm'
+              : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+          }">${src.label}</button>
+        `;
+      }).join('');
+    }
+
+    function renderEditingJokeCallbacks() {
+      const listEl = document.getElementById('editJokeCallbacksList');
+      const picker = document.getElementById('editJokeCallbackPicker');
+      const badge = document.getElementById('callbackCountBadge');
+      if (!listEl || !picker) return;
+
+      if (badge) badge.textContent = state.editingJokeCallbacks.length;
+
+      listEl.innerHTML = state.editingJokeCallbacks.map(cid => {
+        const target = state.jokes.find(j => j.id === cid);
+        if (!target) return '';
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 text-xs font-bold">
+            <span>🔗 ${escapeHtml(target.title)}</span>
+            <button type="button" onclick="removeCallbackFromEditingJoke('${cid}')" class="hover:opacity-70 font-bold">×</button>
+          </span>
+        `;
+      }).join('') || `<span class="text-xs text-slate-400 italic">No callbacks linked yet</span>`;
+
+      const available = state.jokes.filter(j => j.id !== state.editingJokeId && !state.editingJokeCallbacks.includes(j.id));
+      picker.innerHTML = `<option value="">+ Link a setup joke this calls back to...</option>` +
+        available.map(j => `<option value="${j.id}">${escapeHtml(j.title)} (${j.status})</option>`).join('');
+    }
+
+    function addCallbackToEditingJoke(jokeId) {
+      if (jokeId && jokeId !== state.editingJokeId && !state.editingJokeCallbacks.includes(jokeId)) {
+        state.editingJokeCallbacks.push(jokeId);
+        renderEditingJokeCallbacks();
+      }
+    }
+
+    function removeCallbackFromEditingJoke(jokeId) {
+      state.editingJokeCallbacks = state.editingJokeCallbacks.filter(id => id !== jokeId);
+      renderEditingJokeCallbacks();
+    }
+
     function saveJokeFromModal(silent = false) {
       const title = document.getElementById('editJokeTitle').value.trim() || 'Untitled Bit';
       const status = document.getElementById('editJokeStatus').value;
@@ -3189,8 +3351,14 @@ self.addEventListener('fetch', (event) => {
           bombed: state.editingJokeStats?.bombed || 0
         },
         punchUps: (state.editingJokePunchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] })),
+        inspo: {
+          sources: [...(state.editingJokeInspoSources || [])],
+          note: (document.getElementById('editJokeInspoNote')?.value || '').trim()
+        },
+        callbackIds: [...(state.editingJokeCallbacks || [])],
         updatedAt: Date.now()
       };
+
 
       if (state.editingJokeId) {
         const idx = state.jokes.findIndex(j => j.id === state.editingJokeId);
@@ -3219,7 +3387,11 @@ self.addEventListener('fetch', (event) => {
             onClick: () => {
               const delId = state.editingJokeId;
               state.jokes = state.jokes.filter(j => j.id !== delId);
+              state.jokes.forEach(j => {
+                if (Array.isArray(j.callbackIds)) j.callbackIds = j.callbackIds.filter(id => id !== delId);
+              });
               state.sets.forEach(s => { s.jokeIds = s.jokeIds.filter(id => id !== delId); });
+
               saveState();
               closeJokeModal();
               renderJokesView();
@@ -3655,14 +3827,22 @@ self.addEventListener('fetch', (event) => {
         : jokes.map((j, i) => {
           const st = getJokeStats(j);
           return `
-          <div class="rounded-2xl bg-white/5 border border-white/10 overflow-hidden">
+                    <div class="rounded-2xl bg-white/5 border border-white/10 overflow-hidden">
             <button type="button" onclick="document.getElementById('stageBody_${i}').classList.toggle('hidden')" class="w-full p-4 flex items-center justify-between text-left">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-7 h-7 rounded-xl bg-brand-500 text-white text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
-                <span class="font-bold text-base sm:text-lg text-white truncate">${escapeHtml(j.title)}</span>
+                <div class="min-w-0">
+                  <span class="block font-bold text-base sm:text-lg text-white truncate">${escapeHtml(j.title)}</span>
+                  ${(() => {
+                    const cbs = (j.callbackIds || []).map(cid => state.jokes.find(x => x.id === cid)).filter(Boolean);
+                    if (!cbs.length) return '';
+                    return `<span class="inline-block mt-0.5 text-[11px] font-semibold text-indigo-300 truncate">🔗 Callback → ${cbs.map(x => escapeHtml(x.title)).join(', ')}</span>`;
+                  })()}
+                </div>
               </div>
               <span class="font-mono text-xs text-slate-400 shrink-0 ml-2">${formatDuration(getJokeTotalSeconds(j))}</span>
             </button>
+
             <div id="stageBody_${i}" class="stage-script-body hidden px-4 pb-4 pt-1 border-t border-white/10 text-sm text-slate-200 leading-relaxed space-y-2">
               ${j.premise ? `<p class="text-xs italic text-brand-300">${escapeHtml(j.premise)}</p>` : ''}
               <div class="rich-editor">${j.body || '<span class="text-slate-500">No script written yet.</span>'}</div>
@@ -3682,8 +3862,10 @@ self.addEventListener('fetch', (event) => {
 
       cancelStageCueEditor();
       renderStageCueUI();
-      resetStageTimer();
+            resetStageTimer();
+      acquireStageWakeLock();
       openAnimatedModal('stageModal');
+
     }
 
     function logStageRep(jokeId, outcome, btnEl) {
@@ -3788,20 +3970,53 @@ self.addEventListener('fetch', (event) => {
       document.getElementById('stageExpandBtn').textContent = stageAllExpanded ? 'Titles Only' : 'Expand All';
     }
 
+        let stageWakeLock = null;
+
+    async function acquireStageWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !stageWakeLock) {
+          stageWakeLock = await navigator.wakeLock.request('screen');
+          stageWakeLock.addEventListener('release', () => { stageWakeLock = null; });
+        }
+      } catch (e) {}
+    }
+
+    function releaseStageWakeLock() {
+      try {
+        if (stageWakeLock) {
+          stageWakeLock.release();
+          stageWakeLock = null;
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      const stageEl = document.getElementById('stageModal');
+      if (document.visibilityState === 'visible' && stageEl && !stageEl.classList.contains('hidden')) {
+        acquireStageWakeLock();
+      }
+    });
+
     function updateStageTimerStyle(running) {
       const btn = document.getElementById('stageTimerBtn');
+      const borderEl = document.getElementById('stageLightBorder');
       const timeStr = `${String(Math.floor(stageElapsedSec / 60)).padStart(2, '0')}:${String(stageElapsedSec % 60).padStart(2, '0')}`;
       const icon = running ? '⏸' : '▶';
-      const pct = stageTargetSec > 0 ? stageElapsedSec / stageTargetSec : 0;
+      const remaining = stageTargetSec - stageElapsedSec;
+      const amberThreshold = stageTargetSec > 120 ? 60 : Math.ceil(stageTargetSec * 0.25);
 
-      if (pct >= 1) {
-        btn.className = 'px-3 py-1.5 rounded-xl bg-rose-500/30 border border-rose-400 text-rose-200 font-mono text-sm font-bold transition';
+      if (borderEl) borderEl.classList.remove('stage-light-amber', 'stage-light-red');
+
+      if (remaining <= 0) {
+        btn.className = 'px-3.5 py-2 rounded-xl bg-rose-500/35 border-2 border-rose-400 text-rose-100 font-mono text-base sm:text-lg font-extrabold tracking-tight transition shadow-lg shadow-rose-500/25';
         btn.textContent = `🔴 ${timeStr}`;
-      } else if (pct >= 0.8) {
-        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/70 text-amber-200 font-mono text-sm font-bold transition';
-        btn.textContent = `${icon} ${timeStr}`;
+        if (borderEl) borderEl.classList.add('stage-light-red');
+      } else if (remaining <= amberThreshold) {
+        btn.className = 'px-3.5 py-2 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-amber-100 font-mono text-base sm:text-lg font-extrabold tracking-tight transition shadow-lg shadow-amber-500/20';
+        btn.textContent = `🟡 ${timeStr}`;
+        if (borderEl) borderEl.classList.add('stage-light-amber');
       } else {
-        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-sm font-bold transition';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-mono text-base sm:text-lg font-extrabold tracking-tight transition';
         btn.textContent = `${icon} ${timeStr}`;
       }
     }
@@ -3819,6 +4034,7 @@ self.addEventListener('fetch', (event) => {
         stageTimerInterval = null;
         updateStageTimerStyle(false);
       } else {
+        acquireStageWakeLock();
         updateStageTimerStyle(true);
         stageTimerInterval = setInterval(() => {
           stageElapsedSec++;
@@ -3829,8 +4045,10 @@ self.addEventListener('fetch', (event) => {
 
     function closeStageModal() {
       resetStageTimer();
+      releaseStageWakeLock();
       closeAnimatedModal('stageModal');
     }
+
 
     /* =========================================================================
        9. VIEW 3: SPARK ME & WORD ASSOCIATION STUDIO
@@ -3924,12 +4142,14 @@ self.addEventListener('fetch', (event) => {
         tags: [],
         premise,
         body,
-        alternates: [],
+                alternates: [],
         cuttingRoom: '',
+        inspo: { sources: ['app'], note: 'Give Me a Spark' },
         updatedAt: Date.now()
       });
 
       document.getElementById('sparkTakeInput').value = '';
+
       document.getElementById('sparkTitleInput').value = '';
       saveState();
       pullRandomSpark(false);
@@ -4056,13 +4276,15 @@ self.addEventListener('fetch', (event) => {
         tags: [],
         premise: state.assocChain.map(n => n.text).join(' → '),
         body: escapeHtml(bodyText).replace(/\n/g, '<br>'),
-        alternates: [],
+                alternates: [],
         cuttingRoom: '',
+        inspo: { sources: ['app'], note: 'Word Association Chain' },
         updatedAt: Date.now()
       });
 
       saveState();
       showToast('Word chain saved as a Premise!', 'success');
+
       startNewWordAssoc();
     }
 
