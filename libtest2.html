@@ -382,8 +382,28 @@
       </div>
 
 
+          <!-- 14-Day Backup Reminder Banner -->
+      <div id="backupNudgeBanner" class="hidden bg-amber-50 dark:bg-amber-500/10 rounded-2xl p-3.5 border border-amber-200/80 dark:border-amber-500/30 shadow-sm flex items-center justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span class="text-base leading-none mt-0.5 shrink-0">🛡️</span>
+          <div class="min-w-0">
+            <h3 class="font-bold text-xs sm:text-sm text-amber-900 dark:text-amber-200">Time to back up your jokes</h3>
+            <p id="backupNudgeMessage" class="text-[11px] sm:text-xs text-amber-800/80 dark:text-amber-200/80 mt-0.5">Save a fresh JSON backup to iPhone Files so you never lose your bits.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
+            Back Up
+          </button>
+          <button type="button" onclick="confirmDismissBackupNudge()" class="p-1.5 rounded-xl text-amber-700/70 dark:text-amber-300/70 hover:bg-amber-200/50 dark:hover:bg-amber-500/20 transition" aria-label="Dismiss backup reminder">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+      </div>
+
       <!-- Quick Set Banner (Dismissible) -->
       <div id="buildSetBanner" class="bg-white dark:bg-brand-900 rounded-2xl p-4 border border-slate-200/70 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+
         <div class="min-w-0">
           <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Ready to build a tight set?</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pick a 5, 10, 15, 20, 30, or custom clock and stack your bits.</p>
@@ -717,8 +737,12 @@ Example:
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
             </div>
             <div>
-              <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Backups &amp; Apple Notes Export</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">JSON full backup/restore &amp; Markdown export for Apple Notes</p>
+                            <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                <span>Backups &amp; Apple Notes Export</span>
+                <span id="backupStatusPill" class="hidden px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Backup Due</span>
+              </h3>
+              <p id="backupPanelSubtitle" class="text-xs text-slate-500 dark:text-slate-400">JSON full backup/restore &amp; Markdown export for Apple Notes</p>
+
             </div>
           </div>
           <svg id="chevron-panel-backup" class="w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
@@ -970,7 +994,25 @@ Example:
                   <li><b class="text-slate-900 dark:text-white">🎲 Hit me:</b> Pulls a random joke from your current filter—great for <i>Punch-Up Roulette</i> (pick Premise/Dev and write 1 new tag) or cold-rep rehearsal.</li>
                   <li><b class="text-slate-900 dark:text-white">[beat]:</b> Marks a 1–2 second comedic pause to let a setup land or wait for a laugh before dropping a tag.</li>
                   <li><b class="text-slate-900 dark:text-white">Cutting Room Floor:</b> A scratchpad inside each joke for trimmed lines or tangents you cut to tighten the bit, without deleting them forever.</li>
-                  <li><b class="text-slate-900 dark:text-white">💡 Stage Cue / Cue Only:</b> Add a mnemonic phrase or initials in Set Builder, then toggle <b>Cue Only</b> in Stage View to scan your set order at a glance.</li>
+                                    <li><b class="text-slate-900 dark:text-white">↳ Segue Lines:</b> Inside Set Builder, drop a 1-line transition between any two bits—it shows up right between cards in Stage View.</li>
+                  <li><b class="text-slate-900 dark:text-white">🔗 Callbacks &amp; Heat Check:</b> Link any bit to an earlier setup joke so Set Builder warns you if it's missing or out of order, and use 🔥/😐/💀/🆕 badges to sandwich new bits between killers.</li>
+                  <li><b class="text-slate-900 dark:text-white">💡 Stage Cue &amp; Club Lights:</b> Add a mnemonic phrase in Set Builder, toggle <b>Cue Only</b> in Stage View, and watch the screen border glow <b>yellow</b> with 1 minute left and <b>red</b> when time's up.</li>
+                </ul>
+              </div>
+
+              <!-- Why JSON Backups Matter -->
+              <div class="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 space-y-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">🛡️ Why Backing Up Your JSON File Matters</p>
+                <p class="text-slate-700 dark:text-slate-200">
+                  <b>100% Private &amp; Offline:</b> Everything you write is saved directly on <i>your phone</i>—not on a company server. That is why this app is free, fast, and works in no-signal comedy club basements.
+                </p>
+                <p class="text-slate-700 dark:text-slate-200">
+                  <b>Don't Lose Your Material:</b> Because there is no cloud account, clearing Safari website data, deleting the Home Screen app icon, or switching phones can wipe your local jokes.
+                </p>
+                <ul class="space-y-1 list-disc pl-4 text-slate-700 dark:text-slate-200">
+                  <li><b>JSON Backup (<code>.json</code>):</b> Your complete restore file (jokes, sets, segues, callbacks, inspo, stage stats, tag colors &amp; QR card). Save it to <b>iPhone Files / iCloud Drive</b> and use <b>Import JSON</b> anytime to restore on any device.</li>
+                  <li><b>Apple Notes Export (<code>.md</code>):</b> A human-readable backup of all your material you can drop straight into Apple Notes.</li>
+                  <li><b>14-Day Reminder:</b> Every 14 days, the app nudges you to export a fresh dated backup. Backing up—or dismissing the reminder—resets the clock for another 14 days.</li>
                 </ul>
               </div>
 
@@ -978,6 +1020,7 @@ Example:
           </div>
         </div>
       </div>
+
     </section>
 
 
@@ -1003,9 +1046,12 @@ Example:
         <span class="text-[11px] font-medium">Import</span>
       </button>
       <button type="button" onclick="switchTab('more')" id="nav-more" class="nav-btn flex flex-col items-center gap-1 py-1 rounded-xl hover:text-white transition text-slate-400">
+             <button type="button" onclick="switchTab('more')" id="nav-more" class="nav-btn relative flex flex-col items-center gap-1 py-1 rounded-xl hover:text-white transition text-slate-400">
+        <span id="moreBackupDot" class="hidden absolute top-1 right-1/3 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#121126]"></span>
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
         <span class="text-[11px] font-medium">More</span>
       </button>
+
     </div>
   </nav>
 
@@ -2017,11 +2063,15 @@ self.addEventListener('fetch', (event) => {
       editingJokeInspoSources: [],
       editingJokeCallbacks: [],
 
-      editingSetId: null,
+            editingSetId: null,
       editingSetTargetMin: 5,
       editingSetIsCustom: false,
       editingSetJokeIds: [],
+      editingSetSegues: {},
+      lastBackupAt: null,
+      backupNudgeDismissedAt: null,
       assocChain: [],
+
       importQueue: []
     };
 
@@ -2036,11 +2086,14 @@ self.addEventListener('fetch', (event) => {
           darkMode: state.darkMode,
           showSetBanner: state.showSetBanner,
           customApiKey: state.customApiKey,
-          collapsedJokeGroups: state.collapsedJokeGroups,
-                    collapsedSetGroups: state.collapsedSetGroups,
-          jokeSortBy: state.jokeSortBy
+                    collapsedJokeGroups: state.collapsedJokeGroups,
+          collapsedSetGroups: state.collapsedSetGroups,
+          jokeSortBy: state.jokeSortBy,
+          lastBackupAt: state.lastBackupAt,
+          backupNudgeDismissedAt: state.backupNudgeDismissedAt
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+
       } catch (e) {
         // Ignore storage quota or private-mode restrictions
       }
@@ -2061,7 +2114,10 @@ self.addEventListener('fetch', (event) => {
         if (saved.collapsedJokeGroups) state.collapsedJokeGroups = saved.collapsedJokeGroups;
                 if (saved.collapsedSetGroups) state.collapsedSetGroups = saved.collapsedSetGroups;
         if (typeof saved.jokeSortBy === 'string') state.jokeSortBy = saved.jokeSortBy;
+        if (typeof saved.lastBackupAt === 'number') state.lastBackupAt = saved.lastBackupAt;
+        if (typeof saved.backupNudgeDismissedAt === 'number') state.backupNudgeDismissedAt = saved.backupNudgeDismissedAt;
         return true;
+
       } catch (e) {
         return false;
       }
@@ -3538,9 +3594,10 @@ self.addEventListener('fetch', (event) => {
       document.getElementById('deleteSetBtn').classList.toggle('hidden', isNew);
       document.getElementById('setPickerSearch').value = '';
 
-      const targetMin = parseInt(set.targetMinutes, 10) || 5;
+            const targetMin = parseInt(set.targetMinutes, 10) || 5;
       state.editingSetTargetMin = targetMin;
       state.editingSetJokeIds = [...(set.jokeIds || [])].filter(id => state.jokes.some(j => j.id === id));
+      state.editingSetSegues = { ...(set.segues || {}) };
 
       if (PRESET_SET_MINUTES.includes(targetMin)) {
         selectSetTargetMin(targetMin);
@@ -3628,6 +3685,28 @@ self.addEventListener('fetch', (event) => {
       else hint.textContent = `Over target by ${formatDuration(Math.abs(diff))}. Trim or tighten a bit!`;
     }
 
+        function getHeatBadgeHTML(joke) {
+      const st = getJokeStats(joke);
+      if (st.total === 0) {
+        return `<span class="px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold">🆕 Untested</span>`;
+      }
+      if (st.hitRate >= 70) {
+        return `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">🔥 ${st.hitRate}%</span>`;
+      }
+      if (st.hitRate >= 40) {
+        return `<span class="px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">😐 ${st.hitRate}%</span>`;
+      }
+      return `<span class="px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-bold">💀 ${st.hitRate}%</span>`;
+    }
+
+    function insertCallbackSetupBefore(idx, setupJokeId) {
+      if (state.editingSetJokeIds.includes(setupJokeId)) return;
+      state.editingSetJokeIds.splice(idx, 0, setupJokeId);
+      renderSetBuilderItems();
+      renderSetJokePicker();
+      showToast('Added setup bit right before your callback!', 'success');
+    }
+
     function renderSetBuilderItems() {
       document.getElementById('setJokeCountLabel').textContent = state.editingSetJokeIds.length;
       const list = document.getElementById('setBuilderItems');
@@ -3639,22 +3718,58 @@ self.addEventListener('fetch', (event) => {
           const j = state.jokes.find(x => x.id === id);
           if (!j) return '';
           const meta = STATUS_META[j.status] || STATUS_META.Unsorted;
+          const nextId = idx < state.editingSetJokeIds.length - 1 ? state.editingSetJokeIds[idx + 1] : null;
+          const segueKey = nextId ? `${id}__${nextId}` : '';
+          const segueVal = segueKey ? ((state.editingSetSegues || {})[segueKey] || '') : '';
+
+          const callbackBadges = (j.callbackIds || []).map(cbId => {
+            const cbJoke = state.jokes.find(x => x.id === cbId);
+            if (!cbJoke) return '';
+            const cbPos = state.editingSetJokeIds.indexOf(cbId);
+            if (cbPos !== -1 && cbPos < idx) {
+              return `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">🔗 Calls back to #${cbPos + 1}: ${escapeHtml(cbJoke.title)}</div>`;
+            }
+            if (cbPos > idx) {
+              return `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[10px] font-bold">⚠️ Calls back to "${escapeHtml(cbJoke.title)}" (#${cbPos + 1} — move setup earlier!)</div>`;
+            }
+            return `
+              <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[10px] font-bold">⚠️ Calls back to "${escapeHtml(cbJoke.title)}" (not in set)</span>
+                <button type="button" onclick="insertCallbackSetupBefore(${idx}, '${cbId}')" class="px-2 py-0.5 rounded-md bg-indigo-500 hover:bg-indigo-600 text-white text-[10px] font-bold transition active:scale-95">+ Add Before</button>
+              </div>
+            `;
+          }).join('');
+
+          const segueHtml = nextId ? `
+            <div class="flex items-center gap-2 pl-3 pr-1 py-0.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-brand-500 dark:text-brand-300 shrink-0">↳ Segue</span>
+              <input type="text" value="${escapeHtml(segueVal)}" oninput="setEditingSegue('${segueKey}', this.value)" placeholder="Optional transition line into next bit..." class="w-full px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-brand-900/70 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-brand-400" />
+            </div>
+          ` : '';
+
           return `
-            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-                <div class="min-w-0">
-                  <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(j.title)}</p>
-                  <span class="text-[10px] font-semibold ${meta.text}">${j.status}</span>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(j.title)}</p>
+                    <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                      <span class="text-[10px] font-semibold ${meta.text}">${j.status}</span>
+                      ${getHeatBadgeHTML(j)}
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="text-xs font-mono text-slate-500 mr-1">${formatDuration(getJokeTotalSeconds(j))}</span>
+                  <button type="button" onclick="moveSetJoke(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-xs">↑</button>
+                  <button type="button" onclick="moveSetJoke(${idx}, 1)" ${idx === state.editingSetJokeIds.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-xs">↓</button>
+                  <button type="button" onclick="removeJokeFromSet(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-bold">✕</button>
                 </div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span class="text-xs font-mono text-slate-500 mr-1">${formatDuration(getJokeTotalSeconds(j))}</span>
-                <button type="button" onclick="moveSetJoke(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-xs">↑</button>
-                <button type="button" onclick="moveSetJoke(${idx}, 1)" ${idx === state.editingSetJokeIds.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-xs">↓</button>
-                <button type="button" onclick="removeJokeFromSet(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-bold">✕</button>
-              </div>
+              ${callbackBadges ? `<div class="pl-8">${callbackBadges}</div>` : ''}
             </div>
+            ${segueHtml}
           `;
         }).join('');
       }
@@ -3681,9 +3796,10 @@ self.addEventListener('fetch', (event) => {
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
             <div class="min-w-0">
               <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(j.title)}</p>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
                 <span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>
                 <span class="text-[10px] text-slate-400">${j.status} · ${formatDuration(getJokeTotalSeconds(j))}</span>
+                ${getHeatBadgeHTML(j)}
               </div>
             </div>
             <button type="button" onclick="addJokeToSet('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 text-xs font-bold hover:bg-brand-100 shrink-0">+ Add</button>
@@ -3691,6 +3807,7 @@ self.addEventListener('fetch', (event) => {
         `;
       }).join('');
     }
+
 
     function addJokeToSet(jokeId) {
       if (!state.editingSetJokeIds.includes(jokeId)) {
@@ -3706,7 +3823,7 @@ self.addEventListener('fetch', (event) => {
       renderSetJokePicker();
     }
 
-    function moveSetJoke(idx, delta) {
+        function moveSetJoke(idx, delta) {
       const target = idx + delta;
       if (target < 0 || target >= state.editingSetJokeIds.length) return;
       const arr = state.editingSetJokeIds;
@@ -3714,19 +3831,36 @@ self.addEventListener('fetch', (event) => {
       renderSetBuilderItems();
     }
 
+    function setEditingSegue(key, val) {
+      if (!state.editingSetSegues) state.editingSetSegues = {};
+      if (val && val.trim()) {
+        state.editingSetSegues[key] = val;
+      } else {
+        delete state.editingSetSegues[key];
+      }
+    }
+
     function saveSetFromModal() {
       const vibe = document.getElementById('editSetVibe').value;
       const finalMin = Math.max(1, parseInt(state.editingSetTargetMin, 10) || 5);
       const title = document.getElementById('editSetTitle').value.trim() || `${vibe} ${finalMin}`;
       const cuePhrase = (document.getElementById('editSetCue').value || '').trim();
+      const cleanSegues = {};
+      for (let i = 0; i < state.editingSetJokeIds.length - 1; i++) {
+        const key = `${state.editingSetJokeIds[i]}__${state.editingSetJokeIds[i + 1]}`;
+        const val = ((state.editingSetSegues || {})[key] || '').trim();
+        if (val) cleanSegues[key] = val;
+      }
       const payload = {
         id: state.editingSetId || uid('s'),
         title,
         targetMinutes: finalMin,
         vibe,
         cuePhrase,
-        jokeIds: [...state.editingSetJokeIds]
+        jokeIds: [...state.editingSetJokeIds],
+        segues: cleanSegues
       };
+
 
       if (state.editingSetId) {
         const idx = state.sets.findIndex(s => s.id === state.editingSetId);
@@ -3793,19 +3927,20 @@ self.addEventListener('fetch', (event) => {
       showToast(`Generated initials: ${initials}`, 'info');
     }
 
-    function openStageViewById(setId) {
+        function openStageViewById(setId) {
       const set = state.sets.find(s => s.id === setId);
       if (!set) return;
-      openStageViewWithData(set.id, set.title, set.targetMinutes || 5, set.jokeIds || [], set.cuePhrase || '');
+      openStageViewWithData(set.id, set.title, set.targetMinutes || 5, set.jokeIds || [], set.cuePhrase || '', set.segues || {});
     }
 
     function openStageViewForCurrentSet() {
       const title = document.getElementById('editSetTitle').value.trim() || `${document.getElementById('editSetVibe').value} ${state.editingSetTargetMin}`;
       const cue = (document.getElementById('editSetCue').value || '').trim();
-      openStageViewWithData(state.editingSetId, title, state.editingSetTargetMin || 5, state.editingSetJokeIds, cue);
+      openStageViewWithData(state.editingSetId, title, state.editingSetTargetMin || 5, state.editingSetJokeIds, cue, state.editingSetSegues || {});
     }
 
-    function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '') {
+    function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '', segues = {}) {
+
       stageActiveSetId = setId || null;
       stageActiveJokeIds = [...(jokeIds || [])];
       stageCurrentCue = (cuePhrase || '').trim();
@@ -3853,12 +3988,24 @@ self.addEventListener('fetch', (event) => {
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="logStageRep('${j.id}', 'worked', this)" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95">🔥 <span class="rep-count">${st.worked}</span></button>
                 <button type="button" onclick="logStageRep('${j.id}', 'kinda', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95">😐 <span class="rep-count">${st.kinda}</span></button>
-                <button type="button" onclick="logStageRep('${j.id}', 'bombed', this)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95">💀 <span class="rep-count">${st.bombed}</span></button>
+                                <button type="button" onclick="logStageRep('${j.id}', 'bombed', this)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95">💀 <span class="rep-count">${st.bombed}</span></button>
               </div>
             </div>
           </div>
+          ${(() => {
+            const nextJoke = jokes[i + 1];
+            const segueText = nextJoke && segues ? (segues[`${j.id}__${nextJoke.id}`] || '').trim() : '';
+            if (!segueText) return '';
+            return `
+              <div class="mx-2 px-3.5 py-2 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-start gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-300 mt-0.5 shrink-0">↳ Segue</span>
+                <p class="text-xs sm:text-sm font-medium text-brand-100 leading-snug">${escapeHtml(segueText)}</p>
+              </div>
+            `;
+          })()}
         `;
         }).join('');
+
 
       cancelStageCueEditor();
       renderStageCueUI();
@@ -4740,12 +4887,13 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       renderTagsManager();
     }
 
-    function renderAnalyticsDashboard() {
+        function renderAnalyticsDashboard() {
       const container = document.getElementById('analyticsDashboardBody');
       if (!container) return;
 
       let totalWorked = 0, totalKinda = 0, totalBombed = 0;
       const factorCounts = {};
+      const inspoMap = {};
       const ratedJokes = [];
 
       state.jokes.forEach(j => {
@@ -4754,10 +4902,20 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         totalKinda += st.kinda;
         totalBombed += st.bombed;
         if (st.total > 0) ratedJokes.push({ joke: j, stats: st });
+
         (j.punchUps || []).forEach(pu => {
           (pu.factors || []).forEach(fid => {
             factorCounts[fid] = (factorCounts[fid] || 0) + 1;
           });
+        });
+
+        (j.inspo?.sources || []).forEach(sid => {
+          if (!inspoMap[sid]) inspoMap[sid] = { count: 0, rated: 0, hitSum: 0 };
+          inspoMap[sid].count += 1;
+          if (st.hitRate !== null) {
+            inspoMap[sid].rated += 1;
+            inspoMap[sid].hitSum += st.hitRate;
+          }
         });
       });
 
@@ -4766,15 +4924,24 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         ? Math.round(((totalWorked + totalKinda * 0.5) / totalReps) * 100)
         : 0;
 
-      if (totalReps === 0 && Object.keys(factorCounts).length === 0) {
+      const topInspos = Object.entries(inspoMap)
+        .map(([sid, d]) => {
+          const found = INSPO_SOURCES.find(s => s.id === sid);
+          const avgHit = d.rated > 0 ? Math.round(d.hitSum / d.rated) : null;
+          return { label: found ? found.label : sid, count: d.count, avgHit };
+        })
+        .sort((a, b) => (b.count - a.count) || ((b.avgHit ?? -1) - (a.avgHit ?? -1)));
+
+      if (totalReps === 0 && Object.keys(factorCounts).length === 0 && topInspos.length === 0) {
         container.innerHTML = `
           <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-center space-y-1">
-            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No stage reps logged yet</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Open any joke (or use Stage View) and tap 🔥 Worked, 😐 Kinda, or 💀 Didn't Work to build your hit-rate analytics.</p>
+            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No stage reps or inspo logged yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Log 🔥/😐/💀 reps or tag Inspiration Sources inside your jokes to unlock your comedy trends.</p>
           </div>
         `;
         return;
       }
+
 
       const topKillers = [...ratedJokes]
         .filter(x => x.stats.hitRate >= 65)
@@ -4811,8 +4978,30 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           </div>
         </div>
 
+                <!-- Inspiration Trends & Hit Rates -->
+        ${topInspos.length > 0 ? `
+          <div class="space-y-1.5">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">💡 Where Your Best Ideas Come From</h4>
+            <div class="space-y-1.5">
+              ${topInspos.map(item => `
+                <div class="px-3 py-2 rounded-xl bg-sky-50/70 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/25 flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${item.label}</span>
+                  <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono font-bold">
+                    <span class="text-slate-500 dark:text-slate-400">${item.count} ${item.count === 1 ? 'bit' : 'bits'}</span>
+                    ${item.avgHit !== null
+                      ? `<span class="${item.avgHit >= 70 ? 'text-emerald-600 dark:text-emerald-400' : item.avgHit >= 40 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-500'}">${item.avgHit}% avg</span>`
+                      : `<span class="text-slate-400">untested</span>`
+                    }
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
         <!-- Top Punch-Up Drivers -->
         ${topFactors.length > 0 ? `
+
           <div class="space-y-1.5">
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">What Punches Up Your Jokes Most</h4>
             <div class="flex flex-wrap gap-1.5">
@@ -4946,6 +5135,70 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.removeChild(ta);
     }
 
+        const BACKUP_NUDGE_DAYS = 14;
+    const BACKUP_NUDGE_MS = BACKUP_NUDGE_DAYS * 24 * 60 * 60 * 1000;
+
+    function isBackupNudgeDue() {
+      const lastAction = Math.max(state.lastBackupAt || 0, state.backupNudgeDismissedAt || 0);
+      if (!lastAction) return false;
+      return (Date.now() - lastAction) >= BACKUP_NUDGE_MS;
+    }
+
+    function getDaysSinceLastBackup() {
+      if (!state.lastBackupAt) return null;
+      return Math.floor((Date.now() - state.lastBackupAt) / (24 * 60 * 60 * 1000));
+    }
+
+    function updateBackupNudgeUI() {
+      const due = isBackupNudgeDue();
+      const banner = document.getElementById('backupNudgeBanner');
+      const navDot = document.getElementById('moreBackupDot');
+      const panelBadge = document.getElementById('backupStatusPill');
+      const msgEl = document.getElementById('backupNudgeMessage');
+      const subEl = document.getElementById('backupPanelSubtitle');
+
+      if (banner) banner.classList.toggle('hidden', !due);
+      if (navDot) navDot.classList.toggle('hidden', !due);
+      if (panelBadge) panelBadge.classList.toggle('hidden', !due);
+
+      const days = getDaysSinceLastBackup();
+      if (msgEl) {
+        msgEl.textContent = days !== null
+          ? `It's been ${days} days since your last JSON backup. Save a fresh copy to iPhone Files.`
+          : `You haven't saved a JSON backup yet. Export a copy to iPhone Files so you never lose your bits.`;
+      }
+      if (subEl) {
+        const lastTxt = days === null
+          ? 'No JSON backup exported yet'
+          : days === 0 ? 'Last JSON backup: Today' : `Last JSON backup: ${days}d ago`;
+        subEl.textContent = `${lastTxt} · JSON restore & Apple Notes export`;
+      }
+    }
+
+    function confirmDismissBackupNudge() {
+      showConfirmModal({
+        title: 'Skip Backup Reminder?',
+        message: 'Your jokes are stored locally on your device. If your browser cache clears or you lose your phone, unsaved material could be lost. Are you sure? We will remind you again in 14 days.',
+        buttons: [
+          {
+            label: 'Back Up Now',
+            className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white',
+            onClick: () => exportBackupJSON()
+          },
+          {
+            label: 'Yes, Remind in 14 Days',
+            className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200',
+            onClick: () => {
+              state.backupNudgeDismissedAt = Date.now();
+              saveState();
+              updateBackupNudgeUI();
+              showToast('Okay — we will remind you again in 14 days.', 'info');
+            }
+          }
+        ]
+      });
+    }
+
     function exportBackupJSON() {
       let filename = document.getElementById('backupFilenameInput').value.trim() || getAutoBackupFilename();
       if (!filename.toLowerCase().endsWith('.json')) filename += '.json';
@@ -4970,8 +5223,13 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showToast(`Exported ${filename}`, 'success');
+      state.lastBackupAt = Date.now();
+      state.backupNudgeDismissedAt = null;
+      saveState();
+      updateBackupNudgeUI();
+      showToast(`Exported ${filename} — reminder reset for 14 days!`, 'success');
     }
+
 
     function handleImportJSONFile(event) {
       const file = event.target.files[0];
@@ -5113,10 +5371,16 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       if (state.customApiKey) {
         document.getElementById('customApiKeyInput').value = state.customApiKey;
       }
-      document.getElementById('backupFilenameInput').value = getAutoBackupFilename();
+            document.getElementById('backupFilenameInput').value = getAutoBackupFilename();
       const mdInput = document.getElementById('mdFilenameInput');
       if (mdInput) mdInput.value = getAutoMarkdownFilename();
+      if (!state.lastBackupAt && !state.backupNudgeDismissedAt) {
+        state.backupNudgeDismissedAt = Date.now();
+        saveState();
+      }
+      updateBackupNudgeUI();
       renderJokesView();
+
       updateOnlineStatus();
       window.addEventListener('online', () => {
         updateOnlineStatus();
