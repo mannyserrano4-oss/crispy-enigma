@@ -267,7 +267,7 @@
       animation: stageRedPulse 1.3s ease-in-out infinite;
     }
 
-    /* Touch-friendly Set Builder Drag & Drop (iOS Safari + Desktop) */
+        /* Touch-friendly Set Builder Drag & Drop (Native iOS Live-Shift Feel) */
     .drag-handle {
       touch-action: none;
       cursor: grab;
@@ -277,25 +277,57 @@
     .drag-handle:active {
       cursor: grabbing;
     }
+    #setBuilderItems.is-reordering .set-drag-row {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    #setBuilderItems.is-reordering .set-segue-row {
+      opacity: 0.16;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    @keyframes iosReorderJiggle {
+      0%   { transform: rotate(-0.35deg); }
+      100% { transform: rotate(0.35deg); }
+    }
+    #setBuilderItems.is-reordering .set-drag-row:not(.is-dragging-source) > div:first-child {
+      animation: iosReorderJiggle 0.26s ease-in-out infinite alternate;
+    }
+    #setBuilderItems.is-reordering .set-drag-row:nth-of-type(even):not(.is-dragging-source) > div:first-child {
+      animation-delay: -0.13s;
+    }
     .is-dragging-source {
-      opacity: 0.35 !important;
-      background-color: rgba(91, 91, 214, 0.08) !important;
+      border: 2px dashed rgba(91, 91, 214, 0.72) !important;
+      background-color: rgba(91, 91, 214, 0.1) !important;
+      box-shadow: inset 0 0 18px rgba(91, 91, 214, 0.14);
+    }
+    .is-dragging-source > * {
+      opacity: 0 !important;
     }
     .drag-ghost {
       position: fixed;
       z-index: 9999;
       pointer-events: none;
       border-radius: 14px;
-      box-shadow: 0 18px 40px -10px rgba(15, 14, 34, 0.42), 0 0 0 2px rgba(91, 91, 214, 0.8);
-      transform: scale(1.02);
-      opacity: 0.96;
+      background-color: #FFFFFF !important;
+      border: 2px solid #5B5BD6 !important;
+      box-shadow: 0 22px 44px -10px rgba(15, 14, 34, 0.5), 0 0 0 1px rgba(91, 91, 214, 0.35);
+      transform: scale(1) rotate(0deg);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      will-change: top, left, transform;
     }
-    .drag-drop-before {
-      box-shadow: inset 0 3px 0 0 #5B5BD6 !important;
+    .dark .drag-ghost {
+      background-color: #211F3D !important;
     }
-    .drag-drop-after {
-      box-shadow: inset 0 -3px 0 0 #5B5BD6 !important;
+    .drag-ghost.is-lifted {
+      transform: scale(1.03) rotate(-0.6deg);
     }
+    .drag-ghost.is-settling {
+      transition: top 0.19s cubic-bezier(0.22, 1, 0.36, 1), left 0.19s cubic-bezier(0.22, 1, 0.36, 1), transform 0.19s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.19s ease;
+      transform: scale(1) rotate(0deg);
+      box-shadow: 0 4px 14px -4px rgba(15, 14, 34, 0.25);
+    }
+
   </style>
 
 
@@ -3774,8 +3806,8 @@ self.addEventListener('fetch', (event) => {
             `;
           }).join('');
 
-          const segueHtml = nextId ? `
-            <div class="flex items-center gap-2 pl-3 pr-1 py-0.5">
+                    const segueHtml = nextId ? `
+            <div class="set-segue-row flex items-center gap-2 pl-3 pr-1 py-0.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-brand-500 dark:text-brand-300 shrink-0">↳ Segue</span>
               <input type="text" value="${escapeHtml(segueVal)}" oninput="setEditingSegue('${segueKey}', this.value)" placeholder="Optional transition line into next bit..." class="w-full px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-brand-900/70 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-brand-400" />
             </div>
@@ -3792,7 +3824,7 @@ self.addEventListener('fetch', (event) => {
                       <circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle>
                     </svg>
                   </div>
-                  <span class="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <span class="set-order-num w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
                   <div class="min-w-0">
                     <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(j.title)}</p>
                     <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
@@ -3880,49 +3912,101 @@ self.addEventListener('fetch', (event) => {
       }
     }
 
-    // Touch-friendly Set Builder Drag & Drop (Works 100% offline on iOS Safari)
+        // Touch-friendly Set Builder Drag & Drop (Native iOS Live-Shifting + Smooth Settle)
     let activeSetDrag = null;
+    let setDragSettleTimer = null;
 
     function preventTouchScrollDuringSetDrag(e) {
       if (activeSetDrag) e.preventDefault();
     }
 
-    function clearSetDragLines() {
-      document.querySelectorAll('#setBuilderItems .drag-drop-before, #setBuilderItems .drag-drop-after').forEach(el => {
-        el.classList.remove('drag-drop-before', 'drag-drop-after');
+    function applySetDragSlotShifts(sess) {
+      const { rows, initialTops, fromIdx, targetIdx, ghost } = sess;
+      rows.forEach((row, i) => {
+        let newSlot = i;
+        if (i === fromIdx) {
+          newSlot = targetIdx;
+        } else if (fromIdx < targetIdx && i > fromIdx && i <= targetIdx) {
+          newSlot = i - 1;
+        } else if (fromIdx > targetIdx && i >= targetIdx && i < fromIdx) {
+          newSlot = i + 1;
+        }
+        const dy = initialTops[newSlot] - initialTops[i];
+        row.style.transform = dy !== 0 ? `translate3d(0, ${dy}px, 0)` : '';
+        const badge = row.querySelector('.set-order-num');
+        if (badge) badge.textContent = newSlot + 1;
       });
+      const ghostBadge = ghost.querySelector('.set-order-num');
+      if (ghostBadge) ghostBadge.textContent = targetIdx + 1;
+    }
+
+    function updateSetDragTarget(sess, clientY) {
+      const scrollTop = sess.scrollEl ? sess.scrollEl.scrollTop : 0;
+      const dragCenterY = (clientY - sess.offsetY) + scrollTop + (sess.rowHeight / 2);
+
+      let bestIdx = sess.targetIdx;
+      let bestDist = Infinity;
+      for (let i = 0; i < sess.initialCenters.length; i++) {
+        const dist = Math.abs(dragCenterY - sess.initialCenters[i]);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx !== sess.targetIdx) {
+        sess.targetIdx = bestIdx;
+        applySetDragSlotShifts(sess);
+        if (navigator.vibrate) {
+          try { navigator.vibrate(8); } catch (err) {}
+        }
+      }
     }
 
     function startSetItemDrag(e, fromIdx) {
       if (e.button !== undefined && e.button !== 0) return;
-      if (state.editingSetJokeIds.length <= 1) return;
+      if (state.editingSetJokeIds.length <= 1 || setDragSettleTimer) return;
       e.preventDefault();
       e.stopPropagation();
 
-      const rowEl = e.currentTarget.closest('.set-drag-row');
-      if (!rowEl) return;
+      const listEl = document.getElementById('setBuilderItems');
+      const rows = listEl ? Array.from(listEl.querySelectorAll('.set-drag-row')) : [];
+      const rowEl = rows[fromIdx] || e.currentTarget.closest('.set-drag-row');
+      if (!rowEl || rows.length <= 1) return;
+
+      const scrollEl = document.querySelector('#setModal .overflow-y-auto');
+      const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
+      const initialTops = rows.map(r => r.getBoundingClientRect().top + scrollTop);
+      const initialCenters = rows.map((r, i) => initialTops[i] + r.getBoundingClientRect().height / 2);
 
       const rect = rowEl.getBoundingClientRect();
       const ghost = rowEl.cloneNode(true);
       ghost.removeAttribute('id');
-      ghost.classList.add('drag-ghost', 'bg-white', 'dark:bg-brand-900');
+      ghost.classList.remove('set-drag-row', 'is-dragging-source');
+      ghost.classList.add('drag-ghost');
       ghost.style.width = `${rect.width}px`;
       ghost.style.left = `${rect.left}px`;
       ghost.style.top = `${rect.top}px`;
       document.body.appendChild(ghost);
+      requestAnimationFrame(() => ghost.classList.add('is-lifted'));
 
+      listEl.classList.add('is-reordering');
       rowEl.classList.add('is-dragging-source');
       document.body.style.userSelect = 'none';
 
-      const scrollEl = document.querySelector('#setModal .overflow-y-auto');
       activeSetDrag = {
         pointerId: e.pointerId,
         fromIdx,
-        insertSlot: fromIdx,
+        targetIdx: fromIdx,
+        listEl,
+        rows,
         rowEl,
         ghost,
         offsetY: e.clientY - rect.top,
+        rowHeight: rect.height,
         initialLeft: rect.left,
+        initialTops,
+        initialCenters,
         scrollEl,
         lastClientY: e.clientY,
         rafId: null
@@ -3934,8 +4018,10 @@ self.addEventListener('fetch', (event) => {
         if (sc) {
           const r = sc.getBoundingClientRect();
           const y = activeSetDrag.lastClientY;
-          if (y < r.top + 56) sc.scrollTop -= 9;
-          else if (y > r.bottom - 56) sc.scrollTop += 9;
+          let scrolled = false;
+          if (y < r.top + 56) { sc.scrollTop -= 9; scrolled = true; }
+          else if (y > r.bottom - 56) { sc.scrollTop += 9; scrolled = true; }
+          if (scrolled) updateSetDragTarget(activeSetDrag, y);
         }
         activeSetDrag.rafId = requestAnimationFrame(stepAutoScroll);
       };
@@ -3955,28 +4041,7 @@ self.addEventListener('fetch', (event) => {
       activeSetDrag.lastClientY = y;
       activeSetDrag.ghost.style.top = `${y - activeSetDrag.offsetY}px`;
       activeSetDrag.ghost.style.left = `${activeSetDrag.initialLeft}px`;
-
-      clearSetDragLines();
-      const rows = Array.from(document.querySelectorAll('#setBuilderItems .set-drag-row'));
-      if (rows.length === 0) return;
-
-      let slot = rows.length;
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i].getBoundingClientRect();
-        if (y < r.top + r.height / 2) {
-          slot = i;
-          break;
-        }
-      }
-
-      activeSetDrag.insertSlot = slot;
-      if (slot !== activeSetDrag.fromIdx && slot !== activeSetDrag.fromIdx + 1) {
-        if (slot < rows.length) {
-          rows[slot].classList.add('drag-drop-before');
-        } else {
-          rows[rows.length - 1].classList.add('drag-drop-after');
-        }
-      }
+      updateSetDragTarget(activeSetDrag, y);
     }
 
     function onSetItemDragEnd(e) {
@@ -3993,19 +4058,28 @@ self.addEventListener('fetch', (event) => {
       window.removeEventListener('touchmove', preventTouchScrollDuringSetDrag);
       document.body.style.userSelect = '';
 
-      sess.ghost.remove();
-      sess.rowEl.classList.remove('is-dragging-source');
-      clearSetDragLines();
+      // Smoothly glide the floating card right into the dashed landing slot
+      const destRect = sess.rowEl.getBoundingClientRect();
+      sess.ghost.classList.remove('is-lifted');
+      sess.ghost.classList.add('is-settling');
+      sess.ghost.style.top = `${destRect.top}px`;
+      sess.ghost.style.left = `${destRect.left}px`;
 
-      if (sess.insertSlot !== sess.fromIdx && sess.insertSlot !== sess.fromIdx + 1) {
-        let destIdx = sess.insertSlot;
-        if (destIdx > sess.fromIdx) destIdx -= 1;
-        destIdx = Math.max(0, Math.min(state.editingSetJokeIds.length - 1, destIdx));
-        const [moved] = state.editingSetJokeIds.splice(sess.fromIdx, 1);
-        state.editingSetJokeIds.splice(destIdx, 0, moved);
-        renderSetBuilderItems();
-      }
+      setDragSettleTimer = setTimeout(() => {
+        setDragSettleTimer = null;
+        sess.ghost.remove();
+        sess.listEl.classList.remove('is-reordering');
+        sess.rowEl.classList.remove('is-dragging-source');
+        sess.rows.forEach(r => { r.style.transform = ''; });
+
+        if (sess.targetIdx !== sess.fromIdx) {
+          const [moved] = state.editingSetJokeIds.splice(sess.fromIdx, 1);
+          state.editingSetJokeIds.splice(sess.targetIdx, 0, moved);
+          renderSetBuilderItems();
+        }
+      }, 190);
     }
+
 
 
     function saveSetFromModal() {
