@@ -2723,7 +2723,8 @@ self.addEventListener('fetch', (event) => {
       }).join('');
 
       return `
-        <div class="rounded-xl bg-white dark:bg-brand-900 border border-l-[3px] shadow-sm overflow-hidden transition" style="border-color: ${meta.color}38; border-left-color: ${meta.color};">
+        <div class="rounded-xl bg-white dark:bg-brand-900 border shadow-sm overflow-hidden transition" style="border-color: ${meta.color}38;">
+
           <!-- Joke Card Header (Tap to Expand/Collapse Preview) -->
           <div onclick="toggleJokeCardExpand('${joke.id}')" class="px-3.5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition flex items-center justify-between gap-2.5">
             <div class="min-w-0 flex-1">
@@ -2737,7 +2738,8 @@ self.addEventListener('fetch', (event) => {
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-xs font-semibold font-mono text-slate-500 dark:text-slate-400 min-w-[40px] text-right">${dur}</span>
-              <button type="button" onclick="event.stopPropagation(); openJokeModal('${joke.id}')" title="Edit Joke" aria-label="Edit Joke" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-500/25 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300 transition active:scale-95">
+              <button type="button" onclick="event.stopPropagation(); openJokeModal('${joke.id}')" title="Edit Joke" aria-label="Edit Joke" class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-500/20 border border-brand-200/80 dark:border-brand-400/35 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-brand-600 dark:text-brand-300 shadow-sm transition active:scale-95">
+
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
               </button>
               <svg id="jokeCardChev_${joke.id}" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
@@ -5973,6 +5975,46 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           updateRichToolbarState();
         }
       });
+            // Press Enter / iPhone "Next" key to hop cleanly to the next field
+      const ENTER_NEXT_MAP = {
+        editJokeTitle: 'editJokePremise',
+        editJokeMin: 'editJokeSec',
+        editJokeSec: 'editJokePremise',
+        editJokePremise: 'editJokeBody',
+        quickThoughtTitle: 'quickThoughtText',
+        sparkTitleInput: 'sparkTakeInput',
+        assocSaveTitle: 'assocSaveBody',
+        editSetTitle: 'editSetCue',
+        qrNameInput: 'qrTaglineInput',
+        qrTaglineInput: 'qrUrlInput'
+      };
+
+      Object.keys(ENTER_NEXT_MAP).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('enterkeyhint', 'next');
+      });
+
+      function focusNextField(nextEl) {
+        if (!nextEl) return;
+        if (nextEl.id === 'editJokePremise') {
+          setAccordionState('sec-premise', 'chev-sec-premise', true);
+        }
+        nextEl.focus();
+        try { nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+        if (nextEl.isContentEditable) {
+          const range = document.createRange();
+          range.selectNodeContents(nextEl);
+          range.collapse(false);
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        } else if (nextEl.tagName === 'INPUT' && nextEl.type === 'number') {
+          try { nextEl.select(); } catch (err) {}
+        }
+      }
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (!document.getElementById('quickThoughtModal').classList.contains('hidden')) closeQuickThoughtModal();
@@ -5980,8 +6022,52 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           else if (!document.getElementById('qrStageModal').classList.contains('hidden')) closeStageQRModal();
           else if (!document.getElementById('setModal').classList.contains('hidden')) closeSetModal();
           else if (!document.getElementById('jokeModal').classList.contains('hidden')) closeJokeModal();
+          return;
+        }
+
+        if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+        const target = e.target;
+        if (!target) return;
+
+        // 1. Mapped static fields (Joke Editor, Quick Thought, Spark, Set Title, QR Card)
+        if (target.id && ENTER_NEXT_MAP[target.id]) {
+          const nextEl = document.getElementById(ENTER_NEXT_MAP[target.id]);
+          if (nextEl) {
+            e.preventDefault();
+            focusNextField(nextEl);
+            return;
+          }
+        }
+
+        // 2. Set Builder: Memory Cue -> first Segue, and Segue -> next Segue
+        if (target.id === 'editSetCue') {
+          e.preventDefault();
+          const firstSegue = document.querySelector('#setBuilderItems .set-segue-row input');
+          if (firstSegue) focusNextField(firstSegue);
+          else target.blur();
+          return;
+        }
+        if (target.closest && target.closest('.set-segue-row')) {
+          e.preventDefault();
+          const segues = Array.from(document.querySelectorAll('#setBuilderItems .set-segue-row input'));
+          const idx = segues.indexOf(target);
+          if (idx !== -1 && idx < segues.length - 1) focusNextField(segues[idx + 1]);
+          else target.blur();
+          return;
+        }
+
+        // 3. Notes Importer Review Cards: hop through inputs inside the same bit card
+        const importWrap = target.closest && target.closest('#importReviewCards > div');
+        if (importWrap && target.tagName === 'INPUT' && target.type !== 'checkbox') {
+          const fields = Array.from(importWrap.querySelectorAll('input:not([type="checkbox"]), textarea'));
+          const idx = fields.indexOf(target);
+          if (idx !== -1 && idx < fields.length - 1) {
+            e.preventDefault();
+            focusNextField(fields[idx + 1]);
+          }
         }
       });
+
     });
   </script>
 </body>
