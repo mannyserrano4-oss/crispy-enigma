@@ -123,6 +123,18 @@
       opacity: 0.7;
     }
 
+    .rich-editor mark.hl-mark {
+      background-color: #FEF08A;
+      color: #1E1B4B;
+      border-radius: 4px;
+      padding: 0 3px;
+    }
+
+    .dark .rich-editor mark.hl-mark {
+      background-color: rgba(245, 158, 11, 0.35);
+      color: #FEF3C7;
+    }
+
     /* Non-editable [beat] pause badge so typing after it stays normal text */
     .beat-chip {
       display: inline-block;
@@ -263,10 +275,73 @@
       0%, 100% { box-shadow: inset 0 0 0 8px #EF4444, inset 0 0 44px rgba(239, 68, 68, 0.72); }
       50% { box-shadow: inset 0 0 0 11px #F87171, inset 0 0 64px rgba(239, 68, 68, 0.92); }
     }
-    .stage-light-red {
+        .stage-light-red {
       animation: stageRedPulse 1.3s ease-in-out infinite;
     }
+
+        /* Touch-friendly Set Builder Drag & Drop (Native iOS Live-Shift Feel) */
+    .drag-handle {
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    #setBuilderItems.is-reordering .set-drag-row {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    #setBuilderItems.is-reordering .set-segue-row {
+      opacity: 0.16;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    @keyframes iosReorderJiggle {
+      0%   { transform: rotate(-0.35deg); }
+      100% { transform: rotate(0.35deg); }
+    }
+    #setBuilderItems.is-reordering .set-drag-row:not(.is-dragging-source) > div:first-child {
+      animation: iosReorderJiggle 0.26s ease-in-out infinite alternate;
+    }
+    #setBuilderItems.is-reordering .set-drag-row:nth-of-type(even):not(.is-dragging-source) > div:first-child {
+      animation-delay: -0.13s;
+    }
+    .is-dragging-source {
+      border: 2px dashed rgba(91, 91, 214, 0.72) !important;
+      background-color: rgba(91, 91, 214, 0.1) !important;
+      box-shadow: inset 0 0 18px rgba(91, 91, 214, 0.14);
+    }
+    .is-dragging-source > * {
+      opacity: 0 !important;
+    }
+    .drag-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      border-radius: 14px;
+      background-color: #FFFFFF !important;
+      border: 2px solid #5B5BD6 !important;
+      box-shadow: 0 22px 44px -10px rgba(15, 14, 34, 0.5), 0 0 0 1px rgba(91, 91, 214, 0.35);
+      transform: scale(1) rotate(0deg);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      will-change: top, left, transform;
+    }
+    .dark .drag-ghost {
+      background-color: #211F3D !important;
+    }
+    .drag-ghost.is-lifted {
+      transform: scale(1.03) rotate(-0.6deg);
+    }
+    .drag-ghost.is-settling {
+      transition: top 0.19s cubic-bezier(0.22, 1, 0.36, 1), left 0.19s cubic-bezier(0.22, 1, 0.36, 1), transform 0.19s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.19s ease;
+      transform: scale(1) rotate(0deg);
+      box-shadow: 0 4px 14px -4px rgba(15, 14, 34, 0.25);
+    }
+
   </style>
+
 
 </head>
 
@@ -1173,18 +1248,26 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
               <button id="btn-italic" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('italic')" title="Italic (Inflection / Act-out)" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 italic font-serif text-sm flex items-center justify-center transition">I</button>
               <button id="btn-underline" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('underline')" title="Underline" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 underline text-sm flex items-center justify-center transition">U</button>
               <button id="btn-strikeThrough" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('strikeThrough')" title="Strikethrough" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 line-through text-sm flex items-center justify-center transition">S</button>
-              <button id="btn-highlight" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execHighlight()" title="Toggle Highlight Punchline" aria-pressed="false" class="rich-btn-hi px-2 h-8 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 text-xs font-bold flex items-center justify-center transition">Hi</button>
-              <button id="btn-insertUnorderedList" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('insertUnorderedList')" title="Bullet List" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center transition">•≡</button>
+              <button id="btn-highlight" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execHighlight()" title="Toggle Highlight Punchline" aria-pressed="false" class="rich-btn-hi px-2.5 h-8 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 text-xs font-bold flex items-center justify-center transition">Hi</button>
+              <button id="btn-insertUnorderedList" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('insertUnorderedList')" title="Bullet List" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"></circle></svg>
+              </button>
               <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="insertBeatMarker()" title="Insert Pause [beat] Cue (for comedic timing)" class="px-2 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/20 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-brand-600 dark:text-brand-300 text-[11px] font-bold transition">[beat]</button>
-              <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="clearRichFormatting()" title="Clear Formatting" class="px-2 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 text-[11px] font-bold transition">Tx</button>
             </div>
           </div>
           <div id="editJokeBody" contenteditable="true" data-placeholder="Write your bit here... Bold your punchlines, italicize inflections, or drop [beat] pause cues." class="rich-editor min-h-[140px] max-h-[300px] overflow-y-auto p-3.5 text-sm leading-relaxed bg-white dark:bg-brand-900 focus:outline-none"></div>
-          <!-- Live Word Count & Speaking Time Estimator -->
-          <div class="px-3.5 py-2 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-200/70 dark:border-slate-700/80 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <span id="scriptWordEstLabel">0 words · ~0s speaking est.</span>
-            <button type="button" onclick="applyEstimatedTime()" class="px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 font-bold hover:bg-brand-100 dark:hover:bg-brand-500/30 transition">Use est. time</button>
+                    <!-- Live Word Count, Speaking Est. & Built-In Joke Timer -->
+          <div class="px-3 py-2 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-200/70 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="scriptWordEstLabel" class="truncate">0 words · ~0s speaking est.</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="applyEstimatedTime()" class="px-2 py-1 rounded-lg bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 font-bold hover:bg-brand-100 dark:hover:bg-brand-500/30 transition active:scale-95">Use est.</button>
+              <button type="button" id="jokeTimerBtn" onclick="toggleJokeTimer()" title="Tap to start timing your bit, tap again to stop & auto-fill runtime" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex items-center gap-1 shadow-sm transition active:scale-95">
+                <span>⏱️</span>
+                <span>Time Bit</span>
+              </button>
+            </div>
           </div>
+
         </div>
 
         <!-- Collapsible Alternate Jokes & Alternate Endings (Same Premise) -->
@@ -1913,8 +1996,10 @@ self.addEventListener('fetch', (event) => {
       darkMode: false,
       showSetBanner: false,
       customApiKey: '',
-      collapsedJokeGroups: {},
+            collapsedJokeGroups: {},
+      expandedJokeCards: {},
       collapsedSetGroups: {},
+
       tags: [
         { id: 't1', name: 'Clean',         color: '#10B981' },
         { id: 't2', name: 'Dark',          color: '#8B5CF6' },
@@ -2524,34 +2609,8 @@ self.addEventListener('fetch', (event) => {
       const container = document.getElementById('jokesListContainer');
 
       if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white dark:bg-brand-900 rounded-2xl p-8 text-center border border-slate-200/80 dark:border-slate-800">
-            <div class="text-3xl mb-2">🎤</div>
-            <p class="font-bold text-slate-800 dark:text-white text-sm">No jokes match this filter</p>
-            <p class="text-xs text-slate-400 mt-1">Tap "+ New" to write a bit or clear your search filter.</p>
-          </div>
-        `;
-        return;
-      }
-
-      // Group by Status in writing pipeline order
-      const groupOrder = state.activeStatusFilter === 'All'
-        ? ['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired']
-        : [state.activeStatusFilter];
-
-      // When viewing "All" with any Sort active, show one flat sorted list across all sections
-      if (state.activeStatusFilter === 'All' && state.jokeSortBy && state.jokeSortBy !== 'default' && state.jokeSortBy !== 'custom') {
-        const sortLabels = {
-          newest: 'Newest to Oldest',
-          oldest: 'Oldest to Newest',
-          popular: 'Most Popular (Tallies)',
-          needsWork: 'Needs Work (Fails / Kinda)',
-          longest: 'Longest to Shortest',
-          shortest: 'Shortest to Longest'
-        };
-        const totalSec = filtered.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
-        container.innerHTML = `
-          <div class="bg-white dark:bg-brand-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden border-l-4 border-l-brand-500">
+               container.innerHTML = `
+          <div class="bg-white dark:bg-brand-900 rounded-2xl border border-l-4 shadow-sm overflow-hidden" style="border-color: rgba(91, 91, 214, 0.45); border-left-color: #5B5BD6;">
             <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full bg-brand-500 shrink-0"></span>
@@ -2560,15 +2619,13 @@ self.addEventListener('fetch', (event) => {
               </div>
               <button type="button" onclick="onJokeSortChange('default')" class="text-xs font-semibold text-brand-500 hover:underline shrink-0">Reset</button>
             </div>
-            <div class="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <div class="p-2.5 sm:p-3 space-y-2.5 bg-slate-50/70 dark:bg-brand-950/50">
               ${filtered.map(joke => renderJokeRowHTML(joke)).join('')}
             </div>
           </div>
         `;
         return;
       }
-
-
 
       const visibleGroups = groupOrder
         .map(st => ({ status: st, items: filtered.filter(j => j.status === st) }))
@@ -2583,7 +2640,7 @@ self.addEventListener('fetch', (event) => {
         const groupSec = group.items.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
 
         return `
-          <div class="bg-white dark:bg-brand-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden border-l-4 ${meta.border}">
+          <div class="bg-white dark:bg-brand-900 rounded-2xl border border-l-4 shadow-sm overflow-hidden" style="border-color: ${meta.color}66; border-left-color: ${meta.color};">
             <!-- Collapsible Section Header -->
             <button type="button" onclick="toggleJokeGroup('${group.status}')" class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -2594,10 +2651,10 @@ self.addEventListener('fetch', (event) => {
               <svg id="jokeGroupChev_${group.status}" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
             </button>
 
-            <!-- Jokes Rows (Smooth Accordion Glide) -->
+            <!-- Spaced Individual Joke Cards (Smooth Accordion Glide) -->
             <div id="jokeGroupBody_${group.status}" class="accordion-body ${isCollapsed ? '' : 'is-open'}">
               <div class="accordion-inner">
-                <div class="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800/80">
+                <div class="p-2.5 sm:p-3 space-y-2.5 bg-slate-50/70 dark:bg-brand-950/50 border-t border-slate-100 dark:border-slate-800/80">
                   ${group.items.map(joke => renderJokeRowHTML(joke)).join('')}
                 </div>
               </div>
@@ -2607,11 +2664,23 @@ self.addEventListener('fetch', (event) => {
       }).join('');
     }
 
+
+        function toggleJokeCardExpand(jokeId) {
+      if (!state.expandedJokeCards) state.expandedJokeCards = {};
+      const nextOpen = !state.expandedJokeCards[jokeId];
+      state.expandedJokeCards[jokeId] = nextOpen;
+      setAccordionState(`jokeCardBody_${jokeId}`, `jokeCardChev_${jokeId}`, nextOpen);
+      const clampEl = document.getElementById(`jokePremiseClamp_${jokeId}`);
+      if (clampEl) clampEl.classList.toggle('hidden', nextOpen);
+    }
+
     function renderJokeRowHTML(joke) {
       const meta = STATUS_META[joke.status] || STATUS_META.Unsorted;
       const dur = formatDuration(getJokeTotalSeconds(joke));
       const altCount = (joke.alternates || []).length;
       const stats = getJokeStats(joke);
+      const isExpanded = !!(state.expandedJokeCards && state.expandedJokeCards[joke.id]);
+      const bodyHasText = stripHtml(joke.body || '').length > 0;
       const perfPillClass = stats.hitRate === null
         ? ''
         : stats.hitRate >= 70
@@ -2627,24 +2696,53 @@ self.addEventListener('fetch', (event) => {
       }).join('');
 
       return `
-        <div onclick="openJokeModal('${joke.id}')" class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <h4 class="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">${escapeHtml(joke.title || 'Untitled Bit')}</h4>
-              ${altCount > 0 ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 text-[10px] font-bold">${altCount} alt${altCount > 1 ? 's' : ''}</span>` : ''}
-              ${stats.total > 0 ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${perfPillClass}" title="Worked: ${stats.worked}, Kinda: ${stats.kinda}, Didn't work: ${stats.bombed}">${perfIcon} ${stats.hitRate}% (${stats.total})</span>` : ''}
+        <div class="rounded-xl bg-white dark:bg-brand-900 border border-l-[3px] shadow-sm overflow-hidden transition" style="border-color: ${meta.color}38; border-left-color: ${meta.color};">
+          <!-- Joke Card Header (Tap to Expand/Collapse Preview) -->
+          <div onclick="toggleJokeCardExpand('${joke.id}')" class="px-3.5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition flex items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h4 class="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">${escapeHtml(joke.title || 'Untitled Bit')}</h4>
+                ${altCount > 0 ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 text-[10px] font-bold">${altCount} alt${altCount > 1 ? 's' : ''}</span>` : ''}
+                ${stats.total > 0 ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${perfPillClass}" title="Worked: ${stats.worked}, Kinda: ${stats.kinda}, Didn't work: ${stats.bombed}">${perfIcon} ${stats.hitRate}% (${stats.total})</span>` : ''}
+              </div>
+              ${joke.premise ? `<p id="jokePremiseClamp_${joke.id}" class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 ${isExpanded ? 'hidden' : ''}">${escapeHtml(joke.premise)}</p>` : ''}
+              ${tagChips ? `<div class="flex flex-wrap gap-1 mt-1.5">${tagChips}</div>` : ''}
             </div>
-            ${joke.premise ? `<p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(joke.premise)}</p>` : ''}
-            ${tagChips ? `<div class="flex flex-wrap gap-1 mt-1.5">${tagChips}</div>` : ''}
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-semibold font-mono text-slate-500 dark:text-slate-400 min-w-[40px] text-right">${dur}</span>
+              <button type="button" onclick="event.stopPropagation(); openJokeModal('${joke.id}')" title="Edit Joke" aria-label="Edit Joke" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-500/25 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300 transition active:scale-95">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+              </button>
+              <svg id="jokeCardChev_${joke.id}" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
           </div>
-          <div class="flex items-center gap-2.5 shrink-0">
-            <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${meta.softBg} ${meta.text}">${joke.status}</span>
-            <span class="text-xs font-semibold font-mono text-slate-500 dark:text-slate-400 min-w-[46px] text-right">${dur}</span>
-            <svg class="w-4 h-4 text-slate-300 dark:text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+
+          <!-- Expandable Joke Preview Body -->
+          <div id="jokeCardBody_${joke.id}" class="accordion-body ${isExpanded ? 'is-open' : ''}">
+            <div class="accordion-inner">
+              <div class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5 text-xs">
+                ${joke.premise ? `
+                  <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Premise</span>
+                    <p class="text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(joke.premise)}</p>
+                  </div>
+                ` : ''}
+                <div class="rich-editor text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                  ${bodyHasText ? joke.body : '<span class="italic text-slate-400">No script written yet.</span>'}
+                </div>
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.softBg} ${meta.text}">${joke.status}</span>
+                  <button type="button" onclick="openJokeModal('${joke.id}')" class="px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
+                    ✏️ Edit Joke
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       `;
     }
+
 
     function selectStatusFilter(status) {
       state.activeStatusFilter = status;
@@ -2756,8 +2854,10 @@ self.addEventListener('fetch', (event) => {
     ========================================================================= */
     let lastEditorRange = null;
 
-    function openJokeModal(jokeId) {
+        function openJokeModal(jokeId) {
+      stopJokeTimer(false);
       state.editingJokeId = jokeId;
+
       const isNew = !jokeId;
       const joke = isNew
         ? { title: '', status: 'Unsorted', minutes: 0, seconds: 45, tags: [], premise: '', body: '', alternates: [], cuttingRoom: '' }
@@ -2818,12 +2918,14 @@ self.addEventListener('fetch', (event) => {
       updateRichToolbarState();
     }
 
-    function closeJokeModal() {
+        function closeJokeModal() {
+      stopJokeTimer(false);
       closeAnimatedModal('jokeModal', () => {
         state.editingJokeId = null;
         lastEditorRange = null;
       });
     }
+
 
     function updateJokeNavButtons() {
       const navWrap = document.getElementById('jokeNavControls');
@@ -2879,7 +2981,7 @@ self.addEventListener('fetch', (event) => {
       label.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ~${formatDuration(seconds)} speaking est.`;
     }
 
-    function applyEstimatedTime() {
+        function applyEstimatedTime() {
       const { words, seconds } = getEstimatedScriptSeconds();
       if (words === 0) {
         showToast('Write a few lines first to estimate time!', 'warn');
@@ -2889,6 +2991,61 @@ self.addEventListener('fetch', (event) => {
       document.getElementById('editJokeSec').value = seconds % 60;
       showToast(`Set runtime to ~${formatDuration(seconds)}`, 'info');
     }
+
+    // Built-In Joke Editor Stopwatch (Auto-fills Minutes & Seconds on Stop)
+    let jokeTimerInterval = null;
+    let jokeTimerStartMs = 0;
+
+    function renderJokeTimerBtn(running, elapsedSec = 0) {
+      const btn = document.getElementById('jokeTimerBtn');
+      if (!btn) return;
+      if (running) {
+        const m = Math.floor(elapsedSec / 60);
+        const s = String(elapsedSec % 60).padStart(2, '0');
+        btn.className = 'px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-mono font-bold flex items-center gap-1.5 shadow-sm shadow-rose-500/30 transition active:scale-95';
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span><span>${m}:${s} Stop</span>`;
+      } else {
+        btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex items-center gap-1 shadow-sm transition active:scale-95';
+        btn.innerHTML = `<span>⏱️</span><span>Time Bit</span>`;
+      }
+    }
+
+    function stopJokeTimer(applyResult = false) {
+      if (!jokeTimerInterval) {
+        renderJokeTimerBtn(false);
+        return;
+      }
+      clearInterval(jokeTimerInterval);
+      jokeTimerInterval = null;
+      const elapsedSec = Math.round((Date.now() - jokeTimerStartMs) / 1000);
+      renderJokeTimerBtn(false);
+
+      if (applyResult) {
+        if (elapsedSec >= 1) {
+          const minEl = document.getElementById('editJokeMin');
+          const secEl = document.getElementById('editJokeSec');
+          if (minEl) minEl.value = Math.floor(elapsedSec / 60);
+          if (secEl) secEl.value = elapsedSec % 60;
+          showToast(`⏱️ Timed ${formatDuration(elapsedSec)} — runtime updated!`, 'success');
+        } else {
+          showToast('Stopped under 1s — runtime unchanged', 'info');
+        }
+      }
+    }
+
+    function toggleJokeTimer() {
+      if (jokeTimerInterval) {
+        stopJokeTimer(true);
+        return;
+      }
+      jokeTimerStartMs = Date.now();
+      renderJokeTimerBtn(true, 0);
+      jokeTimerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - jokeTimerStartMs) / 1000);
+        renderJokeTimerBtn(true, elapsed);
+      }, 250);
+    }
+
 
     function duplicateEditingJoke() {
       if (!state.editingJokeId) return;
@@ -2945,9 +3102,74 @@ self.addEventListener('fetch', (event) => {
       return editor;
     }
 
+    let pendingRichOverrides = {};
+    let pendingRichCaretAnchor = null;
+    let pendingRichCaretOffset = -1;
+
+    function resetPendingRichOverrides() {
+      pendingRichOverrides = {};
+      pendingRichCaretAnchor = null;
+      pendingRichCaretOffset = -1;
+    }
+
+    function findHighlightAncestor(node, editor) {
+      let cur = node && node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+      while (cur && cur !== editor) {
+        if (cur.tagName === 'MARK' || (cur.classList && cur.classList.contains('hl-mark'))) {
+          return cur;
+        }
+        if (cur.style && cur.style.backgroundColor &&
+            cur.style.backgroundColor !== 'transparent' &&
+            cur.style.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+
+    function isNodeInsideTag(node, editor, tagName) {
+      let cur = node && node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+      while (cur && cur !== editor) {
+        if (cur.tagName === tagName) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+
+    function stripStrayZWS() {
+      const sel = window.getSelection();
+      if (!sel || !sel.isCollapsed || sel.rangeCount === 0) return;
+      const node = sel.anchorNode;
+      if (node && node.nodeType === Node.TEXT_NODE && node.nodeValue.includes('\u200B') && node.nodeValue.length > 1) {
+        const offset = sel.anchorOffset;
+        const removedBefore = (node.nodeValue.slice(0, offset).match(/\u200B/g) || []).length;
+        node.nodeValue = node.nodeValue.replace(/\u200B/g, '');
+        const newRange = document.createRange();
+        newRange.setStart(node, Math.max(0, offset - removedBefore));
+        newRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+      }
+    }
+
     function execRichCmd(cmd) {
       ensureEditorFocus();
+      const sel = window.getSelection();
+      const btn = document.getElementById(`btn-${cmd}`);
+      const wasActive = btn ? btn.classList.contains('is-active') : false;
+
       document.execCommand(cmd, false, null);
+
+      // Fix iOS Safari lag where U and S stay highlighted until the next character is typed
+      if (sel && sel.isCollapsed && cmd !== 'insertUnorderedList') {
+        pendingRichOverrides[cmd] = !wasActive;
+        pendingRichCaretAnchor = sel.anchorNode;
+        pendingRichCaretOffset = sel.anchorOffset;
+      } else {
+        resetPendingRichOverrides();
+      }
+
       saveEditorSelection();
       updateRichToolbarState();
     }
@@ -2956,39 +3178,154 @@ self.addEventListener('fetch', (event) => {
       const editor = document.getElementById('editJokeBody');
       const sel = window.getSelection();
       if (!editor || !sel || sel.rangeCount === 0 || !editor.contains(sel.anchorNode)) return false;
-
-      let node = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
-      while (node && node !== editor) {
-        if (node.style && node.style.backgroundColor &&
-            node.style.backgroundColor !== 'transparent' &&
-            node.style.backgroundColor !== 'rgba(0, 0, 0, 0)') {
-          return true;
-        }
-        node = node.parentElement;
-      }
-
-      try {
-        const val = (document.queryCommandValue('hiliteColor') || '').toLowerCase();
-        if (val && val !== 'transparent' && val !== 'rgba(0, 0, 0, 0)' && val !== 'rgb(255, 255, 255)' && val !== 'rgb(22, 21, 43)') {
-          return true;
-        }
-      } catch (e) {}
+      if (findHighlightAncestor(sel.anchorNode, editor)) return true;
+      if (!sel.isCollapsed && findHighlightAncestor(sel.focusNode, editor)) return true;
       return false;
     }
 
-    function execHighlight() {
-      ensureEditorFocus();
-      const currentlyHighlighted = isSelectionHighlighted();
-      const color = currentlyHighlighted ? 'transparent' : (state.darkMode ? '#78350F' : '#FEF08A');
-      document.execCommand('hiliteColor', false, color);
-      saveEditorSelection();
-      updateRichToolbarState();
+    function unwrapHighlightInFragment(frag) {
+      frag.querySelectorAll('mark, [style*="background"]').forEach(el => {
+        if (el.tagName === 'MARK' || el.classList.contains('hl-mark')) {
+          const parent = el.parentNode;
+          while (el.firstChild) parent.insertBefore(el.firstChild, el);
+          parent.removeChild(el);
+        } else {
+          el.style.backgroundColor = '';
+        }
+      });
     }
 
-    function clearRichFormatting() {
-      ensureEditorFocus();
-      document.execCommand('removeFormat', false, null);
-      document.execCommand('hiliteColor', false, 'transparent');
+    function execHighlight() {
+      const editor = ensureEditorFocus();
+      if (!editor) return;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+
+      resetPendingRichOverrides();
+      const range = sel.getRangeAt(0);
+
+      // Case 1: Typing mode (blinking cursor — no text selected)
+      if (range.collapsed) {
+        const hlNode = findHighlightAncestor(range.startContainer, editor);
+        if (hlNode) {
+          // Turn Highlight OFF: split if needed and step caret cleanly OUTSIDE the highlight
+          const afterRange = document.createRange();
+          afterRange.setStart(range.startContainer, range.startOffset);
+          afterRange.setEnd(hlNode, hlNode.childNodes.length);
+          const afterFrag = afterRange.extractContents();
+
+          if (afterFrag.textContent.replace(/\u200B/g, '').length > 0 || afterFrag.querySelector('br, span')) {
+            const hlAfter = hlNode.cloneNode(false);
+            hlAfter.appendChild(afterFrag);
+            hlNode.parentNode.insertBefore(hlAfter, hlNode.nextSibling);
+          }
+
+          const exitText = document.createTextNode('\u200B');
+          hlNode.parentNode.insertBefore(exitText, hlNode.nextSibling);
+
+          if (hlNode.textContent.replace(/\u200B/g, '').length === 0 && !hlNode.querySelector('br, span')) {
+            hlNode.remove();
+          }
+
+          const newRange = document.createRange();
+          newRange.setStart(exitText, 1);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        } else {
+          // Turn Highlight ON: insert a fresh <mark> and place caret inside it
+          const mark = document.createElement('mark');
+          mark.className = 'hl-mark';
+          const zws = document.createTextNode('\u200B');
+          mark.appendChild(zws);
+          range.insertNode(mark);
+
+          const newRange = document.createRange();
+          newRange.setStart(zws, 1);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        }
+      } else {
+        // Case 2: Text is selected — toggle highlight on or off cleanly
+        const startHl = findHighlightAncestor(range.startContainer, editor);
+        const endHl = findHighlightAncestor(range.endContainer, editor);
+        const testFrag = range.cloneContents();
+        const containsHl = !!(startHl || endHl || testFrag.querySelector('mark, [style*="background"]'));
+
+        if (containsHl) {
+          if (startHl && startHl === endHl) {
+            const afterRange = document.createRange();
+            afterRange.setStart(range.endContainer, range.endOffset);
+            afterRange.setEnd(startHl, startHl.childNodes.length);
+            const afterFrag = afterRange.extractContents();
+            const selFrag = range.extractContents();
+            unwrapHighlightInFragment(selFrag);
+
+            const parent = startHl.parentNode;
+            const insertRef = startHl.nextSibling;
+            const firstInserted = selFrag.firstChild;
+            const lastInserted = selFrag.lastChild;
+            parent.insertBefore(selFrag, insertRef);
+
+            if (afterFrag.textContent.replace(/\u200B/g, '').length > 0 || afterFrag.querySelector('br, span')) {
+              const hlAfter = startHl.cloneNode(false);
+              hlAfter.appendChild(afterFrag);
+              parent.insertBefore(hlAfter, insertRef);
+            }
+            if (startHl.textContent.replace(/\u200B/g, '').length === 0 && !startHl.querySelector('br, span')) {
+              startHl.remove();
+            }
+            if (firstInserted && lastInserted) {
+              const newRange = document.createRange();
+              newRange.setStartBefore(firstInserted);
+              newRange.setEndAfter(lastInserted);
+              sel.removeAllRanges();
+              sel.addRange(newRange);
+            }
+          } else {
+            const selFrag = range.extractContents();
+            unwrapHighlightInFragment(selFrag);
+            const firstInserted = selFrag.firstChild;
+            const lastInserted = selFrag.lastChild;
+            range.insertNode(selFrag);
+            if (firstInserted && lastInserted) {
+              const newRange = document.createRange();
+              newRange.setStartBefore(firstInserted);
+              newRange.setEndAfter(lastInserted);
+              sel.removeAllRanges();
+              sel.addRange(newRange);
+            }
+          }
+        } else {
+          const selFrag = range.extractContents();
+          if (selFrag.querySelector('div, p, li')) {
+            const walker = document.createTreeWalker(selFrag, NodeFilter.SHOW_TEXT, null);
+            const textNodes = [];
+            let tn;
+            while ((tn = walker.nextNode())) {
+              if (tn.nodeValue.trim().length > 0) textNodes.push(tn);
+            }
+            textNodes.forEach(node => {
+              const m = document.createElement('mark');
+              m.className = 'hl-mark';
+              node.parentNode.insertBefore(m, node);
+              m.appendChild(node);
+            });
+            range.insertNode(selFrag);
+          } else {
+            const mark = document.createElement('mark');
+            mark.className = 'hl-mark';
+            mark.appendChild(selFrag);
+            range.insertNode(mark);
+            const newRange = document.createRange();
+            newRange.selectNodeContents(mark);
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+          }
+        }
+      }
+
       saveEditorSelection();
       updateRichToolbarState();
     }
@@ -2997,6 +3334,13 @@ self.addEventListener('fetch', (event) => {
       const editor = document.getElementById('editJokeBody');
       const sel = window.getSelection();
       const insideEditor = editor && sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode);
+
+      // Clear instant overrides as soon as the user moves the cursor somewhere else
+      if (!insideEditor || !sel.isCollapsed ||
+          sel.anchorNode !== pendingRichCaretAnchor ||
+          sel.anchorOffset !== pendingRichCaretOffset) {
+        resetPendingRichOverrides();
+      }
 
       const cmdButtons = [
         { id: 'btn-bold', cmd: 'bold' },
@@ -3011,7 +3355,14 @@ self.addEventListener('fetch', (event) => {
         if (!btn) return;
         let active = false;
         if (insideEditor) {
-          try { active = document.queryCommandState(cmd); } catch (e) { active = false; }
+          if (typeof pendingRichOverrides[cmd] === 'boolean') {
+            active = pendingRichOverrides[cmd];
+          } else if (cmd === 'insertUnorderedList') {
+            try { active = document.queryCommandState(cmd) || isNodeInsideTag(sel.anchorNode, editor, 'UL'); }
+            catch (e) { active = isNodeInsideTag(sel.anchorNode, editor, 'UL'); }
+          } else {
+            try { active = document.queryCommandState(cmd); } catch (e) { active = false; }
+          }
         }
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -3390,8 +3741,8 @@ self.addEventListener('fetch', (event) => {
       const seconds = totalSec % 60;
 
       const premise = document.getElementById('editJokePremise').value.trim();
-      const body = document.getElementById('editJokeBody').innerHTML;
-      const cuttingRoom = document.getElementById('editJokeCutFloor').value.trim();
+const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g, '');
+        const cuttingRoom = document.getElementById('editJokeCutFloor').value.trim();
 
       const payload = {
         id: state.editingJokeId || uid('j'),
@@ -3743,18 +4094,25 @@ self.addEventListener('fetch', (event) => {
             `;
           }).join('');
 
-          const segueHtml = nextId ? `
-            <div class="flex items-center gap-2 pl-3 pr-1 py-0.5">
+                    const segueHtml = nextId ? `
+            <div class="set-segue-row flex items-center gap-2 pl-3 pr-1 py-0.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-brand-500 dark:text-brand-300 shrink-0">↳ Segue</span>
               <input type="text" value="${escapeHtml(segueVal)}" oninput="setEditingSegue('${segueKey}', this.value)" placeholder="Optional transition line into next bit..." class="w-full px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-brand-900/70 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-brand-400" />
             </div>
           ` : '';
 
-          return `
-            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+                    return `
+            <div data-set-idx="${idx}" class="set-drag-row pl-1.5 pr-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 transition-shadow">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <div onpointerdown="startSetItemDrag(event, ${idx})" title="Drag to reorder" class="drag-handle p-2 -ml-0.5 rounded-lg text-slate-400 hover:text-brand-500 dark:hover:text-brand-400 active:text-brand-500 shrink-0 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle>
+                      <circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle>
+                      <circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle>
+                    </svg>
+                  </div>
+                  <span class="set-order-num w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
                   <div class="min-w-0">
                     <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(j.title)}</p>
                     <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
@@ -3763,17 +4121,16 @@ self.addEventListener('fetch', (event) => {
                     </div>
                   </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <span class="text-xs font-mono text-slate-500 mr-1">${formatDuration(getJokeTotalSeconds(j))}</span>
-                  <button type="button" onclick="moveSetJoke(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-xs">↑</button>
-                  <button type="button" onclick="moveSetJoke(${idx}, 1)" ${idx === state.editingSetJokeIds.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-xs">↓</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-mono text-slate-500">${formatDuration(getJokeTotalSeconds(j))}</span>
                   <button type="button" onclick="removeJokeFromSet(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-bold">✕</button>
                 </div>
               </div>
-              ${callbackBadges ? `<div class="pl-8">${callbackBadges}</div>` : ''}
+              ${callbackBadges ? `<div class="pl-14">${callbackBadges}</div>` : ''}
             </div>
             ${segueHtml}
           `;
+
         }).join('');
       }
       renderSetBuilderClock();
@@ -3834,7 +4191,7 @@ self.addEventListener('fetch', (event) => {
       renderSetBuilderItems();
     }
 
-    function setEditingSegue(key, val) {
+        function setEditingSegue(key, val) {
       if (!state.editingSetSegues) state.editingSetSegues = {};
       if (val && val.trim()) {
         state.editingSetSegues[key] = val;
@@ -3842,6 +4199,176 @@ self.addEventListener('fetch', (event) => {
         delete state.editingSetSegues[key];
       }
     }
+
+        // Touch-friendly Set Builder Drag & Drop (Native iOS Live-Shifting + Smooth Settle)
+    let activeSetDrag = null;
+    let setDragSettleTimer = null;
+
+    function preventTouchScrollDuringSetDrag(e) {
+      if (activeSetDrag) e.preventDefault();
+    }
+
+    function applySetDragSlotShifts(sess) {
+      const { rows, initialTops, fromIdx, targetIdx, ghost } = sess;
+      rows.forEach((row, i) => {
+        let newSlot = i;
+        if (i === fromIdx) {
+          newSlot = targetIdx;
+        } else if (fromIdx < targetIdx && i > fromIdx && i <= targetIdx) {
+          newSlot = i - 1;
+        } else if (fromIdx > targetIdx && i >= targetIdx && i < fromIdx) {
+          newSlot = i + 1;
+        }
+        const dy = initialTops[newSlot] - initialTops[i];
+        row.style.transform = dy !== 0 ? `translate3d(0, ${dy}px, 0)` : '';
+        const badge = row.querySelector('.set-order-num');
+        if (badge) badge.textContent = newSlot + 1;
+      });
+      const ghostBadge = ghost.querySelector('.set-order-num');
+      if (ghostBadge) ghostBadge.textContent = targetIdx + 1;
+    }
+
+    function updateSetDragTarget(sess, clientY) {
+      const scrollTop = sess.scrollEl ? sess.scrollEl.scrollTop : 0;
+      const dragCenterY = (clientY - sess.offsetY) + scrollTop + (sess.rowHeight / 2);
+
+      let bestIdx = sess.targetIdx;
+      let bestDist = Infinity;
+      for (let i = 0; i < sess.initialCenters.length; i++) {
+        const dist = Math.abs(dragCenterY - sess.initialCenters[i]);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx !== sess.targetIdx) {
+        sess.targetIdx = bestIdx;
+        applySetDragSlotShifts(sess);
+        if (navigator.vibrate) {
+          try { navigator.vibrate(8); } catch (err) {}
+        }
+      }
+    }
+
+    function startSetItemDrag(e, fromIdx) {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (state.editingSetJokeIds.length <= 1 || setDragSettleTimer) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const listEl = document.getElementById('setBuilderItems');
+      const rows = listEl ? Array.from(listEl.querySelectorAll('.set-drag-row')) : [];
+      const rowEl = rows[fromIdx] || e.currentTarget.closest('.set-drag-row');
+      if (!rowEl || rows.length <= 1) return;
+
+      const scrollEl = document.querySelector('#setModal .overflow-y-auto');
+      const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
+      const initialTops = rows.map(r => r.getBoundingClientRect().top + scrollTop);
+      const initialCenters = rows.map((r, i) => initialTops[i] + r.getBoundingClientRect().height / 2);
+
+      const rect = rowEl.getBoundingClientRect();
+      const ghost = rowEl.cloneNode(true);
+      ghost.removeAttribute('id');
+      ghost.classList.remove('set-drag-row', 'is-dragging-source');
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      document.body.appendChild(ghost);
+      requestAnimationFrame(() => ghost.classList.add('is-lifted'));
+
+      listEl.classList.add('is-reordering');
+      rowEl.classList.add('is-dragging-source');
+      document.body.style.userSelect = 'none';
+
+      activeSetDrag = {
+        pointerId: e.pointerId,
+        fromIdx,
+        targetIdx: fromIdx,
+        listEl,
+        rows,
+        rowEl,
+        ghost,
+        offsetY: e.clientY - rect.top,
+        rowHeight: rect.height,
+        initialLeft: rect.left,
+        initialTops,
+        initialCenters,
+        scrollEl,
+        lastClientY: e.clientY,
+        rafId: null
+      };
+
+      const stepAutoScroll = () => {
+        if (!activeSetDrag) return;
+        const sc = activeSetDrag.scrollEl;
+        if (sc) {
+          const r = sc.getBoundingClientRect();
+          const y = activeSetDrag.lastClientY;
+          let scrolled = false;
+          if (y < r.top + 56) { sc.scrollTop -= 9; scrolled = true; }
+          else if (y > r.bottom - 56) { sc.scrollTop += 9; scrolled = true; }
+          if (scrolled) updateSetDragTarget(activeSetDrag, y);
+        }
+        activeSetDrag.rafId = requestAnimationFrame(stepAutoScroll);
+      };
+      activeSetDrag.rafId = requestAnimationFrame(stepAutoScroll);
+
+      window.addEventListener('pointermove', onSetItemDragMove);
+      window.addEventListener('pointerup', onSetItemDragEnd);
+      window.addEventListener('pointercancel', onSetItemDragEnd);
+      window.addEventListener('touchmove', preventTouchScrollDuringSetDrag, { passive: false });
+    }
+
+    function onSetItemDragMove(e) {
+      if (!activeSetDrag) return;
+      if (activeSetDrag.pointerId !== undefined && e.pointerId !== activeSetDrag.pointerId) return;
+
+      const y = e.clientY;
+      activeSetDrag.lastClientY = y;
+      activeSetDrag.ghost.style.top = `${y - activeSetDrag.offsetY}px`;
+      activeSetDrag.ghost.style.left = `${activeSetDrag.initialLeft}px`;
+      updateSetDragTarget(activeSetDrag, y);
+    }
+
+    function onSetItemDragEnd(e) {
+      if (!activeSetDrag) return;
+      if (e && activeSetDrag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== activeSetDrag.pointerId) return;
+
+      const sess = activeSetDrag;
+      activeSetDrag = null;
+
+      if (sess.rafId) cancelAnimationFrame(sess.rafId);
+      window.removeEventListener('pointermove', onSetItemDragMove);
+      window.removeEventListener('pointerup', onSetItemDragEnd);
+      window.removeEventListener('pointercancel', onSetItemDragEnd);
+      window.removeEventListener('touchmove', preventTouchScrollDuringSetDrag);
+      document.body.style.userSelect = '';
+
+      // Smoothly glide the floating card right into the dashed landing slot
+      const destRect = sess.rowEl.getBoundingClientRect();
+      sess.ghost.classList.remove('is-lifted');
+      sess.ghost.classList.add('is-settling');
+      sess.ghost.style.top = `${destRect.top}px`;
+      sess.ghost.style.left = `${destRect.left}px`;
+
+      setDragSettleTimer = setTimeout(() => {
+        setDragSettleTimer = null;
+        sess.ghost.remove();
+        sess.listEl.classList.remove('is-reordering');
+        sess.rowEl.classList.remove('is-dragging-source');
+        sess.rows.forEach(r => { r.style.transform = ''; });
+
+        if (sess.targetIdx !== sess.fromIdx) {
+          const [moved] = state.editingSetJokeIds.splice(sess.fromIdx, 1);
+          state.editingSetJokeIds.splice(sess.targetIdx, 0, moved);
+          renderSetBuilderItems();
+        }
+      }, 190);
+    }
+
+
 
     function saveSetFromModal() {
       const vibe = document.getElementById('editSetVibe').value;
@@ -5402,6 +5929,10 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       if (richEditor) {
         ['keyup', 'mouseup', 'input', 'focus', 'touchend'].forEach(evt => {
           richEditor.addEventListener(evt, () => {
+            if (evt === 'input') {
+              resetPendingRichOverrides();
+              stripStrayZWS();
+            }
             saveEditorSelection();
             updateRichToolbarState();
             updateWordCountEstimate();
