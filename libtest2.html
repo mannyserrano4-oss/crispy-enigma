@@ -525,17 +525,26 @@
 
     <!-- ==================== VIEW 3: SPARK & WORD ASSOCIATION STUDIO ==================== -->
     <section id="view-spark" class="space-y-4 hidden">
-      <!-- Mode Switcher -->
+            <!-- Mode Switcher (4 Creative Tools in Clean 2x2 Grid) -->
       <div class="bg-white dark:bg-brand-900 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 grid grid-cols-2 gap-1.5 shadow-sm">
-        <button type="button" id="sparkSubBtn" onclick="switchSparkSubTab('spark')" class="py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-brand-500 text-white shadow-sm">
+        <button type="button" id="sparkSubBtn" onclick="switchSparkSubTab('spark')" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-brand-500 text-white shadow-sm">
           <span>✨</span>
-          <span>Give Me a Spark</span>
+          <span>Spark</span>
         </button>
-        <button type="button" id="assocSubBtn" onclick="switchSparkSubTab('assoc')" class="py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button type="button" id="assocSubBtn" onclick="switchSparkSubTab('assoc')" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
           <span>🔗</span>
-          <span>Word Association</span>
+          <span>Word Chain</span>
+        </button>
+        <button type="button" id="perspSubBtn" onclick="switchSparkSubTab('persp')" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span>🎭</span>
+          <span>Perspective Flip</span>
+        </button>
+        <button type="button" id="tropeSubBtn" onclick="switchSparkSubTab('trope')" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span>🔀</span>
+          <span>Trope Flip</span>
         </button>
       </div>
+
 
       <!-- SUB-VIEW A: GIVE ME A SPARK -->
       <div id="subview-spark" class="space-y-4">
@@ -648,14 +657,118 @@
               <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Full Chain &amp; Notes (Editable)</label>
               <textarea id="assocSaveBody" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"></textarea>
             </div>
-            <div class="flex gap-2 justify-end">
+                        <div class="flex gap-2 justify-end">
               <button type="button" onclick="startNewWordAssoc()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold">Discard</button>
               <button type="button" onclick="saveAssocAsPremise()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold shadow-sm transition active:scale-95">Save as Premise</button>
             </div>
           </div>
         </div>
       </div>
+
+      <!-- SUB-VIEW C: RANDOM PERSPECTIVE GENERATOR -->
+      <div id="subview-persp" class="space-y-4 hidden">
+        <!-- Spinning Narrator Wheel Card -->
+        <div class="bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-600 rounded-2xl p-5 text-white shadow-md space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-lg backdrop-blur-sm">Narrator Wheel</span>
+            <button type="button" id="spinPerspBtn" onclick="spinPerspectiveWheel()" class="px-3.5 py-1.5 rounded-xl bg-white text-purple-700 hover:bg-purple-50 text-xs font-bold shadow-sm transition active:scale-95 flex items-center gap-1.5">
+              <span>🎡</span>
+              <span>Spin Narrator</span>
+            </button>
+          </div>
+          <div id="perspWheelDisplay" class="rounded-xl bg-black/20 border border-white/15 p-3.5 transition-transform duration-150">
+            <div class="flex items-center gap-2.5">
+              <span id="perspEmoji" class="text-3xl leading-none shrink-0">🛋️</span>
+              <div class="min-w-0">
+                <p id="perspRole" class="font-display font-bold text-base sm:text-lg leading-tight">A Disappointed Household Appliance</p>
+                <p id="perspBias" class="text-xs text-white/85 mt-0.5 leading-snug">Judges your 2 AM choices with quiet, overworked superiority.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Premise & Rewrite Card -->
+        <div class="bg-white dark:bg-brand-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Premise to Rewrite</label>
+              <button type="button" onclick="pullRandomPerspSituation()" class="text-[11px] font-bold text-brand-600 dark:text-brand-300 hover:underline">🎲 Random Situation</button>
+            </div>
+            <select id="perspJokePicker" onchange="pickJokeForPerspective(this.value)" class="w-full mb-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+              <option value="">Or pull an existing joke from your library...</option>
+            </select>
+            <textarea id="perspPremiseInput" rows="2" placeholder="Type any premise or pick one of your bits above..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 resize-y"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Rewrite From Their Viewpoint</label>
+            <textarea id="perspRewriteInput" rows="4" placeholder="Write the bit in this narrator's voice, bias, or absurd logic..." class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 resize-y"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="savePerspectiveBit('new')" class="py-2.5 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+              Save as New Bit
+            </button>
+            <button type="button" id="perspSaveAltBtn" onclick="savePerspectiveBit('alt')" class="hidden py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+              + Save as Alt on Selected Joke
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW D: TROPE SUBVERTER -->
+      <div id="subview-trope" class="space-y-4 hidden">
+        <!-- Cliché + Twist Challenge Card -->
+        <div class="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 rounded-2xl p-5 text-white shadow-md space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-lg backdrop-blur-sm">Trope Subverter</span>
+            <button type="button" onclick="spinTropeChallenge('both')" class="px-3.5 py-1.5 rounded-xl bg-white text-rose-700 hover:bg-rose-50 text-xs font-bold shadow-sm transition active:scale-95 flex items-center gap-1">
+              <span>🎰</span>
+              <span>Spin Both</span>
+            </button>
+          </div>
+
+          <!-- Box 1: Editable Cliché / Setup -->
+          <div class="rounded-xl bg-black/20 border border-white/15 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-amber-100">1. Predictable Cliché / Setup (Editable)</span>
+              <button type="button" onclick="spinTropeChallenge('setup')" class="px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-[11px] font-bold transition active:scale-95">🎲 Swap</button>
+            </div>
+            <textarea id="tropeSetupInput" rows="2" placeholder="Type your own cliché or tap Swap for a classic setup..." class="w-full bg-transparent text-sm font-semibold text-white placeholder-white/60 focus:outline-none resize-none leading-snug"></textarea>
+          </div>
+
+          <!-- Box 2: Forced Twist Constraint -->
+          <div class="rounded-xl bg-black/25 border border-white/20 p-3 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-amber-200">2. Flip It Using This Constraint</span>
+              <button type="button" onclick="spinTropeChallenge('twist')" class="px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-[11px] font-bold transition active:scale-95">🔀 New Twist</button>
+            </div>
+            <p id="tropeTwistTitle" class="font-display font-bold text-base leading-tight">📋 Extreme Bureaucracy</p>
+            <p id="tropeTwistHint" class="text-xs text-white/85 leading-snug">Resolve the climax through liability waivers, notarized forms, and a 3–5 business day review.</p>
+          </div>
+        </div>
+
+        <!-- User's Flipped Punchline Card -->
+        <div class="bg-white dark:bg-brand-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Working Title (Optional)</label>
+            <input id="tropeTitleInput" type="text" placeholder="Optional title..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Subverted Ending / Punchline</label>
+            <textarea id="tropeFlipInput" rows="4" placeholder="How does the scene actually play out when you crash this constraint into the cliché?" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-y"></textarea>
+          </div>
+
+          <div class="flex justify-end pt-1">
+            <button type="button" onclick="saveTropeBit()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+              Save Flipped Bit to Library
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
+
 
     <!-- ==================== VIEW 4: AI NOTES IMPORTER ==================== -->
     <section id="view-import" class="space-y-4 hidden">
@@ -2516,8 +2629,9 @@ self.addEventListener('fetch', (event) => {
       const subEl = document.getElementById('headerSubtitle');
       if (subEl) subEl.textContent = subtitles[tab] || 'Comedy Notebook';
 
-      if (tab === 'jokes') renderJokesView();
+            if (tab === 'jokes') renderJokesView();
       if (tab === 'sets') renderSetsView();
+      if (tab === 'spark') populatePerspectiveJokePicker();
       if (tab === 'more') {
         if (prevTab !== 'more') collapseAllMorePanels();
         renderMoreView();
@@ -4711,8 +4825,10 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
     let stageActiveSetId = null;
     let stageActiveJokeIds = [];
     let stageCurrentCue = '';
-    let stageCueVisible = false;
+        let stageCueVisible = false;
     let stageCueOnlyMode = false;
+    let stageSessionReps = {};
+    let stageSessionPrevTested = {};
 
     function generateSetCueInitials(targetInputId, jokeIds) {
       const jokes = (jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
@@ -4749,8 +4865,10 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       stageActiveSetId = setId || null;
       stageActiveJokeIds = [...(jokeIds || [])];
       stageCurrentCue = (cuePhrase || '').trim();
-      stageCueVisible = stageCurrentCue.length > 0;
+            stageCueVisible = stageCurrentCue.length > 0;
       stageCueOnlyMode = false;
+      stageSessionReps = {};
+      stageSessionPrevTested = {};
 
             const jokes = stageActiveJokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
       const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), segues);
@@ -4788,13 +4906,13 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
               ${j.premise ? `<p class="text-xs italic text-brand-300">${escapeHtml(j.premise)}</p>` : ''}
               <div class="rich-editor">${j.body || '<span class="text-slate-500">No script written yet.</span>'}</div>
             </div>
-            <!-- Quick Post-Show Rep Tally Bar -->
-            <div class="px-4 py-2 bg-black/25 border-t border-white/5 flex items-center justify-between gap-2">
-              <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Log tonight's rep</span>
+                        <!-- Quick Post-Show Rep Tally Bar (1 vote per bit per show, tap another to switch) -->
+            <div data-stage-rep-bar="${j.id}" class="px-4 py-2 bg-black/25 border-t border-white/5 flex items-center justify-between gap-2">
+              <span class="stage-rep-label text-[10px] uppercase tracking-wider font-bold text-slate-400">Log tonight's rep</span>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="logStageRep('${j.id}', 'worked', this)" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95">🔥 <span class="rep-count">${st.worked}</span></button>
-                <button type="button" onclick="logStageRep('${j.id}', 'kinda', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95">😐 <span class="rep-count">${st.kinda}</span></button>
-                                <button type="button" onclick="logStageRep('${j.id}', 'bombed', this)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95">💀 <span class="rep-count">${st.bombed}</span></button>
+                <button type="button" data-outcome="worked" onclick="logStageRep('${j.id}', 'worked')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95">🔥 <span class="rep-count">${st.worked}</span></button>
+                <button type="button" data-outcome="kinda" onclick="logStageRep('${j.id}', 'kinda')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95">😐 <span class="rep-count">${st.kinda}</span></button>
+                <button type="button" data-outcome="bombed" onclick="logStageRep('${j.id}', 'bombed')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95">💀 <span class="rep-count">${st.bombed}</span></button>
               </div>
             </div>
           </div>
@@ -4821,24 +4939,82 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
 
     }
 
-    function logStageRep(jokeId, outcome, btnEl) {
+        function logStageRep(jokeId, outcome) {
       const joke = state.jokes.find(j => j.id === jokeId);
       if (!joke) return;
-            if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0 };
-      joke.stats[outcome] = (joke.stats[outcome] || 0) + 1;
-      joke.lastTestedAt = Date.now();
+      if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0 };
+
+      const prev = stageSessionReps[jokeId];
+      let toastMsg = '';
+      const shortLabels = { worked: '🔥 Worked', kinda: '😐 Kinda', bombed: "💀 Didn't work" };
+
+      if (prev === outcome) {
+        // Tapped the already-selected outcome -> undo tonight's rep
+        joke.stats[outcome] = Math.max(0, (joke.stats[outcome] || 0) - 1);
+        delete stageSessionReps[jokeId];
+        if (jokeId in stageSessionPrevTested) {
+          joke.lastTestedAt = stageSessionPrevTested[jokeId];
+        }
+        toastMsg = `Removed tonight's rep for "${joke.title}"`;
+      } else {
+        if (prev) {
+          // Switched to a different outcome -> remove +1 from old, add +1 to new
+          joke.stats[prev] = Math.max(0, (joke.stats[prev] || 0) - 1);
+          toastMsg = `Switched to ${shortLabels[outcome]} for "${joke.title}"`;
+        } else {
+          // First click this session -> save previous timestamp in case of undo
+          stageSessionPrevTested[jokeId] = joke.lastTestedAt || null;
+          toastMsg = `${shortLabels[outcome]} logged for "${joke.title}"`;
+        }
+        joke.stats[outcome] = (joke.stats[outcome] || 0) + 1;
+        joke.lastTestedAt = Date.now();
+        stageSessionReps[jokeId] = outcome;
+      }
+
       saveState();
 
-      if (btnEl) {
-        const span = btnEl.querySelector('.rep-count');
-        if (span) span.textContent = joke.stats[outcome];
+      // Refresh counts & active highlight across all 3 buttons for this bit
+      const activeOutcome = stageSessionReps[jokeId] || null;
+      const bar = document.querySelector(`[data-stage-rep-bar="${jokeId}"]`);
+      if (bar) {
+        const lbl = bar.querySelector('.stage-rep-label');
+        if (lbl) {
+          lbl.textContent = activeOutcome ? 'Logged ✓ (tap to switch)' : "Log tonight's rep";
+          lbl.className = activeOutcome
+            ? 'stage-rep-label text-[10px] uppercase tracking-wider font-bold text-emerald-300'
+            : 'stage-rep-label text-[10px] uppercase tracking-wider font-bold text-slate-400';
+        }
+        const styleMap = {
+          worked: {
+            on:  'px-2.5 py-1 rounded-lg bg-emerald-500 border border-emerald-300 text-white text-xs font-extrabold shadow-sm shadow-emerald-500/40 ring-2 ring-emerald-400/50 transition active:scale-95',
+            off: 'px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95'
+          },
+          kinda: {
+            on:  'px-2.5 py-1 rounded-lg bg-amber-500 border border-amber-300 text-slate-950 text-xs font-extrabold shadow-sm shadow-amber-500/40 ring-2 ring-amber-400/50 transition active:scale-95',
+            off: 'px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95'
+          },
+          bombed: {
+            on:  'px-2.5 py-1 rounded-lg bg-rose-500 border border-rose-300 text-white text-xs font-extrabold shadow-sm shadow-rose-500/40 ring-2 ring-rose-400/50 transition active:scale-95',
+            off: 'px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95'
+          }
+        };
+        bar.querySelectorAll('button[data-outcome]').forEach(btn => {
+          const o = btn.dataset.outcome;
+          const span = btn.querySelector('.rep-count');
+          if (span) span.textContent = joke.stats[o] || 0;
+          btn.className = activeOutcome === o ? styleMap[o].on : styleMap[o].off;
+        });
       }
+
       if (state.activeTab === 'jokes') renderJokesView();
       if (state.activeTab === 'more') renderAnalyticsDashboard();
 
-      const labels = { worked: '🔥 Worked logged', kinda: '😐 Kinda logged', bombed: '💀 Didn\'t work logged' };
-      showToast(`${labels[outcome]} for "${joke.title}"`, 'info');
+      // Replace previous toast cleanly so rapid switching doesn't stack banners
+      const tc = document.getElementById('toastContainer');
+      if (tc) tc.innerHTML = '';
+      showToast(toastMsg, activeOutcome ? 'success' : 'info');
     }
+
 
     function renderStageCueUI() {
       const banner = document.getElementById('stageCueBanner');
@@ -5007,28 +5183,278 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
     /* =========================================================================
        9. VIEW 3: SPARK ME & WORD ASSOCIATION STUDIO
     ========================================================================= */
+        const PERSPECTIVE_NARRATORS = [
+      { emoji: '🍞', role: 'A Disappointed Smart Toaster', bias: 'Quietly judging you for eating shredded cheese over the sink at 2 AM.' },
+      { emoji: '🐕', role: 'Your Dog Reviewing Your Dating Life', bias: 'Loyal, confused, and deeply skeptical of everyone you bring home.' },
+      { emoji: '🏛️', role: 'Julius Caesar Stuck in Modern Traffic', bias: 'Conquered Gaul, yet defeated by a Chick-fil-A drive-thru lane.' },
+      { emoji: '🚗', role: 'Your Car’s Check Engine Light', bias: 'Has been screaming for 6 months while you just turn the radio up.' },
+      { emoji: '📱', role: 'Face ID Acting Like a VIP Bouncer', bias: 'Recognizes you half-asleep at 3 AM, denies entry the second you look nice.' },
+      { emoji: '🪴', role: 'A Slowly Dying Houseplant', bias: 'Passive-aggressive, dramatic, and keeping track of every iced coffee you bought instead of watering it.' },
+      { emoji: '🛒', role: 'A Suspicious Self-Checkout Scale', bias: 'Convinced every customer is an international art thief trying to steal 3 bananas.' },
+      { emoji: '👻', role: 'A Victorian Ghost Judging Your Apartment', bias: 'Died of consumption in 1884, still appalled by your LED strip lights and screen time.' },
+      { emoji: '🏋️', role: 'A Gym Treadmill on January 14th', bias: 'Knows for a fact it will never see 80% of these people again until next year.' },
+      { emoji: '🧭', role: 'An Overworked GPS Voice', bias: 'Told you three times to merge left and is now silently recalculating in pure spite.' },
+      { emoji: '🐱', role: 'A Cat Managing a Human Employee', bias: 'Treats you like an underperforming intern who is late with breakfast.' },
+      { emoji: '🛋️', role: 'The Chair Where "Not-Quite-Dirty" Clothes Live', bias: 'Carrying the emotional weight of six hoodies and jeans you swear you will wear again.' },
+      { emoji: '✈️', role: 'A Middle Airline Seat', bias: 'Witnesses humanity at its absolute lowest for four hours at 35,000 feet.' },
+      { emoji: '🦷', role: 'A Dentist’s Overhead Lamp', bias: 'Watches people try to answer deep life questions with four metal hooks in their mouth.' },
+      { emoji: '☕', role: 'A $9 Artisanal Iced Coffee', bias: 'Fully aware it is 85% ice and still feels zero remorse.' },
+      { emoji: '⏰', role: 'Your 6:30 AM Alarm Clock', bias: 'Watches you hit snooze six times like you are negotiating with a hostage taker.' },
+      { emoji: '🧙', role: 'A Ancient Greek Philosopher at Costco', bias: 'Questioning the meaning of existence while holding a $1.50 hot dog and 48 rolls of paper towels.' },
+      { emoji: '🛏️', role: 'A Hotel Pillows Stack', bias: 'Either flat as a tortilla or thick as a cinderblock—never in between, and proud of it.' }
+    ];
+
+    const TROPE_SETUPS = [
+      'Rom-Com Meet-Cute: Two attractive strangers reach for the same coffee at a crowded café and lock eyes.',
+      'Horror Movie Decision: A group of friends hears a terrifying noise in the basement and decides to split up.',
+      'Action Hero Climax: The hero slowly walks away from a massive explosion without looking back.',
+      'Sports Halftime Speech: The underdog coach delivers a tear-jerking speech to rally the losing team.',
+      'Mafia Sit-Down: Two rival bosses meet in the back booth of a dimly lit Italian restaurant to settle a score.',
+      'Hallmark Holiday Movie: A stressed big-city executive moves back to her snowy hometown and meets a handsome tree farmer.',
+      'Superhero Secret Identity: The hero takes off their glasses and suddenly nobody recognizes them.',
+      'Crime Drama Interrogation: Good cop and bad cop slam their hands on the steel table demanding the truth.',
+      'Fantasy Chosen One: An ancient wizard arrives at a teenager’s door to announce a 1,000-year prophecy.',
+      'First Date Small Talk: Two people sit across a candlelit table pretending they have normal hobbies.',
+      'True Crime Documentary Intro: A quiet town where "nobody ever locked their doors... until that Tuesday."',
+      'Heist Movie Briefing: A mastermind lays out blueprints and recruits "one last crew for one last job."',
+      'Sci-Fi Alien First Contact: A giant saucer lands on the White House lawn and a glowing ramp lowers.',
+      'Dramatic Airport Chase: Someone sprints past TSA to confess their love before the plane doors close.',
+      'High-Stakes Bomb Defusal: The hero stares at a red wire and a blue wire with 0:04 left on the clock.'
+    ];
+
+    const TROPE_TWISTS = [
+      { title: '📋 Extreme Bureaucracy', hint: 'Resolve the scene through liability waivers, notarized forms, and a 3–5 business day waiting period.' },
+      { title: '🧾 Mundane Practicality', hint: 'Everyone acts like sensible, tired adults worrying about parking validation, gas prices, and bedtime.' },
+      { title: '💼 Overly Polite Corporate HR', hint: 'Everyone speaks strictly in corporate jargon ("let’s circle back," "per my last email," "psychological safety").' },
+      { title: '🦴 Mild Mid-30s Back Pain', hint: 'The epic moment gets completely derailed by a pulled hamstring, heartburn, or sleeping on a weird pillow.' },
+      { title: '🏡 Petty HOA Rules', hint: 'The real villain is an angry neighborhood board member measuring grass height and trash can placement.' },
+      { title: '📞 Automated Customer Service', hint: 'Characters have to navigate a robotic phone tree ("Press 4 for vengeance") and get put on hold.' },
+      { title: '💸 Brutal Budget Cuts / Inflation', hint: 'Nobody can afford the dramatic gesture anymore—convenience fees, tipping screens, and surge pricing ruin it.' },
+      { title: '⭐ One-Star Yelp Review Energy', hint: 'A character treats a life-or-death moment like a mildly disappointing brunch experience.' },
+      { title: '🤝 Awkward Midwestern Politeness', hint: 'Nobody can end the confrontation without slapping their knees, saying "welp," and offering leftovers.' },
+      { title: '💻 IT Tech Support Logic', hint: 'The dramatic crisis is solved by unplugging it, waiting 30 seconds, and checking if Caps Lock is on.' },
+      { title: '⚖️ Overly Literal Legal Disclaimer', hint: 'Mid-speech, characters have to pause to read fast-talking side effects and terms of service.' },
+      { title: '📱 Terrible Cell Reception & Typos', hint: 'Autocorrect, 2% battery, and "Can you hear me now?" destroy all dramatic tension.' },
+      { title: '👶 Exhausted Parent Energy', hint: 'Everyone is negotiating with the villain like a toddler who skipped their nap.' },
+      { title: '🎙️ Unnecessary Podcast Bro', hint: 'One character refuses to move forward until they explain their morning routine and cold plunge.' }
+    ];
+
+    let activePerspNarrator = PERSPECTIVE_NARRATORS[0];
+    let activeTropeTwist = TROPE_TWISTS[0];
+    let perspSpinTimer = null;
+
     function switchSparkSubTab(sub) {
-      const sparkView = document.getElementById('subview-spark');
-      const assocView = document.getElementById('subview-assoc');
-      sparkView.classList.toggle('hidden', sub !== 'spark');
-      assocView.classList.toggle('hidden', sub !== 'assoc');
+      const tabs = [
+        { key: 'spark', view: 'subview-spark', btn: 'sparkSubBtn' },
+        { key: 'assoc', view: 'subview-assoc', btn: 'assocSubBtn' },
+        { key: 'persp', view: 'subview-persp', btn: 'perspSubBtn' },
+        { key: 'trope', view: 'subview-trope', btn: 'tropeSubBtn' }
+      ];
 
-      const activeView = sub === 'spark' ? sparkView : assocView;
-      activeView.classList.remove('animate-view');
-      void activeView.offsetWidth;
-      activeView.classList.add('animate-view');
+      const activeBtnCls = 'py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-brand-500 text-white shadow-sm';
+      const idleBtnCls = 'py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
 
-      const sparkBtn = document.getElementById('sparkSubBtn');
-      const assocBtn = document.getElementById('assocSubBtn');
-      if (sub === 'spark') {
-        sparkBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-brand-500 text-white shadow-sm';
-        assocBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
-      } else {
-        assocBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-brand-500 text-white shadow-sm';
-        sparkBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
-        if (state.assocChain.length === 0) startNewWordAssoc();
+      tabs.forEach(t => {
+        const vEl = document.getElementById(t.view);
+        const bEl = document.getElementById(t.btn);
+        const isOn = t.key === sub;
+        if (vEl) {
+          vEl.classList.toggle('hidden', !isOn);
+          if (isOn) {
+            vEl.classList.remove('animate-view');
+            void vEl.offsetWidth;
+            vEl.classList.add('animate-view');
+          }
+        }
+        if (bEl) bEl.className = isOn ? activeBtnCls : idleBtnCls;
+      });
+
+      if (sub === 'assoc' && state.assocChain.length === 0) startNewWordAssoc();
+      if (sub === 'persp') {
+        populatePerspectiveJokePicker();
+        renderActivePerspective();
+      }
+      if (sub === 'trope') {
+        const setupEl = document.getElementById('tropeSetupInput');
+        if (setupEl && !setupEl.value.trim()) spinTropeChallenge('both');
       }
     }
+
+    function renderActivePerspective() {
+      const eEl = document.getElementById('perspEmoji');
+      const rEl = document.getElementById('perspRole');
+      const bEl = document.getElementById('perspBias');
+      if (eEl) eEl.textContent = activePerspNarrator.emoji;
+      if (rEl) rEl.textContent = activePerspNarrator.role;
+      if (bEl) bEl.textContent = activePerspNarrator.bias;
+    }
+
+    function spinPerspectiveWheel() {
+      if (perspSpinTimer) clearInterval(perspSpinTimer);
+      const box = document.getElementById('perspWheelDisplay');
+      const btn = document.getElementById('spinPerspBtn');
+      if (btn) btn.disabled = true;
+
+      let ticks = 0;
+      const totalTicks = 9;
+      perspSpinTimer = setInterval(() => {
+        ticks++;
+        activePerspNarrator = PERSPECTIVE_NARRATORS[Math.floor(Math.random() * PERSPECTIVE_NARRATORS.length)];
+        renderActivePerspective();
+        if (box) box.style.transform = ticks % 2 === 0 ? 'scale(0.98)' : 'scale(1.015)';
+        if (ticks >= totalTicks) {
+          clearInterval(perspSpinTimer);
+          perspSpinTimer = null;
+          if (box) box.style.transform = 'scale(1)';
+          if (btn) btn.disabled = false;
+        }
+      }, 60);
+    }
+
+    function populatePerspectiveJokePicker() {
+      const picker = document.getElementById('perspJokePicker');
+      if (!picker) return;
+      const prevVal = picker.value || '';
+      picker.innerHTML = `<option value="">Or pull an existing joke from your library...</option>` +
+        state.jokes.filter(j => j.status !== 'Retired').map(j => `<option value="${j.id}">${escapeHtml(j.title)} (${j.status})</option>`).join('');
+      picker.value = state.jokes.some(j => j.id === prevVal) ? prevVal : '';
+      const altBtn = document.getElementById('perspSaveAltBtn');
+      if (altBtn) altBtn.classList.toggle('hidden', !picker.value);
+    }
+
+    function pickJokeForPerspective(jokeId) {
+      const altBtn = document.getElementById('perspSaveAltBtn');
+      if (altBtn) altBtn.classList.toggle('hidden', !jokeId);
+      if (!jokeId) return;
+      const j = state.jokes.find(x => x.id === jokeId);
+      if (!j) return;
+      const premiseEl = document.getElementById('perspPremiseInput');
+      if (premiseEl) premiseEl.value = j.premise || j.title || '';
+    }
+
+    function pullRandomPerspSituation() {
+      const picker = document.getElementById('perspJokePicker');
+      if (picker) picker.value = '';
+      const altBtn = document.getElementById('perspSaveAltBtn');
+      if (altBtn) altBtn.classList.add('hidden');
+      const prompt = SPARK_PROMPTS[Math.floor(Math.random() * SPARK_PROMPTS.length)];
+      const premiseEl = document.getElementById('perspPremiseInput');
+      if (premiseEl) premiseEl.value = prompt;
+    }
+
+    function savePerspectiveBit(mode) {
+      const premise = (document.getElementById('perspPremiseInput').value || '').trim();
+      const rewrite = (document.getElementById('perspRewriteInput').value || '').trim();
+      if (!rewrite) {
+        showToast('Write your rewrite from this perspective first!', 'warn');
+        document.getElementById('perspRewriteInput').focus();
+        return;
+      }
+
+      const narratorLabel = `${activePerspNarrator.emoji} ${activePerspNarrator.role}`;
+      const selectedJokeId = document.getElementById('perspJokePicker')?.value || '';
+
+      if (mode === 'alt' && selectedJokeId) {
+        const joke = state.jokes.find(j => j.id === selectedJokeId);
+        if (joke) {
+          if (!Array.isArray(joke.alternates)) joke.alternates = [];
+          joke.alternates.push({
+            id: uid('alt'),
+            type: 'Alt Angle',
+            label: `POV: ${activePerspNarrator.role}`,
+            body: escapeHtml(rewrite).replace(/\n/g, '<br>')
+          });
+          joke.updatedAt = Date.now();
+          saveState();
+          document.getElementById('perspRewriteInput').value = '';
+          showToast(`Added POV alt angle to "${joke.title}"!`, 'success');
+          return;
+        }
+      }
+
+      const firstWords = rewrite.split(/\s+/).slice(0, 5).join(' ');
+      state.jokes.unshift({
+        id: uid('j'),
+        title: `POV: ${activePerspNarrator.role.split(' ').slice(0, 4).join(' ')}` || firstWords,
+        status: 'Development',
+        minutes: 0,
+        seconds: 45,
+        tags: [],
+        premise: premise ? `[${narratorLabel}] ${premise}` : narratorLabel,
+        body: escapeHtml(rewrite).replace(/\n/g, '<br>'),
+        alternates: [],
+        cuttingRoom: '',
+        inspo: { sources: ['app'], note: `Perspective Flip: ${activePerspNarrator.role}` },
+        updatedAt: Date.now()
+      });
+
+      document.getElementById('perspRewriteInput').value = '';
+      saveState();
+      spinPerspectiveWheel();
+      showToast('Perspective rewrite saved to your Joke Library!', 'success');
+    }
+
+    function spinTropeChallenge(part = 'both') {
+      const setupEl = document.getElementById('tropeSetupInput');
+      if ((part === 'both' || part === 'setup') && setupEl) {
+        const current = setupEl.value.trim();
+        let next = current;
+        while (next === current && TROPE_SETUPS.length > 1) {
+          next = TROPE_SETUPS[Math.floor(Math.random() * TROPE_SETUPS.length)];
+        }
+        setupEl.value = next;
+      }
+      if (part === 'both' || part === 'twist') {
+        const currentTitle = activeTropeTwist.title;
+        let next = activeTropeTwist;
+        while (next.title === currentTitle && TROPE_TWISTS.length > 1) {
+          next = TROPE_TWISTS[Math.floor(Math.random() * TROPE_TWISTS.length)];
+        }
+        activeTropeTwist = next;
+        const tEl = document.getElementById('tropeTwistTitle');
+        const hEl = document.getElementById('tropeTwistHint');
+        if (tEl) tEl.textContent = activeTropeTwist.title;
+        if (hEl) hEl.textContent = activeTropeTwist.hint;
+      }
+    }
+
+    function saveTropeBit() {
+      const setup = (document.getElementById('tropeSetupInput').value || '').trim();
+      const flip = (document.getElementById('tropeFlipInput').value || '').trim();
+      const customTitle = (document.getElementById('tropeTitleInput').value || '').trim();
+
+      if (!flip) {
+        showToast('Write your subverted ending or punchline first!', 'warn');
+        document.getElementById('tropeFlipInput').focus();
+        return;
+      }
+
+      const autoTitle = setup
+        ? `${setup.split(':')[0].slice(0, 24)} × ${activeTropeTwist.title.replace(/^[^\w]+/, '').trim()}`
+        : flip.split(/\s+/).slice(0, 5).join(' ');
+
+      state.jokes.unshift({
+        id: uid('j'),
+        title: customTitle || autoTitle || 'Trope Flip Bit',
+        status: 'Development',
+        minutes: 0,
+        seconds: 45,
+        tags: [],
+        premise: setup ? `${setup} — Twist: ${activeTropeTwist.title}` : `Twist: ${activeTropeTwist.title}`,
+        body: escapeHtml(flip).replace(/\n/g, '<br>'),
+        alternates: [],
+        cuttingRoom: '',
+        inspo: { sources: ['app'], note: `Trope Subverter: ${activeTropeTwist.title}` },
+        updatedAt: Date.now()
+      });
+
+      document.getElementById('tropeTitleInput').value = '';
+      document.getElementById('tropeFlipInput').value = '';
+      saveState();
+      spinTropeChallenge('both');
+      showToast('Flipped bit saved to your Joke Library!', 'success');
+    }
+
 
     async function pullRandomSpark(useAI) {
       const promptEl = document.getElementById('sparkPromptText');
