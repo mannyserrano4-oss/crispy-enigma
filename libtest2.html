@@ -1768,10 +1768,23 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       </div>
     </div>
 
-    <div id="stageSetList" class="flex-1 overflow-y-auto p-4 max-w-2xl w-full mx-auto space-y-3">
+        <div id="stageSetList" class="flex-1 overflow-y-auto p-4 max-w-2xl w-full mx-auto space-y-3">
       <!-- Expandable stage cards -->
     </div>
+
+    <!-- Bottom Stage Save / Exit Bar -->
+    <div class="px-4 pt-3 pb-3 safe-bottom border-t border-white/10 bg-[#121126]/95 backdrop-blur-md shrink-0">
+      <div class="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
+        <button type="button" id="stageDiscardBtn" onclick="discardAndCloseStageModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95">
+          Close
+        </button>
+        <button type="button" id="stageSaveExitBtn" onclick="saveAndCloseStageModal()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold transition active:scale-95">
+          ✓ Save &amp; Exit
+        </button>
+      </div>
+    </div>
   </div>
+
 
   <!-- ==================== MODAL 4: FULL-SCREEN STAGE QR BUSINESS CARD ==================== -->
   <div id="qrStageModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-5" onclick="if(event.target===this) closeStageQRModal()">
@@ -4931,8 +4944,10 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         }).join('');
 
 
-      cancelStageCueEditor();
+            cancelStageCueEditor();
       renderStageCueUI();
+      updateStageFooterUI();
+
             resetStageTimer();
       acquireStageWakeLock();
       openAnimatedModal('stageModal');
@@ -5173,11 +5188,95 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       }
     }
 
-    function closeStageModal() {
+        function finishCloseStageModal() {
+      stageSessionReps = {};
+      stageSessionPrevTested = {};
       resetStageTimer();
       releaseStageWakeLock();
       closeAnimatedModal('stageModal');
     }
+
+    function discardAndCloseStageModal() {
+      const hadPending = Object.keys(stageSessionReps || {}).length > 0;
+      finishCloseStageModal();
+      if (hadPending) {
+        showToast('Closed without saving stage reps', 'info');
+      }
+    }
+
+    function saveAndCloseStageModal() {
+      const entries = Object.entries(stageSessionReps || {});
+      if (entries.length === 0) {
+        showConfirmModal({
+          title: 'No Stage Reps Selected',
+          message: 'Tap 🔥, 😐, or 💀 on any bit you performed to log it, or exit without saving.',
+          buttons: [
+            {
+              label: 'Back to Stage',
+              className: 'px-4 py-2 rounded-xl text-xs font-bold bg-brand-500 text-white'
+            },
+            {
+              label: 'Exit Without Saving',
+              className: 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+              onClick: () => finishCloseStageModal()
+            }
+          ]
+        });
+        return;
+      }
+
+      const now = Date.now();
+      let savedCount = 0;
+      entries.forEach(([jokeId, outcome]) => {
+        const joke = state.jokes.find(j => j.id === jokeId);
+        if (!joke) return;
+        if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0 };
+        joke.stats[outcome] = (joke.stats[outcome] || 0) + 1;
+        joke.lastTestedAt = now;
+        savedCount++;
+      });
+
+      saveState();
+
+      // Refresh any visible views & Set Builder heat check badges
+      if (state.activeTab === 'jokes') renderJokesView();
+      if (state.activeTab === 'sets') renderSetsView();
+      if (state.activeTab === 'more') renderAnalyticsDashboard();
+      const setModalEl = document.getElementById('setModal');
+      if (setModalEl && !setModalEl.classList.contains('hidden')) {
+        renderSetBuilderItems();
+        renderSetJokePicker();
+      }
+
+      finishCloseStageModal();
+      showToast(`Saved ${savedCount} stage ${savedCount === 1 ? 'rep' : 'reps'} to your library!`, 'success');
+    }
+
+    function closeStageModal() {
+      const pendingCount = Object.keys(stageSessionReps || {}).length;
+      if (pendingCount === 0) {
+        finishCloseStageModal();
+        return;
+      }
+
+      showConfirmModal({
+        title: 'Save Stage Performance?',
+        message: `You tapped ${pendingCount} ${pendingCount === 1 ? 'rep' : 'reps'} during this set. Save them to your library or discard them?`,
+        buttons: [
+          {
+            label: 'Discard',
+            className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
+            onClick: () => discardAndCloseStageModal()
+          },
+          {
+            label: 'Save & Exit',
+            className: 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white',
+            onClick: () => saveAndCloseStageModal()
+          }
+        ]
+      });
+    }
+
 
 
     /* =========================================================================
