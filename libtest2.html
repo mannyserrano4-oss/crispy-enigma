@@ -2608,8 +2608,34 @@ self.addEventListener('fetch', (event) => {
       const filtered = getFilteredJokes();
       const container = document.getElementById('jokesListContainer');
 
-      if (filtered.length === 0) {
-               container.innerHTML = `
+            if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-brand-900 rounded-2xl p-8 text-center border border-slate-200/80 dark:border-slate-800">
+            <div class="text-3xl mb-2">🎤</div>
+            <p class="font-bold text-slate-800 dark:text-white text-sm">No jokes match this filter</p>
+            <p class="text-xs text-slate-400 mt-1">Tap "+ New" to write a bit or clear your search filter.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Group by Status in writing pipeline order
+      const groupOrder = state.activeStatusFilter === 'All'
+        ? ['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired']
+        : [state.activeStatusFilter];
+
+      // When viewing "All" with any Sort active, show one flat sorted list across all sections
+      if (state.activeStatusFilter === 'All' && state.jokeSortBy && state.jokeSortBy !== 'default' && state.jokeSortBy !== 'custom') {
+        const sortLabels = {
+          newest: 'Newest to Oldest',
+          oldest: 'Oldest to Newest',
+          popular: 'Most Popular (Tallies)',
+          needsWork: 'Needs Work (Fails / Kinda)',
+          longest: 'Longest to Shortest',
+          shortest: 'Shortest to Longest'
+        };
+        const totalSec = filtered.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
+        container.innerHTML = `
           <div class="bg-white dark:bg-brand-900 rounded-2xl border border-l-4 shadow-sm overflow-hidden" style="border-color: rgba(91, 91, 214, 0.45); border-left-color: #5B5BD6;">
             <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80">
               <div class="flex items-center gap-2 min-w-0">
@@ -2626,6 +2652,7 @@ self.addEventListener('fetch', (event) => {
         `;
         return;
       }
+
 
       const visibleGroups = groupOrder
         .map(st => ({ status: st, items: filtered.filter(j => j.status === st) }))
