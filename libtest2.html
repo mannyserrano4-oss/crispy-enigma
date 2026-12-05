@@ -1581,12 +1581,21 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           </button>
           <div id="sec-set-picker" class="accordion-body">
             <div class="accordion-inner">
-              <div class="p-3 bg-white dark:bg-brand-900 space-y-2.5">
-                <input id="setPickerSearch" type="search" oninput="renderSetJokePicker()" placeholder="Filter bits to add..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+                            <div class="p-3 bg-white dark:bg-brand-900 space-y-2.5">
+                <input id="setPickerSearch" type="search" oninput="renderSetJokePicker()" placeholder="Search bits to add..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+                <!-- Tap-to-Filter Status Pills -->
+                <div id="setPickerStatusRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  <!-- Populated dynamically -->
+                </div>
+                <!-- Tap-to-Filter Tag Pills -->
+                <div id="setPickerTagRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  <!-- Populated dynamically -->
+                </div>
                 <div id="setPickerList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                   <!-- Available library bits -->
                 </div>
               </div>
+
             </div>
           </div>
         </div>
@@ -2177,8 +2186,10 @@ self.addEventListener('fetch', (event) => {
             editingSetId: null,
       editingSetTargetMin: 5,
       editingSetIsCustom: false,
-      editingSetJokeIds: [],
+            editingSetJokeIds: [],
       editingSetSegues: {},
+      setPickerStatusFilter: 'All',
+      setPickerTagFilter: 'all',
       lastBackupAt: null,
       backupNudgeDismissedAt: null,
       assocChain: [],
@@ -2256,11 +2267,34 @@ self.addEventListener('fetch', (event) => {
       return (div.textContent || div.innerText || '').trim();
     }
 
-    function getJokeTotalSeconds(joke) {
+        function getJokeTotalSeconds(joke) {
       const m = parseInt(joke.minutes, 10) || 0;
       const s = parseInt(joke.seconds, 10) || 0;
       return Math.max(0, m * 60 + s);
     }
+
+    function getSegueSeconds(text) {
+      const clean = (text || '').trim();
+      if (!clean) return 0;
+      const words = clean.split(/\s+/).filter(Boolean).length;
+      return Math.max(3, Math.round((words / 135) * 60));
+    }
+
+    function getSetSeguesInfo(jokeIds, segues) {
+      let seconds = 0;
+      let count = 0;
+      if (!Array.isArray(jokeIds) || !segues) return { seconds, count };
+      for (let i = 0; i < jokeIds.length - 1; i++) {
+        const key = `${jokeIds[i]}__${jokeIds[i + 1]}`;
+        const sec = getSegueSeconds(segues[key]);
+        if (sec > 0) {
+          seconds += sec;
+          count += 1;
+        }
+      }
+      return { seconds, count };
+    }
+
 
     function formatDuration(totalSec) {
       const sec = Math.max(0, Math.round(totalSec));
@@ -4039,8 +4073,9 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
                 <div class="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                   ${groupSets.map(set => {
                     const vibeMeta = SET_VIBE_META[set.vibe] || SET_VIBE_META.Club;
-                    const jokes = set.jokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
-                    const actualSec = jokes.reduce((acc, j) => acc + getJokeTotalSeconds(j), 0);
+                                        const jokes = set.jokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
+                    const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), set.segues);
+                    const actualSec = jokes.reduce((acc, j) => acc + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
                     const targetMin = parseInt(set.targetMinutes, 10) || 5;
                     const targetSec = targetMin * 60;
                     const pct = Math.min(100, Math.round((actualSec / targetSec) * 100));
@@ -4102,8 +4137,10 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       document.getElementById('editSetTitle').value = set.title || '';
       document.getElementById('editSetVibe').value = set.vibe || 'Clean';
       document.getElementById('editSetCue').value = set.cuePhrase || '';
-      document.getElementById('deleteSetBtn').classList.toggle('hidden', isNew);
+            document.getElementById('deleteSetBtn').classList.toggle('hidden', isNew);
       document.getElementById('setPickerSearch').value = '';
+      state.setPickerStatusFilter = 'All';
+      state.setPickerTagFilter = 'all';
 
             const targetMin = parseInt(set.targetMinutes, 10) || 5;
       state.editingSetTargetMin = targetMin;
@@ -4175,12 +4212,14 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       renderSetBuilderClock();
     }
 
-    function renderSetBuilderClock() {
+        function renderSetBuilderClock() {
       const targetSec = state.editingSetTargetMin * 60;
-      const actualSec = state.editingSetJokeIds.reduce((sum, id) => {
+      const bitsSec = state.editingSetJokeIds.reduce((sum, id) => {
         const j = state.jokes.find(x => x.id === id);
         return sum + (j ? getJokeTotalSeconds(j) : 0);
       }, 0);
+      const segueInfo = getSetSeguesInfo(state.editingSetJokeIds, state.editingSetSegues);
+      const actualSec = bitsSec + segueInfo.seconds;
 
       const pct = Math.min(100, Math.round((actualSec / targetSec) * 100));
       const diff = targetSec - actualSec;
@@ -4191,10 +4230,14 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       bar.className = `h-full rounded-full transition-all duration-300 ${diff < 0 ? 'bg-rose-500' : (pct >= 85 ? 'bg-emerald-500' : 'bg-brand-500')}`;
 
       const hint = document.getElementById('setClockHint');
-      if (diff > 0) hint.textContent = `${formatDuration(diff)} remaining to hit your target.`;
-      else if (diff === 0) hint.textContent = `Right on the nose! Exact target length.`;
-      else hint.textContent = `Over target by ${formatDuration(Math.abs(diff))}. Trim or tighten a bit!`;
+      const segueNote = segueInfo.count > 0
+        ? ` (includes ~${formatDuration(segueInfo.seconds)} for ${segueInfo.count} ${segueInfo.count === 1 ? 'segue' : 'segues'})`
+        : '';
+      if (diff > 0) hint.textContent = `${formatDuration(diff)} remaining to hit your target${segueNote}.`;
+      else if (diff === 0) hint.textContent = `Right on the nose! Exact target length${segueNote}.`;
+      else hint.textContent = `Over target by ${formatDuration(Math.abs(diff))}${segueNote}. Trim or tighten a bit!`;
     }
+
 
         function getHeatBadgeHTML(joke) {
       const st = getJokeStats(joke);
@@ -4258,17 +4301,11 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
             </div>
           ` : '';
 
-                    return `
-            <div data-set-idx="${idx}" class="set-drag-row pl-1.5 pr-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 transition-shadow">
+                              return `
+            <div data-set-idx="${idx}" class="set-drag-row pl-2 pr-1.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 transition-shadow">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <div onpointerdown="startSetItemDrag(event, ${idx})" title="Drag to reorder" class="drag-handle p-2 -ml-0.5 rounded-lg text-slate-400 hover:text-brand-500 dark:hover:text-brand-400 active:text-brand-500 shrink-0 flex items-center justify-center">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                      <circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle>
-                      <circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle>
-                      <circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle>
-                    </svg>
-                  </div>
+                  <button type="button" onclick="removeJokeFromSet(${idx})" title="Remove from set" aria-label="Remove from set" class="p-1.5 -ml-0.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-bold shrink-0 transition active:scale-95">✕</button>
                   <span class="set-order-num w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
                   <div class="min-w-0">
                     <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(j.title)}</p>
@@ -4278,9 +4315,15 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
                     </div>
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1 shrink-0">
                   <span class="text-xs font-mono text-slate-500">${formatDuration(getJokeTotalSeconds(j))}</span>
-                  <button type="button" onclick="removeJokeFromSet(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-bold">✕</button>
+                  <div onpointerdown="startSetItemDrag(event, ${idx})" title="Drag to reorder" class="drag-handle p-2 -mr-0.5 rounded-lg text-slate-400 hover:text-brand-500 dark:hover:text-brand-400 active:text-brand-500 shrink-0 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle>
+                      <circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle>
+                      <circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle>
+                    </svg>
+                  </div>
                 </div>
               </div>
               ${callbackBadges ? `<div class="pl-14">${callbackBadges}</div>` : ''}
@@ -4288,22 +4331,94 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
             ${segueHtml}
           `;
 
+
         }).join('');
       }
       renderSetBuilderClock();
     }
 
+        function setPickerFilterStatus(status) {
+      state.setPickerStatusFilter = (state.setPickerStatusFilter === status && status !== 'All') ? 'All' : status;
+      renderSetJokePicker();
+    }
+
+    function setPickerFilterTag(tagId) {
+      state.setPickerTagFilter = (state.setPickerTagFilter === tagId && tagId !== 'all') ? 'all' : tagId;
+      renderSetJokePicker();
+    }
+
     function renderSetJokePicker() {
-      const q = (document.getElementById('setPickerSearch').value || '').toLowerCase();
+      const q = (document.getElementById('setPickerSearch').value || '').trim().toLowerCase();
+      const statusFilter = state.setPickerStatusFilter || 'All';
+      const tagFilter = state.setPickerTagFilter || 'all';
+
+      // 1. Render tap-to-filter Status pills (stage-ready statuses first)
+      const statusRow = document.getElementById('setPickerStatusRow');
+      if (statusRow) {
+        const pickerStatuses = ['All', 'Material', 'Written', 'Development', 'Premise', 'Thoughts', 'Unsorted', 'Untested', '90+ Days', 'Retired'];
+        statusRow.innerHTML = pickerStatuses.map(st => {
+          const active = statusFilter === st;
+          const meta = STATUS_META[st] || STATUS_META.All;
+          return `
+            <button type="button" onclick="setPickerFilterStatus('${st}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${
+              active
+                ? `${meta.bg} text-white border-transparent shadow-sm`
+                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-slate-300'
+            }">
+              ${!active && st !== 'All' ? `<span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>` : ''}
+              <span>${st}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 2. Render tap-to-filter Tag pills
+      const tagRow = document.getElementById('setPickerTagRow');
+      if (tagRow) {
+        const allTagsBtn = `
+          <button type="button" onclick="setPickerFilterTag('all')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+            tagFilter === 'all'
+              ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 border-transparent shadow-sm'
+              : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+          }">All tags</button>
+        `;
+        tagRow.innerHTML = allTagsBtn + state.tags.map(t => {
+          const active = tagFilter === t.id;
+          return `
+            <button type="button" onclick="setPickerFilterTag('${t.id}')" style="${active ? `background-color:${t.color};border-color:${t.color};` : ''}" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${
+              active
+                ? 'text-white shadow-sm'
+                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+            }">
+              ${!active ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${t.color}"></span>` : ''}
+              <span>${escapeHtml(t.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 3. Filter remaining library bits by Status, Tag & Search
       const picker = document.getElementById('setPickerList');
       const candidates = state.jokes.filter(j => {
         if (state.editingSetJokeIds.includes(j.id)) return false;
-        if (!q) return true;
-        return j.title.toLowerCase().includes(q) || (j.premise || '').toLowerCase().includes(q);
+        if (statusFilter === 'Untested') {
+          if (!isJokeUntested(j)) return false;
+        } else if (statusFilter === '90+ Days') {
+          if (!isJokeDusty90(j)) return false;
+        } else if (statusFilter !== 'All' && j.status !== statusFilter) {
+          return false;
+        }
+        if (tagFilter !== 'all' && !(j.tags || []).includes(tagFilter)) return false;
+        if (q) {
+          const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
+          const haystack = `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
       });
 
       if (candidates.length === 0) {
-        picker.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">All matching jokes are already in this set.</p>`;
+        picker.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">No matching bits left to add.</p>`;
         return;
       }
 
@@ -4324,6 +4439,7 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         `;
       }).join('');
     }
+
 
 
     function addJokeToSet(jokeId) {
@@ -4348,14 +4464,16 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       renderSetBuilderItems();
     }
 
-        function setEditingSegue(key, val) {
+            function setEditingSegue(key, val) {
       if (!state.editingSetSegues) state.editingSetSegues = {};
       if (val && val.trim()) {
         state.editingSetSegues[key] = val;
       } else {
         delete state.editingSetSegues[key];
       }
+      renderSetBuilderClock();
     }
+
 
         // Touch-friendly Set Builder Drag & Drop (Native iOS Live-Shifting + Smooth Settle)
     let activeSetDrag = null;
@@ -4634,8 +4752,9 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       stageCueVisible = stageCurrentCue.length > 0;
       stageCueOnlyMode = false;
 
-      const jokes = stageActiveJokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
-      const totalSec = jokes.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
+            const jokes = stageActiveJokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
+      const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), segues);
+      const totalSec = jokes.reduce((s, j) => s + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
       stageTargetSec = Math.max(60, (parseInt(targetMinutes, 10) || 5) * 60);
       stageAllExpanded = false;
       document.getElementById('stageExpandBtn').textContent = 'Expand All';
