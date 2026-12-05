@@ -4954,47 +4954,56 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
 
     }
 
-        function logStageRep(jokeId, outcome) {
+        function updateStageFooterUI() {
+      const count = Object.keys(stageSessionReps || {}).length;
+      const discardBtn = document.getElementById('stageDiscardBtn');
+      const saveBtn = document.getElementById('stageSaveExitBtn');
+
+      if (discardBtn) {
+        discardBtn.textContent = count > 0 ? 'Discard & Close' : 'Close';
+        discardBtn.className = count > 0
+          ? 'px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs sm:text-sm font-bold transition active:scale-95'
+          : 'px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95';
+      }
+
+      if (saveBtn) {
+        if (count > 0) {
+          saveBtn.textContent = `✓ Save & Exit (${count} ${count === 1 ? 'rep' : 'reps'})`;
+          saveBtn.className = 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/25 transition active:scale-95';
+        } else {
+          saveBtn.textContent = '✓ Save & Exit';
+          saveBtn.className = 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold transition active:scale-95';
+        }
+      }
+    }
+
+    function logStageRep(jokeId, outcome) {
       const joke = state.jokes.find(j => j.id === jokeId);
       if (!joke) return;
-      if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0 };
+      const baseStats = getJokeStats(joke);
 
       const prev = stageSessionReps[jokeId];
       let toastMsg = '';
       const shortLabels = { worked: '🔥 Worked', kinda: '😐 Kinda', bombed: "💀 Didn't work" };
 
       if (prev === outcome) {
-        // Tapped the already-selected outcome -> undo tonight's rep
-        joke.stats[outcome] = Math.max(0, (joke.stats[outcome] || 0) - 1);
+        // Tapped the already-selected button -> undo pending rep
         delete stageSessionReps[jokeId];
-        if (jokeId in stageSessionPrevTested) {
-          joke.lastTestedAt = stageSessionPrevTested[jokeId];
-        }
-        toastMsg = `Removed tonight's rep for "${joke.title}"`;
+        toastMsg = `Cleared rep for "${joke.title}"`;
       } else {
-        if (prev) {
-          // Switched to a different outcome -> remove +1 from old, add +1 to new
-          joke.stats[prev] = Math.max(0, (joke.stats[prev] || 0) - 1);
-          toastMsg = `Switched to ${shortLabels[outcome]} for "${joke.title}"`;
-        } else {
-          // First click this session -> save previous timestamp in case of undo
-          stageSessionPrevTested[jokeId] = joke.lastTestedAt || null;
-          toastMsg = `${shortLabels[outcome]} logged for "${joke.title}"`;
-        }
-        joke.stats[outcome] = (joke.stats[outcome] || 0) + 1;
-        joke.lastTestedAt = Date.now();
         stageSessionReps[jokeId] = outcome;
+        toastMsg = prev
+          ? `Switched to ${shortLabels[outcome]} (tap Save & Exit to log)`
+          : `${shortLabels[outcome]} selected (tap Save & Exit to log)`;
       }
 
-      saveState();
-
-      // Refresh counts & active highlight across all 3 buttons for this bit
+      // Preview updated counts & active button highlight without mutating saved data yet
       const activeOutcome = stageSessionReps[jokeId] || null;
       const bar = document.querySelector(`[data-stage-rep-bar="${jokeId}"]`);
       if (bar) {
         const lbl = bar.querySelector('.stage-rep-label');
         if (lbl) {
-          lbl.textContent = activeOutcome ? 'Logged ✓ (tap to switch)' : "Log tonight's rep";
+          lbl.textContent = activeOutcome ? 'Ready to save ✓' : "Log tonight's rep";
           lbl.className = activeOutcome
             ? 'stage-rep-label text-[10px] uppercase tracking-wider font-bold text-emerald-300'
             : 'stage-rep-label text-[10px] uppercase tracking-wider font-bold text-slate-400';
@@ -5016,13 +5025,12 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         bar.querySelectorAll('button[data-outcome]').forEach(btn => {
           const o = btn.dataset.outcome;
           const span = btn.querySelector('.rep-count');
-          if (span) span.textContent = joke.stats[o] || 0;
+          if (span) span.textContent = (baseStats[o] || 0) + (activeOutcome === o ? 1 : 0);
           btn.className = activeOutcome === o ? styleMap[o].on : styleMap[o].off;
         });
       }
 
-      if (state.activeTab === 'jokes') renderJokesView();
-      if (state.activeTab === 'more') renderAnalyticsDashboard();
+      updateStageFooterUI();
 
       // Replace previous toast cleanly so rapid switching doesn't stack banners
       const tc = document.getElementById('toastContainer');
