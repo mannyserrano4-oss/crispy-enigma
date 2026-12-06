@@ -1094,7 +1094,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                             <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Optional Gemini API Key</label>
                 <input id="customApiKeyInput" type="password" oninput="state.customApiKey = this.value.trim(); saveState();" placeholder="Optional — leave blank to use offline mode" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                <p class="text-[11px] text-slate-400 mt-1">Completely optional. Leave blank to use the built-in offline Spark prompts, Word Chain leaps, and Notes Importer. Paste a free Google Gemini API key only if you want live AI prompts.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Completely optional. Only used for live AI Spark prompts &amp; Word Chain leaps—your jokes and Notes Importer are 100% private on your device and are never sent to AI.</p>
               </div>
             </div>
           </div>
@@ -6233,95 +6233,95 @@ Driving with dad
 My dad still grips the passenger door handle like I'm drifting through a canyon when I'm literally merging at 25 mph in a Walgreens parking lot.`;
     }
 
-    async function parseNotesWithAI() {
+        function suggestLocalBitTitle(text, fallbackNum) {
+      let clean = (text || '')
+        .replace(/^[-*•\d.)\s]+/, '')
+        .replace(/^(?:so|like|okay so|ok so|honestly|basically|you ever notice how|you ever notice|have you ever noticed|i hate it when|i hate when|i love how|why do people|why do|why does|why is it that|why is)\s+/i, '')
+        .trim();
+
+      if (!clean) clean = (text || '').trim();
+      if (!clean) return `Imported Bit ${fallbackNum}`;
+
+      // If there's a natural short clause before punctuation, use it cleanly
+      const clause = clean.split(/[.!?\n]/)[0].trim();
+      if (clause.length >= 4 && clause.length <= 36) {
+        return clause.charAt(0).toUpperCase() + clause.slice(1);
+      }
+
+      // Otherwise grab up to 5 words and drop awkward trailing glue words
+      const trailingStop = new Set([
+        'the','a','an','to','of','in','on','for','with','and','or','but',
+        'is','are','was','were','be','that','this','my','your','their','our',
+        'when','if','at','by','from','about','into','like','just','so','very','really'
+      ]);
+      const words = clean.replace(/[,;:"'()]+/g, '').split(/\s+/).filter(Boolean).slice(0, 5);
+      while (words.length > 2 && trailingStop.has(words[words.length - 1].toLowerCase())) {
+        words.pop();
+      }
+      const phrase = words.join(' ').replace(/[-—:]+$/, '').trim();
+      if (!phrase) return `Imported Bit ${fallbackNum}`;
+      return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+    }
+
+    function parseNotesWithAI() {
       const raw = document.getElementById('rawNotesInput').value.trim();
       if (!raw) {
         showToast('Paste some notes first!', 'warn');
         return;
       }
 
-            const btn = document.getElementById('parseNotesBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<span>⏳ Splitting bits...</span>';
+      // 100% local & private on-device parsing (your jokes are never sent to AI)
+      const blocks = raw.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+      state.importQueue = blocks.map((block, i) => {
+        const rawLines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        let title = '';
+        let premise = '';
+        let bodyLines = [...rawLines];
 
-      try {
-        if (!state.customApiKey) throw new Error('Local parser');
-        const tagNames = state.tags.map(t => t.name).join(', ');
+        // Extract explicit "Premise: ..." line if you wrote one
+        const premiseIdx = bodyLines.findIndex(l => /^premise\s*:/i.test(l));
+        if (premiseIdx !== -1) {
+          premise = bodyLines[premiseIdx].replace(/^premise\s*:\s*/i, '').trim();
+          bodyLines.splice(premiseIdx, 1);
+        }
 
-        const payload = {
-          contents: [{
-            parts: [{
-              text: `Analyze these raw stand-up comedy notes. Split them into individual comedy bits/jokes. For each bit, create a punchy title, pick the best status (Unsorted, Premise, Development, Written, or Material), extract a concise 1-sentence premise, keep the full joke text in transcript, estimate realistic spoken minutes and seconds (seconds 0-59), and suggest 1-3 relevant tags (preferring from: ${tagNames}).\n\nRAW NOTES:\n${raw}`
-            }]
-          }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "ARRAY",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  title:      { type: "STRING" },
-                  status:     { type: "STRING" },
-                  premise:    { type: "STRING" },
-                  transcript: { type: "STRING" },
-                  minutes:    { type: "INTEGER" },
-                  seconds:    { type: "INTEGER" },
-                  tags:       { type: "ARRAY", items: { type: "STRING" } }
-                },
-                required: ["title", "status", "premise", "transcript", "minutes", "seconds"]
-              }
-            }
-          }
-        };
+        const firstLine = (bodyLines[0] || '').replace(/^[-*•\d.)\s]+/, '').trim();
+        const inlineMatch = firstLine.match(/^([^:–—]{2,40})(?:\s*:\s*|\s+[–—-]\s+)(.+)$/);
 
-        const jsonText = await callGeminiAPI(payload);
-        const parsed = JSON.parse(jsonText);
+        if (bodyLines.length > 1 && firstLine.length <= 48 && !/[.!?]$/.test(firstLine)) {
+          // Case 1: Clean short title on Line 1, transcript on Lines 2+
+          title = firstLine.replace(/:\s*$/, '');
+          bodyLines = bodyLines.slice(1);
+        } else if (inlineMatch && !/^(premise|note|setup|tag)$/i.test(inlineMatch[1].trim())) {
+          // Case 2: Inline "Title: joke text..." or "Title — joke text..."
+          title = inlineMatch[1].trim();
+          bodyLines[0] = inlineMatch[2].trim();
+        } else {
+          // Case 3: Plain paragraph — keep full text in transcript, build a clean working title
+          if (bodyLines[0]) bodyLines[0] = firstLine;
+          title = suggestLocalBitTitle(firstLine, i + 1);
+        }
 
-        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('No bits returned');
+        const body = bodyLines.join('\n').trim();
+        const wordCount = body ? body.split(/\s+/).filter(Boolean).length : 0;
+        const estSec = wordCount === 0 ? 15 : Math.max(10, Math.round((wordCount / 135) * 60));
 
-        const validStatuses = ['Thoughts', 'Unsorted', 'Material', 'Development', 'Written', 'Premise', 'Retired'];
-        state.importQueue = parsed.map(item => ({
+        return {
           selected: true,
-          title: item.title || 'Untitled Bit',
-          status: validStatuses.includes(item.status) ? item.status : 'Unsorted',
-          premise: item.premise || '',
-          transcript: item.transcript || '',
-          minutes: Math.max(0, parseInt(item.minutes, 10) || 0),
-          seconds: Math.min(59, Math.max(0, parseInt(item.seconds, 10) || 30)),
-          tagNames: Array.isArray(item.tags) ? item.tags.slice(0, 3) : []
-        }));
+          title: title || `Imported Bit ${i + 1}`,
+          status: 'Unsorted',
+          premise,
+          transcript: body,
+          minutes: Math.floor(estSec / 60),
+          seconds: estSec % 60,
+          tagNames: []
+        };
+      });
 
-        renderImportReviewQueue();
-        showToast(`✨ Found ${state.importQueue.length} bit${state.importQueue.length > 1 ? 's' : ''}! Review below.`, 'success');
-      } catch (err) {
-        const blocks = raw.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
-        state.importQueue = blocks.map((block, i) => {
-          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-          const firstLine = lines[0].replace(/^[-*•\d.)\s]+/, '');
-          const title = firstLine.length <= 42 ? firstLine : firstLine.split(' ').slice(0, 5).join(' ');
-          const body = lines.length > 1 && firstLine.length <= 42 ? lines.slice(1).join('\n') : block;
-          const wordCount = body.split(/\s+/).length;
-          const estSec = Math.max(20, Math.round((wordCount / 130) * 60));
-          return {
-            selected: true,
-            title: title || `Imported Bit ${i + 1}`,
-            status: 'Unsorted',
-            premise: firstLine.slice(0, 120),
-            transcript: body,
-            minutes: Math.floor(estSec / 60),
-            seconds: estSec % 60,
-            tagNames: []
-          };
-        });
-                renderImportReviewQueue();
-        showToast(`Split into ${state.importQueue.length} bit${state.importQueue.length > 1 ? 's' : ''}! Review & edit titles below.`, 'success');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Split Into Bits</span>';
-      }
-
+      renderImportReviewQueue();
+      showToast(`Split into ${state.importQueue.length} bit${state.importQueue.length > 1 ? 's' : ''} privately on your device!`, 'success');
     }
+
 
     function renderImportReviewQueue() {
       const section = document.getElementById('importReviewSection');
@@ -6360,9 +6360,9 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             </div>
           </div>
 
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Premise</label>
-            <input type="text" value="${escapeHtml(item.premise)}" oninput="state.importQueue[${idx}].premise = this.value" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+                    <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Premise (Optional)</label>
+            <input type="text" value="${escapeHtml(item.premise)}" oninput="state.importQueue[${idx}].premise = this.value" placeholder="Leave blank or add a 1-line setup/core idea..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs placeholder-slate-400" />
           </div>
 
           <div>
