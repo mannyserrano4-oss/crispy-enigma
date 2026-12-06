@@ -3035,12 +3035,12 @@ self.addEventListener('fetch', (event) => {
       }
 
 
-            const visibleGroups = [];
+          const visibleGroups = [];
 
       if (state.activeStatusFilter === 'Untested') {
         visibleGroups.push({
           key: 'Untested',
-          label: 'Untested — Hey, Try These!',
+          label: 'Untested',
           status: 'Untested',
           isSmart: true,
           scope: 'smart_untested_',
@@ -3049,7 +3049,7 @@ self.addEventListener('fetch', (event) => {
       } else if (state.activeStatusFilter === '90+ Days') {
         visibleGroups.push({
           key: 'Dusty90',
-          label: '90+ Days Since Last Rep',
+          label: '90+ Days',
           status: '90+ Days',
           isSmart: true,
           scope: 'smart_dusty_',
@@ -3064,7 +3064,7 @@ self.addEventListener('fetch', (event) => {
             if (state.collapsedJokeGroups.Untested === undefined) state.collapsedJokeGroups.Untested = true;
             visibleGroups.push({
               key: 'Untested',
-              label: 'Untested — Hey, Try These!',
+              label: 'Untested',
               status: 'Untested',
               isSmart: true,
               scope: 'smart_untested_',
@@ -3075,7 +3075,7 @@ self.addEventListener('fetch', (event) => {
             if (state.collapsedJokeGroups.Dusty90 === undefined) state.collapsedJokeGroups.Dusty90 = true;
             visibleGroups.push({
               key: 'Dusty90',
-              label: '90+ Days Since Last Rep',
+              label: '90+ Days',
               status: '90+ Days',
               isSmart: true,
               scope: 'smart_dusty_',
@@ -3099,17 +3099,19 @@ self.addEventListener('fetch', (event) => {
         const meta = STATUS_META[group.status] || STATUS_META.Unsorted;
         const isCollapsed = !!state.collapsedJokeGroups[group.key];
         const groupSec = group.items.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
+        const nudgeLabel = group.items.length === 1 ? 'Hey, try this!' : 'Hey, try these!';
 
         return `
           <div class="bg-white dark:bg-brand-900 rounded-2xl border border-l-4 shadow-sm overflow-hidden" style="border-color: ${meta.color}66; border-left-color: ${meta.color};">
             <!-- Collapsible Section Header -->
             <button type="button" onclick="toggleJokeGroup('${group.key}')" class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full ${meta.dot} shrink-0"></span>
                 <span class="font-bold text-sm text-slate-900 dark:text-white truncate">${group.label}</span>
-                ${group.isSmart ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider ${meta.softBg} ${meta.text} shrink-0">Nudge</span>` : ''}
+                ${group.isSmart ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${meta.softBg} ${meta.text} shrink-0">${nudgeLabel}</span>` : ''}
                 <span class="text-xs font-medium text-slate-400 shrink-0">${group.items.length} · ${formatDuration(groupSec)}</span>
               </div>
+
               <svg id="jokeGroupChev_${group.key}" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-180'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
             </button>
 
@@ -7422,7 +7424,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.removeChild(ta);
     }
 
-    const BACKUP_NUDGE_DAYS = 0.0007;
+    const BACKUP_NUDGE_DAYS = 5;
     const BACKUP_NUDGE_MS = BACKUP_NUDGE_DAYS * 24 * 60 * 60 * 1000;
 
     function isBackupNudgeDue() {
