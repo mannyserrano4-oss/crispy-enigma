@@ -1189,7 +1189,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                 <ul class="space-y-1 list-disc pl-4 text-slate-700 dark:text-slate-200">
                   <li><b>JSON Backup (<code>.json</code>):</b> Your complete restore file (jokes, sets, segues, callbacks, inspo, stage stats, tag colors &amp; QR card). Save it to <b>Files, iCloud, or Google Drive</b> and use <b>Import JSON</b> anytime to restore on iPhone, Android, or desktop.</li>
                   <li><b>Notes / Docs Export (<code>.md</code>):</b> A human-readable backup of all your material you can share to Apple Notes, paste into Google Docs, or save as Markdown.</li>
-                  <li><b>14-Day Reminder:</b> Every 14 days, the app nudges you to export a fresh dated backup. Backing up—or dismissing the reminder—resets the clock for another 14 days.</li>
+                  <li><b>5-Day Reminder:</b> Every 5 days, the app nudges you to export a fresh dated backup. Backing up—or dismissing the reminder—resets the clock for another 5 days.</li>
                 </ul>
               </div>
 
@@ -7422,7 +7422,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.removeChild(ta);
     }
 
-        const BACKUP_NUDGE_DAYS = 14;
+    const BACKUP_NUDGE_DAYS = 0.0007;
     const BACKUP_NUDGE_MS = BACKUP_NUDGE_DAYS * 24 * 60 * 60 * 1000;
 
     function isBackupNudgeDue() {
@@ -7462,10 +7462,12 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       }
     }
 
-    function confirmDismissBackupNudge() {
+        function confirmDismissBackupNudge() {
+      const daysLabel = BACKUP_NUDGE_DAYS === 1 ? '1 day' : `${BACKUP_NUDGE_DAYS} days`;
+      const daysBtnLabel = BACKUP_NUDGE_DAYS === 1 ? '1 Day' : `${BACKUP_NUDGE_DAYS} Days`;
       showConfirmModal({
         title: 'Skip Backup Reminder?',
-        message: 'Your jokes are stored locally on your device. If your browser cache clears or you lose your phone, unsaved material could be lost. Are you sure? We will remind you again in 14 days.',
+        message: `Your jokes are stored locally on your device. If your browser cache clears or you lose your phone, unsaved material could be lost. Are you sure? We will remind you again in ${daysLabel}.`,
         buttons: [
           {
             label: 'Back Up Now',
@@ -7473,13 +7475,13 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             onClick: () => exportBackupJSON()
           },
           {
-            label: 'Yes, Remind in 14 Days',
+            label: `Yes, Remind in ${daysBtnLabel}`,
             className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200',
             onClick: () => {
               state.backupNudgeDismissedAt = Date.now();
               saveState();
               updateBackupNudgeUI();
-              showToast('Okay — we will remind you again in 14 days.', 'info');
+              showToast(`Okay — we will remind you again in ${daysLabel}.`, 'info');
             }
           }
         ]
@@ -7510,12 +7512,14 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
+      const daysLabel = BACKUP_NUDGE_DAYS === 1 ? '1 day' : `${BACKUP_NUDGE_DAYS} days`;
       state.lastBackupAt = Date.now();
       state.backupNudgeDismissedAt = null;
       saveState();
       updateBackupNudgeUI();
-      showToast(`Exported ${filename} — reminder reset for 14 days!`, 'success');
+      showToast(`Exported ${filename} — reminder reset for ${daysLabel}!`, 'success');
     }
+
 
 
     function handleImportJSONFile(event) {
