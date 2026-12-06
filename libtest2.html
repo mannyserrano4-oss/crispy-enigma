@@ -2570,8 +2570,9 @@ self.addEventListener('fetch', (event) => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new Error('Offline mode');
       }
-      const apiKey = state.customApiKey || '';
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const apiKey = (state.customApiKey || '').trim();
+      if (!apiKey) throw new Error('No API key');
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
