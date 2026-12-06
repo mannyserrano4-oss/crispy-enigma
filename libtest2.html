@@ -280,9 +280,28 @@
       0%, 100% { box-shadow: inset 0 0 0 8px #EF4444, inset 0 0 44px rgba(239, 68, 68, 0.72); }
       50% { box-shadow: inset 0 0 0 11px #F87171, inset 0 0 64px rgba(239, 68, 68, 0.92); }
     }
-        .stage-light-red {
+            .stage-light-red {
       animation: stageRedPulse 1.3s ease-in-out infinite;
     }
+
+    /* Stage Timer Running Breathing Glow + Tactile Squish */
+    @keyframes timerBreathGreen {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); transform: scale(1); }
+      50%      { box-shadow: 0 0 18px 2px rgba(16, 185, 129, 0.55); transform: scale(1.03); }
+    }
+    @keyframes timerBreathAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); transform: scale(1); }
+      50%      { box-shadow: 0 0 20px 3px rgba(245, 158, 11, 0.65); transform: scale(1.035); }
+    }
+    @keyframes timerBreathRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); transform: scale(1); }
+      50%      { box-shadow: 0 0 22px 4px rgba(239, 68, 68, 0.78); transform: scale(1.04); }
+    }
+    .timer-breath-green { animation: timerBreathGreen 2s ease-in-out infinite; }
+    .timer-breath-amber { animation: timerBreathAmber 1.6s ease-in-out infinite; }
+    .timer-breath-red   { animation: timerBreathRed 1.2s ease-in-out infinite; }
+    #stageTimerBtn:active { transform: scale(0.91) !important; }
+
 
         /* Touch-friendly Set Builder Drag & Drop (Native iOS Live-Shift Feel) */
     .drag-handle {
@@ -1710,7 +1729,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                 <div id="setPickerTagRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   <!-- Populated dynamically -->
                 </div>
-                <div id="setPickerList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                                <div id="setPickerList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                   <!-- Available library bits -->
                 </div>
               </div>
@@ -1718,9 +1737,31 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
             </div>
           </div>
         </div>
+
+        <!-- Collapsible Set Notes & Optional Stage Pin -->
+        <div class="border border-sky-200/80 dark:border-sky-500/30 rounded-2xl overflow-hidden">
+          <button type="button" onclick="toggleEditorSection('sec-set-notes')" class="w-full px-3.5 py-2.5 bg-sky-50/70 dark:bg-sky-500/15 flex items-center justify-between text-left">
+            <span class="text-xs font-bold text-sky-800 dark:text-sky-300">
+              📝 Set Notes &amp; Stage Reminder (<span id="setNotesStatusBadge">Empty</span>)
+            </span>
+            <svg id="chev-sec-set-notes" class="w-4 h-4 text-sky-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <div id="sec-set-notes" class="accordion-body">
+            <div class="accordion-inner">
+              <div class="p-3 bg-white dark:bg-brand-900 space-y-2.5">
+                <textarea id="editSetNotes" rows="3" oninput="syncSetNotesBadge()" placeholder="Room pacing, why you swapped bits, energy notes, or reminders for this set..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40 resize-y"></textarea>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                  <input id="editSetPinNote" type="checkbox" onchange="syncSetNotesBadge()" class="rounded text-sky-500 focus:ring-sky-500" />
+                  <span>📌 Important — pin this note at the top of Stage View</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
             <!-- Set Modal Bottom Action Bar (Uniform: Delete Left, Save Right) -->
+
       <div class="px-4 sm:px-5 pt-3.5 sheet-footer-safe bg-slate-50 dark:bg-brand-950/80 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
           <button type="button" id="deleteSetBtn" onclick="confirmDeleteEditingSet()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-500/25 transition active:scale-95">Delete Set</button>
@@ -1776,9 +1817,21 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       </div>
     </div>
 
-        <div id="stageSetList" class="flex-1 overflow-y-auto p-4 max-w-2xl w-full mx-auto space-y-3">
+            <!-- Optional Pinned Set Note Banner (Shown only when pinned as important) -->
+    <div id="stagePinnedNoteBanner" class="hidden px-4 pt-2.5 max-w-2xl w-full mx-auto shrink-0">
+      <div class="rounded-xl bg-sky-500/15 border border-sky-400/35 px-3.5 py-2.5 flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <span class="block text-[10px] font-bold uppercase tracking-widest text-sky-300">📌 Pinned Set Note</span>
+          <p id="stagePinnedNoteText" class="text-xs sm:text-sm text-sky-100 leading-snug mt-0.5 whitespace-pre-wrap break-words"></p>
+        </div>
+        <button type="button" onclick="document.getElementById('stagePinnedNoteBanner').classList.add('hidden')" title="Hide for now" class="text-sky-300/70 hover:text-sky-100 text-xs font-bold px-1.5 py-0.5 rounded-lg shrink-0">✕</button>
+      </div>
+    </div>
+
+    <div id="stageSetList" class="flex-1 overflow-y-auto p-4 max-w-2xl w-full mx-auto space-y-3">
       <!-- Expandable stage cards -->
     </div>
+
 
         <!-- Bottom Stage Save / Exit Bar (Uniform: Close Left, Save & Exit Right) -->
     <div class="px-4 sm:px-5 pt-3.5 sheet-footer-safe border-t border-white/10 bg-[#121126]/95 backdrop-blur-md shrink-0">
@@ -4271,7 +4324,16 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       setAccordionState(`setGroupBody_${bucket}`, `setGroupChev_${bucket}`, !nextCollapsed);
     }
 
+    function syncSetNotesBadge() {
+      const badge = document.getElementById('setNotesStatusBadge');
+      if (!badge) return;
+      const txt = (document.getElementById('editSetNotes')?.value || '').trim();
+      const pinned = !!(document.getElementById('editSetPinNote')?.checked);
+      badge.textContent = !txt ? 'Empty' : (pinned ? 'Pinned' : 'Added');
+    }
+
     function openSetModal(setId) {
+
       state.editingSetId = setId;
       const isNew = !setId;
       const set = isNew
@@ -4281,9 +4343,15 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       if (!set) return;
 
       document.getElementById('setModalTitle').textContent = isNew ? 'New Set' : set.title;
-      document.getElementById('editSetTitle').value = set.title || '';
+            document.getElementById('editSetTitle').value = set.title || '';
       document.getElementById('editSetVibe').value = set.vibe || 'Clean';
       document.getElementById('editSetCue').value = set.cuePhrase || '';
+      const setNotesEl = document.getElementById('editSetNotes');
+      if (setNotesEl) setNotesEl.value = set.setNotes || '';
+      const setPinEl = document.getElementById('editSetPinNote');
+      if (setPinEl) setPinEl.checked = !!set.pinSetNote;
+      syncSetNotesBadge();
+
             document.getElementById('deleteSetBtn').classList.toggle('hidden', isNew);
       document.getElementById('setPickerSearch').value = '';
       state.setPickerStatusFilter = 'All';
@@ -4303,10 +4371,12 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       renderSetBuilderItems();
       renderSetJokePicker();
 
-      // Start joke picker collapsed so you tap "+ Add Bits from Joke Library" when ready
+            // Start joke picker & set notes collapsed until tapped
       setAccordionState('sec-set-picker', 'chev-sec-set-picker', false);
+      setAccordionState('sec-set-notes', 'chev-sec-set-notes', false);
 
       openAnimatedModal('setModal');
+
     }
 
     function closeSetModal() {
@@ -4808,6 +4878,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         const val = ((state.editingSetSegues || {})[key] || '').trim();
         if (val) cleanSegues[key] = val;
       }
+            const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
+      const pinSetNote = !!(document.getElementById('editSetPinNote')?.checked && setNotes);
       const payload = {
         id: state.editingSetId || uid('s'),
         title,
@@ -4815,8 +4887,11 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         vibe,
         cuePhrase,
         jokeIds: [...state.editingSetJokeIds],
-        segues: cleanSegues
+        segues: cleanSegues,
+        setNotes,
+        pinSetNote
       };
+
 
 
       if (state.editingSetId) {
@@ -4863,10 +4938,20 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
     let stageActiveSetId = null;
     let stageActiveJokeIds = [];
     let stageCurrentCue = '';
-        let stageCueVisible = false;
+            let stageCueVisible = false;
     let stageCueOnlyMode = false;
+    let stageActiveTargetMin = 5;
+    let stageActiveSegues = {};
     let stageSessionReps = {};
     let stageSessionPrevTested = {};
+    let stageSkippedIds = {};
+    let stageSessionPunchUps = {};
+    let stageOpenPunchUpIds = {};
+    let stageExpandedBodies = {};
+    let stageSwapOpenIdx = null;
+    let stageAddBitOpen = false;
+    let stageSetNotesDraft = '';
+    let stagePinNoteDraft = false;
 
     function generateSetCueInitials(targetInputId, jokeIds) {
       const jokes = (jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
@@ -4886,121 +4971,412 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       showToast(`Generated initials: ${initials}`, 'info');
     }
 
-        function openStageViewById(setId) {
+    function openStageViewById(setId) {
       const set = state.sets.find(s => s.id === setId);
       if (!set) return;
-      openStageViewWithData(set.id, set.title, set.targetMinutes || 5, set.jokeIds || [], set.cuePhrase || '', set.segues || {});
+      openStageViewWithData(
+        set.id, set.title, set.targetMinutes || 5, set.jokeIds || [],
+        set.cuePhrase || '', set.segues || {}, set.setNotes || '', !!set.pinSetNote
+      );
     }
 
     function openStageViewForCurrentSet() {
       const title = document.getElementById('editSetTitle').value.trim() || `${document.getElementById('editSetVibe').value} ${state.editingSetTargetMin}`;
       const cue = (document.getElementById('editSetCue').value || '').trim();
-      openStageViewWithData(state.editingSetId, title, state.editingSetTargetMin || 5, state.editingSetJokeIds, cue, state.editingSetSegues || {});
+      const notes = (document.getElementById('editSetNotes')?.value || '').trim();
+      const pinned = !!(document.getElementById('editSetPinNote')?.checked);
+      openStageViewWithData(
+        state.editingSetId, title, state.editingSetTargetMin || 5, state.editingSetJokeIds,
+        cue, state.editingSetSegues || {}, notes, pinned
+      );
     }
 
-    function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '', segues = {}) {
-
+    function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '', segues = {}, setNotes = '', pinSetNote = false) {
       stageActiveSetId = setId || null;
       stageActiveJokeIds = [...(jokeIds || [])];
+      stageActiveTargetMin = parseInt(targetMinutes, 10) || 5;
+      stageActiveSegues = { ...(segues || {}) };
       stageCurrentCue = (cuePhrase || '').trim();
-            stageCueVisible = stageCurrentCue.length > 0;
+      stageCueVisible = stageCurrentCue.length > 0;
       stageCueOnlyMode = false;
+
+      // Fresh session drafts (never saved until user taps Save & Exit)
       stageSessionReps = {};
       stageSessionPrevTested = {};
+      stageSkippedIds = {};
+      stageSessionPunchUps = {};
+      stageOpenPunchUpIds = {};
+      stageExpandedBodies = {};
+      stageSwapOpenIdx = null;
+      stageAddBitOpen = false;
+      stageSetNotesDraft = (setNotes || '').trim();
+      stagePinNoteDraft = !!(pinSetNote && stageSetNotesDraft);
 
-            const jokes = stageActiveJokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
-      const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), segues);
-      const totalSec = jokes.reduce((s, j) => s + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
-      stageTargetSec = Math.max(60, (parseInt(targetMinutes, 10) || 5) * 60);
+      stageTargetSec = Math.max(60, stageActiveTargetMin * 60);
       stageAllExpanded = false;
       document.getElementById('stageExpandBtn').textContent = 'Expand All';
-
       document.getElementById('stageSetTitle').textContent = title;
-      document.getElementById('stageSetMeta').textContent = `Target: ${targetMinutes}m • Actual: ${formatClockMMSS(totalSec)} • ${jokes.length} bits`;
 
-      const listEl = document.getElementById('stageSetList');
-      listEl.innerHTML = jokes.length === 0
-        ? `<p class="text-center text-slate-400 py-10 text-sm">Add some bits to your set first!</p>`
-        : jokes.map((j, i) => {
-          const st = getJokeStats(j);
-          return `
-                    <div class="rounded-2xl bg-white/5 border border-white/10 overflow-hidden">
-            <button type="button" onclick="document.getElementById('stageBody_${i}').classList.toggle('hidden')" class="w-full p-4 flex items-center justify-between text-left">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="w-7 h-7 rounded-xl bg-brand-500 text-white text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
-                <div class="min-w-0">
-                  <span class="block font-bold text-base sm:text-lg text-white truncate">${escapeHtml(j.title)}</span>
-                  ${(() => {
-                    const cbs = (j.callbackIds || []).map(cid => state.jokes.find(x => x.id === cid)).filter(Boolean);
-                    if (!cbs.length) return '';
-                    return `<span class="inline-block mt-0.5 text-[11px] font-semibold text-indigo-300 truncate">🔗 Callback → ${cbs.map(x => escapeHtml(x.title)).join(', ')}</span>`;
-                  })()}
-                </div>
-              </div>
-              <span class="font-mono text-xs text-slate-400 shrink-0 ml-2">${formatDuration(getJokeTotalSeconds(j))}</span>
-            </button>
+      // Show pinned set note banner if marked important
+      const pinBanner = document.getElementById('stagePinnedNoteBanner');
+      const pinText = document.getElementById('stagePinnedNoteText');
+      if (pinBanner && pinText) {
+        if (stagePinNoteDraft && stageSetNotesDraft) {
+          pinText.textContent = stageSetNotesDraft;
+          pinBanner.classList.remove('hidden');
+        } else {
+          pinBanner.classList.add('hidden');
+        }
+      }
 
-            <div id="stageBody_${i}" class="stage-script-body hidden px-4 pb-4 pt-1 border-t border-white/10 text-sm text-slate-200 leading-relaxed space-y-2">
-              ${j.premise ? `<p class="text-xs italic text-brand-300">${escapeHtml(j.premise)}</p>` : ''}
-              <div class="rich-editor">${j.body || '<span class="text-slate-500">No script written yet.</span>'}</div>
-            </div>
-                        <!-- Quick Post-Show Rep Tally Bar (1 vote per bit per show, tap another to switch) -->
-            <div data-stage-rep-bar="${j.id}" class="px-4 py-2 bg-black/25 border-t border-white/5 flex items-center justify-between gap-2">
-              <span class="stage-rep-label text-[10px] uppercase tracking-wider font-bold text-slate-400">Log tonight's rep</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-outcome="worked" onclick="logStageRep('${j.id}', 'worked')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95">🔥 <span class="rep-count">${st.worked}</span></button>
-                <button type="button" data-outcome="kinda" onclick="logStageRep('${j.id}', 'kinda')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95">😐 <span class="rep-count">${st.kinda}</span></button>
-                <button type="button" data-outcome="bombed" onclick="logStageRep('${j.id}', 'bombed')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95">💀 <span class="rep-count">${st.bombed}</span></button>
-              </div>
-            </div>
-          </div>
-          ${(() => {
-            const nextJoke = jokes[i + 1];
-            const segueText = nextJoke && segues ? (segues[`${j.id}__${nextJoke.id}`] || '').trim() : '';
-            if (!segueText) return '';
-            return `
-              <div class="mx-2 px-3.5 py-2 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-start gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-300 mt-0.5 shrink-0">↳ Segue</span>
-                <p class="text-xs sm:text-sm font-medium text-brand-100 leading-snug">${escapeHtml(segueText)}</p>
-              </div>
-            `;
-          })()}
-        `;
-        }).join('');
-
-
-            cancelStageCueEditor();
+      renderStageSetList();
+      cancelStageCueEditor();
       renderStageCueUI();
       updateStageFooterUI();
-
-            resetStageTimer();
+      resetStageTimer();
       acquireStageWakeLock();
       openAnimatedModal('stageModal');
-
     }
 
-            function updateStageFooterUI() {
-      const count = Object.keys(stageSessionReps || {}).length;
+    function getStagePunchUpSummaryCount(jokeId) {
+      const pu = stageSessionPunchUps[jokeId];
+      if (!pu) return 0;
+      return (pu.factors ? pu.factors.length : 0) + ((pu.note || '').trim() ? 1 : 0);
+    }
+
+    function getStageRepBtnClasses(outcome, isOn) {
+      const map = {
+        worked: {
+          on:  'px-2.5 py-1 rounded-lg bg-emerald-500 border border-emerald-300 text-white text-xs font-extrabold shadow-sm shadow-emerald-500/40 ring-2 ring-emerald-400/50 transition active:scale-95',
+          off: 'px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95'
+        },
+        kinda: {
+          on:  'px-2.5 py-1 rounded-lg bg-amber-500 border border-amber-300 text-slate-950 text-xs font-extrabold shadow-sm shadow-amber-500/40 ring-2 ring-amber-400/50 transition active:scale-95',
+          off: 'px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95'
+        },
+        bombed: {
+          on:  'px-2.5 py-1 rounded-lg bg-rose-500 border border-rose-300 text-white text-xs font-extrabold shadow-sm shadow-rose-500/40 ring-2 ring-rose-400/50 transition active:scale-95',
+          off: 'px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95'
+        }
+      };
+      return isOn ? map[outcome].on : map[outcome].off;
+    }
+
+    function renderStageSetList() {
+      const jokes = stageActiveJokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
+      const activeJokes = jokes.filter(j => !stageSkippedIds[j.id]);
+      const skippedCount = jokes.length - activeJokes.length;
+      const segueInfo = getSetSeguesInfo(activeJokes.map(j => j.id), stageActiveSegues);
+      const totalSec = activeJokes.reduce((s, j) => s + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
+
+      const metaParts = [
+        `Target: ${stageActiveTargetMin}m`,
+        `Actual: ${formatClockMMSS(totalSec)}`,
+        `${activeJokes.length} ${activeJokes.length === 1 ? 'bit' : 'bits'}`
+      ];
+      if (skippedCount > 0) metaParts.push(`${skippedCount} skipped`);
+      document.getElementById('stageSetMeta').textContent = metaParts.join(' • ');
+
+      const listEl = document.getElementById('stageSetList');
+      const cardsHtml = jokes.length === 0
+        ? `<p class="text-center text-slate-400 py-8 text-sm">No bits in this set yet — tap "+ Add Bit Done Tonight" below!</p>`
+        : jokes.map((j, i) => {
+          const st = getJokeStats(j);
+          const isSkipped = !!stageSkippedIds[j.id];
+          const activeOutcome = stageSessionReps[j.id] || null;
+          const isScriptOpen = stageAllExpanded || !!stageExpandedBodies[j.id];
+          const pu = stageSessionPunchUps[j.id] || { factors: [], note: '' };
+          const puCount = getStagePunchUpSummaryCount(j.id);
+          const isPuOpen = !!stageOpenPunchUpIds[j.id];
+          const isSwapOpen = stageSwapOpenIdx === i;
+
+          const swapCandidates = isSwapOpen
+            ? state.jokes.filter(cand => cand.id !== j.id && !stageActiveJokeIds.includes(cand.id) && cand.status !== 'Retired')
+            : [];
+
+          return `
+            <div class="rounded-2xl bg-white/5 border ${isSkipped ? 'border-white/5 opacity-50' : 'border-white/10'} overflow-hidden transition">
+              <button type="button" onclick="toggleStageScriptBody('${j.id}')" class="w-full p-4 flex items-center justify-between text-left">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-7 h-7 rounded-xl ${isSkipped ? 'bg-slate-700 text-slate-400' : 'bg-brand-500 text-white'} text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+                  <div class="min-w-0">
+                    <span class="block font-bold text-base sm:text-lg ${isSkipped ? 'line-through text-slate-400' : 'text-white'} truncate">${escapeHtml(j.title)}</span>
+                    ${isSkipped
+                      ? `<span class="inline-block mt-0.5 text-[11px] font-semibold text-rose-300">Skipped tonight (won't count as a rep)</span>`
+                      : (() => {
+                          const cbs = (j.callbackIds || []).map(cid => state.jokes.find(x => x.id === cid)).filter(Boolean);
+                          if (!cbs.length) return '';
+                          return `<span class="inline-block mt-0.5 text-[11px] font-semibold text-indigo-300 truncate">🔗 Callback → ${cbs.map(x => escapeHtml(x.title)).join(', ')}</span>`;
+                        })()}
+                  </div>
+                </div>
+                <span class="font-mono text-xs text-slate-400 shrink-0 ml-2">${formatDuration(getJokeTotalSeconds(j))}</span>
+              </button>
+
+              <div id="stageBody_${j.id}" class="stage-script-body ${isScriptOpen ? '' : 'hidden'} px-4 pb-4 pt-1 border-t border-white/10 text-sm text-slate-200 leading-relaxed space-y-2">
+                ${j.premise ? `<p class="text-xs italic text-brand-300">${escapeHtml(j.premise)}</p>` : ''}
+                <div class="rich-editor">${j.body || '<span class="text-slate-500">No script written yet.</span>'}</div>
+              </div>
+
+              <!-- Quick Post-Show Rep Tally Bar -->
+              ${!isSkipped ? `
+                <div data-stage-rep-bar="${j.id}" class="px-4 py-2 bg-black/25 border-t border-white/5 flex items-center justify-between gap-2">
+                  <span class="stage-rep-label text-[10px] uppercase tracking-wider font-bold ${activeOutcome ? 'text-emerald-300' : 'text-slate-400'}">${activeOutcome ? 'Ready to save ✓' : "Log tonight's rep"}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-outcome="worked" onclick="logStageRep('${j.id}', 'worked')" class="${getStageRepBtnClasses('worked', activeOutcome === 'worked')}">🔥 <span class="rep-count">${st.worked + (activeOutcome === 'worked' ? 1 : 0)}</span></button>
+                    <button type="button" data-outcome="kinda" onclick="logStageRep('${j.id}', 'kinda')" class="${getStageRepBtnClasses('kinda', activeOutcome === 'kinda')}">😐 <span class="rep-count">${st.kinda + (activeOutcome === 'kinda' ? 1 : 0)}</span></button>
+                    <button type="button" data-outcome="bombed" onclick="logStageRep('${j.id}', 'bombed')" class="${getStageRepBtnClasses('bombed', activeOutcome === 'bombed')}">💀 <span class="rep-count">${st.bombed + (activeOutcome === 'bombed' ? 1 : 0)}</span></button>
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Compact On-Stage Actions Row: Punch-Up Note, Swap Bit, Skip Bit -->
+              <div class="px-4 py-2 bg-black/35 border-t border-white/5 flex items-center justify-between gap-2">
+                ${!isSkipped ? `
+                  <button type="button" id="stagePuBtn_${j.id}" onclick="toggleStagePunchUpDrawer('${j.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition active:scale-95 ${
+                    puCount > 0 || isPuOpen
+                      ? 'bg-emerald-500/25 border border-emerald-400/40 text-emerald-200'
+                      : 'bg-white/5 hover:bg-white/10 text-slate-300'
+                  }">
+                    ${puCount > 0 ? `⚡ Punch-Up ✓ (${puCount})` : '⚡ Punch-Up'}
+                  </button>
+                ` : '<span></span>'}
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="toggleStageSwapPicker(${i})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition active:scale-95 ${isSwapOpen ? 'bg-brand-500 text-white' : 'bg-white/5 hover:bg-white/10 text-slate-300'}">
+                    ⇄ Swap
+                  </button>
+                  <button type="button" onclick="toggleStageSkipBit('${j.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition active:scale-95 ${isSkipped ? 'bg-emerald-500/25 text-emerald-200' : 'bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-200'}">
+                    ${isSkipped ? '↺ Undo Skip' : 'Skip'}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Inline Swap Bit Picker (Session Only — Preserves Saved Set) -->
+              ${isSwapOpen ? `
+                <div class="px-4 py-3 bg-brand-950/90 border-t border-brand-400/30 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-brand-300">Swap "${escapeHtml(j.title)}" for tonight:</span>
+                    <button type="button" onclick="toggleStageSwapPicker(${i})" class="text-xs text-slate-400 hover:text-white font-bold">✕</button>
+                  </div>
+                  ${swapCandidates.length === 0
+                    ? `<p class="text-xs text-slate-400 italic">No other active bits available to swap in.</p>`
+                    : `<select onchange="applyStageSwapBit(${i}, this.value)" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50">
+                        <option value="">Pick the bit you did instead...</option>
+                        ${swapCandidates.map(c => `<option value="${c.id}">${escapeHtml(c.title)} (${c.status} · ${formatDuration(getJokeTotalSeconds(c))})</option>`).join('')}
+                      </select>`
+                  }
+                </div>
+              ` : ''}
+
+              <!-- Inline Per-Joke Punch-Up Drawer (Saves directly into this Joke's punchUps on Save & Exit) -->
+              ${!isSkipped ? `
+                <div id="stagePunchUpBox_${j.id}" class="${isPuOpen ? '' : 'hidden'} px-4 py-3 bg-emerald-950/40 border-t border-emerald-400/25 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">What Punched It Up? (Saves to this joke)</span>
+                    <button type="button" onclick="toggleStagePunchUpDrawer('${j.id}')" class="text-xs text-slate-400 hover:text-white font-bold">Done</button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${PUNCH_UP_FACTORS.map(f => {
+                      const on = (pu.factors || []).includes(f.id);
+                      return `<button type="button" data-stage-pu-chip="${j.id}__${f.id}" onclick="toggleStagePunchUpFactor('${j.id}', '${f.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${
+                        on
+                          ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
+                          : 'bg-black/30 text-slate-300 border-white/10 hover:border-emerald-400/50'
+                      }">${f.label}</button>`;
+                    }).join('')}
+                  </div>
+                  <input type="text" value="${escapeHtml(pu.note || '')}" oninput="setStagePunchUpNote('${j.id}', this.value)" placeholder="Quick note (e.g., 2s pause before punchline crushed)..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/50" />
+                </div>
+              ` : ''}
+            </div>
+            ${!isSkipped ? (() => {
+              const nextJoke = jokes[i + 1];
+              const segueText = nextJoke && !stageSkippedIds[nextJoke.id] && stageActiveSegues ? (stageActiveSegues[`${j.id}__${nextJoke.id}`] || '').trim() : '';
+              if (!segueText) return '';
+              return `
+                <div class="mx-2 px-3.5 py-2 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-start gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-brand-300 mt-0.5 shrink-0">↳ Segue</span>
+                  <p class="text-xs sm:text-sm font-medium text-brand-100 leading-snug">${escapeHtml(segueText)}</p>
+                </div>
+              `;
+            })() : ''}
+          `;
+        }).join('');
+
+      // Extra bit adder (if you threw in an unscheduled bit on stage)
+      const addCandidates = stageAddBitOpen
+        ? state.jokes.filter(c => !stageActiveJokeIds.includes(c.id) && c.status !== 'Retired')
+        : [];
+      const addBitHtml = `
+        <div class="pt-1">
+          ${!stageAddBitOpen ? `
+            <button type="button" onclick="toggleStageAddBitPicker()" class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-white/15 hover:border-brand-400/60 bg-white/[0.03] hover:bg-white/[0.06] text-xs font-bold text-slate-300 transition active:scale-95">
+              + Add Another Bit You Did Tonight
+            </button>
+          ` : `
+            <div class="rounded-2xl bg-white/5 border border-brand-400/35 p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-300">Add Bit Done Tonight (Session Only)</span>
+                <button type="button" onclick="toggleStageAddBitPicker()" class="text-xs font-bold text-slate-400 hover:text-white">✕</button>
+              </div>
+              ${addCandidates.length === 0
+                ? `<p class="text-xs text-slate-400 italic">All active jokes are already in tonight's list.</p>`
+                : `<select onchange="addStageExtraBit(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50">
+                    <option value="">Pick a bit from your library...</option>
+                    ${addCandidates.map(c => `<option value="${c.id}">${escapeHtml(c.title)} (${c.status} · ${formatDuration(getJokeTotalSeconds(c))})</option>`).join('')}
+                  </select>`
+              }
+            </div>
+          `}
+        </div>
+      `;
+
+      // Optional Set-Level Notes card at the bottom of Stage View
+      const setNotesHtml = `
+        <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">📝 Set Notes (Optional)</span>
+            <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" ${stagePinNoteDraft ? 'checked' : ''} onchange="stagePinNoteDraft = this.checked;" class="rounded text-sky-500 focus:ring-sky-500" />
+              <span>📌 Pin for next show</span>
+            </label>
+          </div>
+          <textarea rows="2" oninput="stageSetNotesDraft = this.value" placeholder="Room vibe, why you switched order, or set-level reminders..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 resize-y">${escapeHtml(stageSetNotesDraft)}</textarea>
+        </div>
+      `;
+
+      listEl.innerHTML = cardsHtml + addBitHtml + setNotesHtml;
+    }
+
+    function toggleStageScriptBody(jokeId) {
+      stageExpandedBodies[jokeId] = !stageExpandedBodies[jokeId];
+      const el = document.getElementById(`stageBody_${jokeId}`);
+      if (el) el.classList.toggle('hidden', !stageExpandedBodies[jokeId]);
+    }
+
+    function toggleStageSkipBit(jokeId) {
+      if (stageSkippedIds[jokeId]) {
+        delete stageSkippedIds[jokeId];
+      } else {
+        stageSkippedIds[jokeId] = true;
+        delete stageSessionReps[jokeId];
+        delete stageOpenPunchUpIds[jokeId];
+      }
+      renderStageSetList();
+      updateStageFooterUI();
+    }
+
+    function toggleStageSwapPicker(idx) {
+      stageSwapOpenIdx = stageSwapOpenIdx === idx ? null : idx;
+      stageAddBitOpen = false;
+      renderStageSetList();
+    }
+
+    function applyStageSwapBit(idx, newJokeId) {
+      if (!newJokeId) return;
+      const oldId = stageActiveJokeIds[idx];
+      if (oldId) {
+        delete stageSkippedIds[oldId];
+        delete stageSessionReps[oldId];
+        delete stageSessionPunchUps[oldId];
+        delete stageOpenPunchUpIds[oldId];
+      }
+      stageActiveJokeIds[idx] = newJokeId;
+      stageSwapOpenIdx = null;
+      renderStageSetList();
+      updateStageFooterUI();
+      const newJ = state.jokes.find(j => j.id === newJokeId);
+      if (newJ) showToast(`Swapped in "${newJ.title}" for tonight`, 'info');
+    }
+
+    function toggleStageAddBitPicker() {
+      stageAddBitOpen = !stageAddBitOpen;
+      stageSwapOpenIdx = null;
+      renderStageSetList();
+    }
+
+    function addStageExtraBit(jokeId) {
+      if (!jokeId || stageActiveJokeIds.includes(jokeId)) return;
+      stageActiveJokeIds.push(jokeId);
+      stageAddBitOpen = false;
+      renderStageSetList();
+      updateStageFooterUI();
+      const added = state.jokes.find(j => j.id === jokeId);
+      if (added) showToast(`Added "${added.title}" to tonight's show`, 'info');
+    }
+
+    function syncStagePunchUpBtn(jokeId) {
+      const btn = document.getElementById(`stagePuBtn_${jokeId}`);
+      if (!btn) return;
+      const puCount = getStagePunchUpSummaryCount(jokeId);
+      const isOpen = !!stageOpenPunchUpIds[jokeId];
+      btn.textContent = puCount > 0 ? `⚡ Punch-Up ✓ (${puCount})` : '⚡ Punch-Up';
+      btn.className = (puCount > 0 || isOpen)
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition active:scale-95 bg-emerald-500/25 border border-emerald-400/40 text-emerald-200'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition active:scale-95 bg-white/5 hover:bg-white/10 text-slate-300';
+    }
+
+    function toggleStagePunchUpDrawer(jokeId) {
+      stageOpenPunchUpIds[jokeId] = !stageOpenPunchUpIds[jokeId];
+      const box = document.getElementById(`stagePunchUpBox_${jokeId}`);
+      if (box) box.classList.toggle('hidden', !stageOpenPunchUpIds[jokeId]);
+      syncStagePunchUpBtn(jokeId);
+    }
+
+    function toggleStagePunchUpFactor(jokeId, factorId) {
+      if (!stageSessionPunchUps[jokeId]) stageSessionPunchUps[jokeId] = { factors: [], note: '' };
+      const arr = stageSessionPunchUps[jokeId].factors;
+      const idx = arr.indexOf(factorId);
+      const nowOn = idx === -1;
+      if (nowOn) arr.push(factorId);
+      else arr.splice(idx, 1);
+
+      const chip = document.querySelector(`[data-stage-pu-chip="${jokeId}__${factorId}"]`);
+      if (chip) {
+        chip.className = `px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${
+          nowOn
+            ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
+            : 'bg-black/30 text-slate-300 border-white/10 hover:border-emerald-400/50'
+        }`;
+      }
+      syncStagePunchUpBtn(jokeId);
+      updateStageFooterUI();
+    }
+
+    function setStagePunchUpNote(jokeId, val) {
+      if (!stageSessionPunchUps[jokeId]) stageSessionPunchUps[jokeId] = { factors: [], note: '' };
+      stageSessionPunchUps[jokeId].note = val;
+      syncStagePunchUpBtn(jokeId);
+      updateStageFooterUI();
+    }
+
+    function updateStageFooterUI() {
+      const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
+      const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
+      const hasEdits = ratedCount > 0 || noteCount > 0 || Object.keys(stageSkippedIds || {}).length > 0;
       const discardBtn = document.getElementById('stageDiscardBtn');
       const saveBtn = document.getElementById('stageSaveExitBtn');
 
       if (discardBtn) {
-        discardBtn.textContent = count > 0 ? 'Discard' : 'Close';
-        discardBtn.className = count > 0
+        discardBtn.textContent = hasEdits ? 'Discard' : 'Close';
+        discardBtn.className = hasEdits
           ? 'px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs sm:text-sm font-bold transition active:scale-95'
           : 'px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95';
       }
 
       if (saveBtn) {
-        saveBtn.textContent = count > 0
-          ? `✓ Save & Exit (${count} rated)`
+        const badgeParts = [];
+        if (ratedCount > 0) badgeParts.push(`${ratedCount} rated`);
+        if (noteCount > 0) badgeParts.push(`${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`);
+        saveBtn.textContent = badgeParts.length > 0
+          ? `✓ Save & Exit (${badgeParts.join(' · ')})`
           : '✓ Save & Exit';
         saveBtn.className = 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/25 transition active:scale-95';
       }
     }
 
-
     function logStageRep(jokeId, outcome) {
+      if (stageSkippedIds[jokeId]) return;
       const joke = state.jokes.find(j => j.id === jokeId);
       if (!joke) return;
       const baseStats = getJokeStats(joke);
@@ -5010,7 +5386,6 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       const shortLabels = { worked: '🔥 Worked', kinda: '😐 Kinda', bombed: "💀 Didn't work" };
 
       if (prev === outcome) {
-        // Tapped the already-selected button -> undo pending rep
         delete stageSessionReps[jokeId];
         toastMsg = `Cleared rep for "${joke.title}"`;
       } else {
@@ -5020,7 +5395,6 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
           : `${shortLabels[outcome]} selected (tap Save & Exit to log)`;
       }
 
-      // Preview updated counts & active button highlight without mutating saved data yet
       const activeOutcome = stageSessionReps[jokeId] || null;
       const bar = document.querySelector(`[data-stage-rep-bar="${jokeId}"]`);
       if (bar) {
@@ -5031,31 +5405,15 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
             ? 'stage-rep-label text-[10px] uppercase tracking-wider font-bold text-emerald-300'
             : 'stage-rep-label text-[10px] uppercase tracking-wider font-bold text-slate-400';
         }
-        const styleMap = {
-          worked: {
-            on:  'px-2.5 py-1 rounded-lg bg-emerald-500 border border-emerald-300 text-white text-xs font-extrabold shadow-sm shadow-emerald-500/40 ring-2 ring-emerald-400/50 transition active:scale-95',
-            off: 'px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/25 text-emerald-300 text-xs font-bold transition active:scale-95'
-          },
-          kinda: {
-            on:  'px-2.5 py-1 rounded-lg bg-amber-500 border border-amber-300 text-slate-950 text-xs font-extrabold shadow-sm shadow-amber-500/40 ring-2 ring-amber-400/50 transition active:scale-95',
-            off: 'px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/25 text-amber-300 text-xs font-bold transition active:scale-95'
-          },
-          bombed: {
-            on:  'px-2.5 py-1 rounded-lg bg-rose-500 border border-rose-300 text-white text-xs font-extrabold shadow-sm shadow-rose-500/40 ring-2 ring-rose-400/50 transition active:scale-95',
-            off: 'px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 text-xs font-bold transition active:scale-95'
-          }
-        };
         bar.querySelectorAll('button[data-outcome]').forEach(btn => {
           const o = btn.dataset.outcome;
           const span = btn.querySelector('.rep-count');
           if (span) span.textContent = (baseStats[o] || 0) + (activeOutcome === o ? 1 : 0);
-          btn.className = activeOutcome === o ? styleMap[o].on : styleMap[o].off;
+          btn.className = getStageRepBtnClasses(o, activeOutcome === o);
         });
       }
 
       updateStageFooterUI();
-
-      // Replace previous toast cleanly so rapid switching doesn't stack banners
       const tc = document.getElementById('toastContainer');
       if (tc) tc.innerHTML = '';
       showToast(toastMsg, activeOutcome ? 'success' : 'info');
@@ -5138,13 +5496,15 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       showToast('Stage cue updated!', 'success');
     }
 
-    function toggleAllStageScripts() {
+        function toggleAllStageScripts() {
       stageAllExpanded = !stageAllExpanded;
+      stageExpandedBodies = {};
       document.querySelectorAll('.stage-script-body').forEach(el => {
         el.classList.toggle('hidden', !stageAllExpanded);
       });
       document.getElementById('stageExpandBtn').textContent = stageAllExpanded ? 'Titles Only' : 'Expand All';
     }
+
 
         let stageWakeLock = null;
 
@@ -5173,29 +5533,45 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       }
     });
 
-    function updateStageTimerStyle(running) {
+        function updateStageTimerStyle(running) {
       const btn = document.getElementById('stageTimerBtn');
       const borderEl = document.getElementById('stageLightBorder');
       const timeStr = `${String(Math.floor(stageElapsedSec / 60)).padStart(2, '0')}:${String(stageElapsedSec % 60).padStart(2, '0')}`;
       const icon = running ? '⏸' : '▶';
+      const isPausedMidway = !running && stageElapsedSec > 0;
       const remaining = stageTargetSec - stageElapsedSec;
       const amberThreshold = stageTargetSec > 120 ? 60 : Math.ceil(stageTargetSec * 0.25);
 
       if (borderEl) borderEl.classList.remove('stage-light-amber', 'stage-light-red');
 
+      let btnTheme = '';
+      let dotColor = 'bg-emerald-400';
+
       if (remaining <= 0) {
-        btn.className = 'px-3.5 py-2 rounded-xl bg-rose-500/35 border-2 border-rose-400 text-rose-100 font-mono text-base sm:text-lg font-extrabold tracking-tight transition shadow-lg shadow-rose-500/25';
-        btn.textContent = `🔴 ${timeStr}`;
+        dotColor = 'bg-rose-400';
+        btnTheme = running
+          ? 'bg-rose-500/35 border-2 border-rose-400 text-rose-100 timer-breath-red'
+          : 'bg-rose-500/15 border-2 border-dashed border-rose-400/70 text-rose-200/85';
         if (borderEl) borderEl.classList.add('stage-light-red');
       } else if (remaining <= amberThreshold) {
-        btn.className = 'px-3.5 py-2 rounded-xl bg-amber-500/30 border-2 border-amber-400 text-amber-100 font-mono text-base sm:text-lg font-extrabold tracking-tight transition shadow-lg shadow-amber-500/20';
-        btn.textContent = `🟡 ${timeStr}`;
+        dotColor = 'bg-amber-400';
+        btnTheme = running
+          ? 'bg-amber-500/30 border-2 border-amber-400 text-amber-100 timer-breath-amber'
+          : 'bg-amber-500/15 border-2 border-dashed border-amber-400/70 text-amber-200/85';
         if (borderEl) borderEl.classList.add('stage-light-amber');
       } else {
-        btn.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-mono text-base sm:text-lg font-extrabold tracking-tight transition';
-        btn.textContent = `${icon} ${timeStr}`;
+        dotColor = 'bg-emerald-400';
+        btnTheme = running
+          ? 'bg-emerald-500/25 border-2 border-emerald-400 text-emerald-100 timer-breath-green'
+          : isPausedMidway
+            ? 'bg-emerald-500/10 border-2 border-dashed border-emerald-400/60 text-emerald-200/80'
+            : 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200';
       }
+
+      btn.className = `px-3.5 py-2 rounded-xl font-mono text-base sm:text-lg font-extrabold tracking-tight transition-transform duration-150 inline-flex items-center gap-1.5 ${btnTheme}`;
+      btn.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} ${running ? 'animate-pulse' : 'opacity-60'}"></span><span>${icon} ${timeStr}</span>${isPausedMidway ? '<span class="text-[9px] font-sans uppercase tracking-wider opacity-80 ml-0.5">Paused</span>' : ''}`;
     }
+
 
     function resetStageTimer() {
       clearInterval(stageTimerInterval);
@@ -5219,30 +5595,40 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       }
     }
 
-        function finishCloseStageModal() {
+            function finishCloseStageModal() {
       stageSessionReps = {};
       stageSessionPrevTested = {};
+      stageSkippedIds = {};
+      stageSessionPunchUps = {};
+      stageOpenPunchUpIds = {};
+      stageExpandedBodies = {};
+      stageSwapOpenIdx = null;
+      stageAddBitOpen = false;
       resetStageTimer();
       releaseStageWakeLock();
       closeAnimatedModal('stageModal');
     }
 
-        function discardAndCloseStageModal() {
-      const hadPending = Object.keys(stageSessionReps || {}).length > 0;
+    function discardAndCloseStageModal() {
+      const hadPending =
+        Object.keys(stageSessionReps || {}).length > 0 ||
+        Object.keys(stageSessionPunchUps || {}).some(id => getStagePunchUpSummaryCount(id) > 0);
       finishCloseStageModal();
       if (hadPending) {
-        showToast('Closed without saving stage reps', 'info');
+        showToast('Closed without saving stage reps or notes', 'info');
       }
     }
 
     function commitStageSession() {
-
-      const validIds = [...new Set(stageActiveJokeIds || [])].filter(id => state.jokes.some(j => j.id === id));
+      const performedIds = [...new Set(stageActiveJokeIds || [])]
+        .filter(id => !stageSkippedIds[id] && state.jokes.some(j => j.id === id));
       const now = Date.now();
+      const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       let ratedCount = 0;
       let unratedCount = 0;
+      let punchUpsAdded = 0;
 
-      validIds.forEach(jokeId => {
+      performedIds.forEach(jokeId => {
         const joke = state.jokes.find(j => j.id === jokeId);
         if (!joke) return;
         if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0, unrated: 0 };
@@ -5255,44 +5641,86 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
           unratedCount++;
         }
         joke.lastTestedAt = now;
+
+        // Save any inline Stage View punch-up pills & note straight into this joke's history
+        const pu = stageSessionPunchUps[jokeId];
+        if (pu && ((pu.factors && pu.factors.length > 0) || (pu.note || '').trim())) {
+          if (!Array.isArray(joke.punchUps)) joke.punchUps = [];
+          joke.punchUps.unshift({
+            id: uid('pu'),
+            factors: [...(pu.factors || [])],
+            note: (pu.note || '').trim(),
+            date: dateStr
+          });
+          punchUpsAdded++;
+        }
       });
+
+      // Save Set-level notes & Stage View pin back to the Set (and sync Set Builder if open)
+      const cleanSetNotes = (stageSetNotesDraft || '').trim();
+      const cleanPin = !!(stagePinNoteDraft && cleanSetNotes);
+      if (stageActiveSetId) {
+        const setObj = state.sets.find(s => s.id === stageActiveSetId);
+        if (setObj) {
+          setObj.setNotes = cleanSetNotes;
+          setObj.pinSetNote = cleanPin;
+        }
+      }
+      const setModalEl = document.getElementById('setModal');
+      if (setModalEl && !setModalEl.classList.contains('hidden')) {
+        const notesEl = document.getElementById('editSetNotes');
+        const pinEl = document.getElementById('editSetPinNote');
+        if (notesEl) notesEl.value = cleanSetNotes;
+        if (pinEl) pinEl.checked = cleanPin;
+        syncSetNotesBadge();
+        renderSetBuilderItems();
+        renderSetJokePicker();
+      }
 
       saveState();
 
       if (state.activeTab === 'jokes') renderJokesView();
       if (state.activeTab === 'sets') renderSetsView();
       if (state.activeTab === 'more') renderAnalyticsDashboard();
-      const setModalEl = document.getElementById('setModal');
-      if (setModalEl && !setModalEl.classList.contains('hidden')) {
-        renderSetBuilderItems();
-        renderSetJokePicker();
-      }
 
       finishCloseStageModal();
       const totalLogged = ratedCount + unratedCount;
-      showToast(`Logged ${totalLogged} stage ${totalLogged === 1 ? 'rep' : 'reps'}!`, 'success');
+      const noteSuffix = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
+      showToast(
+        totalLogged > 0
+          ? `Logged ${totalLogged} stage ${totalLogged === 1 ? 'rep' : 'reps'}${noteSuffix}!`
+          : 'Set notes saved!',
+        'success'
+      );
     }
 
     function saveAndCloseStageModal() {
-      const validIds = [...new Set(stageActiveJokeIds || [])].filter(id => state.jokes.some(j => j.id === id));
-      if (validIds.length === 0) {
-        finishCloseStageModal();
+      const performedIds = [...new Set(stageActiveJokeIds || [])]
+        .filter(id => !stageSkippedIds[id] && state.jokes.some(j => j.id === id));
+
+      if (performedIds.length === 0) {
+        if ((stageSetNotesDraft || '').trim()) {
+          commitStageSession();
+        } else {
+          finishCloseStageModal();
+          showToast('All bits were skipped — no reps logged', 'info');
+        }
         return;
       }
 
-      const ratedCount = validIds.filter(id => !!stageSessionReps[id]).length;
-      const unratedCount = validIds.length - ratedCount;
+      const ratedCount = performedIds.filter(id => !!stageSessionReps[id]).length;
+      const unratedCount = performedIds.length - ratedCount;
 
-      // Every bit rated -> save immediately
+      // Every performed bit rated -> save immediately
       if (unratedCount === 0) {
         commitStageSession();
         return;
       }
 
-      // Some or all bits unrated -> reassure that all bits will still count as reps, while encouraging ratings
+      // Some or all performed bits unrated -> reassure that they still count as reps, while encouraging ratings
       const msg = ratedCount === 0
-        ? `All ${validIds.length} ${validIds.length === 1 ? 'bit' : 'bits'} in this set will still be logged as stage reps and cleared from Untested / 90+ Days! Rating bits with 🔥, 😐, or 💀 is totally optional, though it powers your hit-rate analytics and helps spot your killers.`
-        : `Your ${ratedCount} rated ${ratedCount === 1 ? 'bit' : 'bits'} plus the other ${unratedCount} ${unratedCount === 1 ? 'bit' : 'bits'} will all be logged as stage reps and cleared from Untested / 90+ Days! Want to rate the rest so your hit-rate analytics stay sharp?`;
+        ? `All ${performedIds.length} performed ${performedIds.length === 1 ? 'bit' : 'bits'} will still be logged as stage reps and cleared from Untested / 90+ Days! Rating bits with 🔥, 😐, or 💀 is totally optional, though it powers your hit-rate analytics and helps spot your killers.`
+        : `Your ${ratedCount} rated ${ratedCount === 1 ? 'bit' : 'bits'} plus the other ${unratedCount} performed ${unratedCount === 1 ? 'bit' : 'bits'} will all be logged as stage reps and cleared from Untested / 90+ Days! Want to rate the rest so your hit-rate analytics stay sharp?`;
 
       showConfirmModal({
         title: ratedCount === 0 ? 'Save Set Without Ratings?' : 'Save With Unrated Bits?',
@@ -5312,15 +5740,16 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
     }
 
     function closeStageModal() {
-      const pendingCount = Object.keys(stageSessionReps || {}).length;
-      if (pendingCount === 0) {
+      const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
+      const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
+      if (ratedCount === 0 && noteCount === 0) {
         finishCloseStageModal();
         return;
       }
 
       showConfirmModal({
         title: 'Save Stage Performance?',
-        message: `You rated ${pendingCount} ${pendingCount === 1 ? 'bit' : 'bits'} during this set. Save your set or close without saving?`,
+        message: `You have unsaved stage ratings or punch-up notes from this set. Save them to your library or discard them?`,
         buttons: [
           {
             label: 'Discard',
@@ -5335,7 +5764,6 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         ]
       });
     }
-
 
 
 
