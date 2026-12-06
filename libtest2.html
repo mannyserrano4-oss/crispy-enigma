@@ -918,8 +918,8 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                     <button type="button" onclick="openStageQRModal()" class="flex-1 py-2 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
                       Full-Screen QR
                     </button>
-                    <button type="button" onclick="copyCardUrl()" class="py-2 px-3 rounded-xl bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95">
-                      Copy
+                                        <button type="button" onclick="shareCardUrl()" class="py-2 px-3 rounded-xl bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95">
+                      Share
                     </button>
                   </div>
                 </div>
@@ -1031,46 +1031,6 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         </div>
       </div>
 
-      <!-- 2B. Offline PWA & GitHub Pages Files (Manifest + Service Worker) -->
-      <div class="bg-white dark:bg-brand-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-        <button type="button" onclick="toggleMorePanel('panel-pwa')" class="w-full p-4 flex items-center justify-between text-left active:bg-slate-50 dark:active:bg-slate-800/40 transition">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
-            </div>
-            <div>
-              <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Offline PWA Setup (GitHub Pages)</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Download manifest.json &amp; sw.js for 100% Airplane Mode use</p>
-            </div>
-          </div>
-          <svg id="chevron-panel-pwa" class="w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
-        </button>
-
-        <div id="panel-pwa" class="accordion-body">
-          <div class="accordion-inner">
-            <div class="px-4 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3.5">
-              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
-                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Offline Service Worker</span>
-                <span id="pwaSwStatus" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold">Preview Mode</span>
-              </div>
-
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Upload <b>index.html</b> along with these two files into the root folder of your GitHub Pages repository. Once you open your site once on iPhone Safari and tap <b>Share → Add to Home Screen</b>, the Service Worker caches the app, Tailwind styles, and QR generator so it launches even in Airplane Mode.
-              </p>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button type="button" onclick="downloadOfflineFile('manifest')" class="py-2.5 px-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition active:scale-95">
-                  ⬇ Download manifest.json
-                </button>
-                <button type="button" onclick="downloadOfflineFile('sw')" class="py-2.5 px-3.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
-                  ⬇ Download sw.js
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- 3. Tags Manager & Color Customizer -->
       <div class="bg-white dark:bg-brand-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <button type="button" onclick="toggleMorePanel('panel-tags')" class="w-full p-4 flex items-center justify-between text-left active:bg-slate-50 dark:active:bg-slate-800/40 transition">
@@ -1111,9 +1071,9 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
             <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </div>
-            <div>
-              <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Preferences &amp; GitHub Pages AI</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Theme mode &amp; optional Gemini key for self-hosting</p>
+                        <div>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Preferences</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Appearance &amp; optional AI boost</p>
             </div>
           </div>
           <svg id="chevron-panel-settings" class="w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
@@ -1131,10 +1091,10 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                   Switch Theme
                 </button>
               </div>
-              <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Optional Gemini API Key (For GitHub Pages)</label>
-                <input id="customApiKeyInput" type="password" oninput="state.customApiKey = this.value.trim(); saveState();" placeholder="Leave blank in preview (auto-connected)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                                <p class="text-[11px] text-slate-400 mt-1">Works out of the box here. If you host on GitHub Pages later, you can optionally paste a Gemini key here for AI Note Parsing &amp; Word Association (offline fallbacks always work too).</p>
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Optional Gemini API Key</label>
+                <input id="customApiKeyInput" type="password" oninput="state.customApiKey = this.value.trim(); saveState();" placeholder="Optional — leave blank to use offline mode" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <p class="text-[11px] text-slate-400 mt-1">Completely optional. Leave blank to use the built-in offline Spark prompts, Word Chain leaps, and Notes Importer. Paste a free Google Gemini API key only if you want live AI prompts.</p>
               </div>
             </div>
           </div>
@@ -1863,9 +1823,11 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         <p id="qrStageTagline" class="text-sm text-slate-500 mt-0.5">Stand-Up Comedian • Follow for Show Dates</p>
         <p id="qrStageUrl" class="text-xs font-mono text-brand-600 mt-2 truncate">https://instagram.com/yourcomedyhandle</p>
       </div>
-      <button type="button" onclick="copyCardUrl()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
-        Copy Link
+            <button type="button" onclick="shareCardUrl()" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+        <span>Share Link</span>
       </button>
+
     </div>
   </div>
 
@@ -2575,8 +2537,8 @@ self.addEventListener('fetch', (event) => {
       if (chev) chev.classList.toggle('rotate-180', !!isOpen);
     }
 
-    function collapseAllMorePanels() {
-      ['panel-analytics', 'panel-qr', 'panel-backup', 'panel-pwa', 'panel-tags', 'panel-settings', 'panel-info'].forEach(id => {
+        function collapseAllMorePanels() {
+      ['panel-analytics', 'panel-qr', 'panel-backup', 'panel-tags', 'panel-settings', 'panel-info'].forEach(id => {
         setAccordionState(id, 'chevron-' + id, false);
       });
     }
@@ -6950,6 +6912,33 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
 
     function closeStageQRModal() {
       closeAnimatedModal('qrStageModal');
+    }
+
+        async function shareCardUrl() {
+      const rawUrl = (state.businessCard.url || '').trim();
+      if (!rawUrl) {
+        showToast('Add your link in More → Digital Business Card QR first!', 'warn');
+        return;
+      }
+      const shareUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const name = (state.businessCard.name || 'My Comedy Link').trim();
+      const tagline = (state.businessCard.tagline || '').trim();
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: name,
+            text: tagline ? `${name} — ${tagline}` : name,
+            url: shareUrl
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback on devices/browsers without a native Share Sheet
+      copyCardUrl();
     }
 
     function copyCardUrl() {
