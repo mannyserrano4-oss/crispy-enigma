@@ -649,7 +649,7 @@
             <div>
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Your Chain (<span id="assocCount">1</span>)</span>
-                <label class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+                                <label id="assocAiToggleWrap" class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
                   <input id="assocUseAiToggle" type="checkbox" checked class="rounded text-brand-500 focus:ring-brand-500" />
                   <span>AI loose leaps</span>
                 </label>
@@ -1093,7 +1093,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
               </div>
                             <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Optional Gemini API Key</label>
-                <input id="customApiKeyInput" type="password" oninput="state.customApiKey = this.value.trim(); saveState();" placeholder="Optional — leave blank to use offline mode" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <input id="customApiKeyInput" type="password" oninput="state.customApiKey = this.value.trim(); saveState(); syncAiControlsVisibility();" placeholder="Optional — leave blank to use offline mode" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
                 <p class="text-[11px] text-slate-400 mt-1">Completely optional. Only used for live AI Spark prompts &amp; Word Chain leaps—your jokes and Notes Importer are 100% private on your device and are never sent to AI.</p>
               </div>
             </div>
@@ -1564,12 +1564,16 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
             <!-- Joke Modal Bottom Action Bar (Uniform: Secondary Left, Save Right) -->
       <div class="px-4 sm:px-5 pt-3.5 sheet-footer-safe bg-slate-50 dark:bg-brand-950/80 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2">
-          <button type="button" id="deleteJokeBtn" onclick="confirmDeleteEditingJoke()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-500/25 transition active:scale-95">Delete</button>
-          <button type="button" id="duplicateJokeBtn" onclick="duplicateEditingJoke()" class="px-3.5 py-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition active:scale-95">Duplicate</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="deleteJokeBtn" onclick="confirmDeleteEditingJoke()" class="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-500/25 transition active:scale-95">Delete</button>
+          <button type="button" id="duplicateJokeBtn" onclick="duplicateEditingJoke()" class="px-3 py-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition active:scale-95">Duplicate</button>
+          <button type="button" onclick="shareEditingJoke()" title="Share this bit" aria-label="Share this bit" class="p-2.5 rounded-xl bg-brand-50 dark:bg-brand-500/20 border border-brand-200/70 dark:border-brand-400/30 text-brand-600 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-500/30 transition active:scale-95 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+          </button>
         </div>
         <button type="button" onclick="saveJokeFromModal()" class="ml-auto px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">Save Joke</button>
       </div>
+
 
     </div>
   </div>
@@ -2705,12 +2709,21 @@ self.addEventListener('fetch', (event) => {
       return text;
     }
 
-    function updateOnlineStatus() {
+        function updateOnlineStatus() {
       const badge = document.getElementById('offlineBadge');
       if (!badge) return;
       const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
       badge.classList.toggle('hidden', !isOffline);
     }
+
+    function syncAiControlsVisibility() {
+      const hasKey = !!(state.customApiKey && state.customApiKey.trim());
+      const aiSparkBtn = document.getElementById('aiSparkBtn');
+      if (aiSparkBtn) aiSparkBtn.classList.toggle('hidden', !hasKey);
+      const assocAiWrap = document.getElementById('assocAiToggleWrap');
+      if (assocAiWrap) assocAiWrap.classList.toggle('hidden', !hasKey);
+    }
+
 
             function getJokeStats(joke) {
       const st = (joke && joke.stats) || {};
@@ -3260,11 +3273,9 @@ self.addEventListener('fetch', (event) => {
         return;
       }
 
-      const customTitle = (titleEl.value || '').trim();
+            const customTitle = (titleEl.value || '').trim();
       const firstLine = rawText.split('\n')[0].trim();
-      const autoTitle = firstLine.length <= 42
-        ? firstLine
-        : firstLine.split(/\s+/).slice(0, 6).join(' ') + '…';
+      const autoTitle = suggestLocalBitTitle(firstLine, 1);
 
       state.jokes.unshift({
         id: uid('j'),
@@ -3273,7 +3284,7 @@ self.addEventListener('fetch', (event) => {
         minutes: 0,
         seconds: 30,
         tags: [],
-        premise: rawText.length <= 160 ? rawText : firstLine.slice(0, 140),
+        premise: '',
         body: escapeHtml(rawText).replace(/\n/g, '<br>'),
         alternates: [],
         cuttingRoom: '',
@@ -3511,7 +3522,75 @@ self.addEventListener('fetch', (event) => {
     }
 
 
+    function htmlToCleanShareText(html) {
+      if (!html) return '';
+      const container = document.createElement('div');
+      container.innerHTML = html.replace(/\u200B/g, '');
+
+      function walk(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.nodeValue.replace(/\u00A0/g, ' ');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.tagName.toLowerCase();
+        if (node.classList && node.classList.contains('beat-chip')) return ' [beat] ';
+        const inner = Array.from(node.childNodes).map(walk).join('');
+        if (tag === 'br') return '\n';
+        if (tag === 'li') return `• ${inner.trim()}\n`;
+        if (tag === 'ul' || tag === 'ol') return `\n${inner}\n`;
+        if (tag === 'div' || tag === 'p') return inner.trim() ? `${inner.trim()}\n` : '\n';
+        return inner;
+      }
+
+      return walk(container)
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    async function shareEditingJoke() {
+      const title = (document.getElementById('editJokeTitle')?.value || '').trim();
+      const premise = (document.getElementById('editJokePremise')?.value || '').trim();
+      const bodyText = htmlToCleanShareText(document.getElementById('editJokeBody')?.innerHTML || '');
+
+      if (!title && !premise && !bodyText) {
+        showToast('Write something first before sharing!', 'warn');
+        return;
+      }
+
+      const parts = [];
+      if (title) parts.push(title);
+      if (premise) parts.push(`Premise: ${premise}`);
+      if (bodyText) parts.push(bodyText);
+      const shareText = parts.join('\n\n');
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: title || 'Comedy Bit', text: shareText });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback on devices/browsers without a native Share Sheet
+      const ta = document.createElement('textarea');
+      ta.value = shareText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Bit copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Unable to share automatically', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
     function duplicateEditingJoke() {
+
       if (!state.editingJokeId) return;
       saveJokeFromModal(true);
       const orig = state.jokes.find(j => j.id === state.editingJokeId);
@@ -3887,7 +3966,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     function injectModalSpark() {
-      const prompt = SPARK_PROMPTS[Math.floor(Math.random() * SPARK_PROMPTS.length)];
+      const prompt = drawFromShuffleBag('spark', SPARK_PROMPTS, (document.getElementById('editJokePremise')?.value || '').trim());
       document.getElementById('editJokePremise').value = prompt;
       if (!document.getElementById('editJokeTitle').value.trim()) {
         const shortTitle = prompt.split(' ').slice(0, 5).join(' ').replace(/[?.,!]+$/, '');
@@ -5991,9 +6070,33 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
     ];
 
 
+        // No-Repeat Shuffle Bag: deals through an entire bank cleanly before reshuffling
+    const shuffleBags = {};
+    function drawFromShuffleBag(bagKey, items, avoidVal = null, keyFn = x => x) {
+      if (!Array.isArray(items) || items.length === 0) return null;
+      if (items.length === 1) return items[0];
+
+      let bag = shuffleBags[bagKey];
+      if (!Array.isArray(bag) || bag.length === 0) {
+        bag = items.map((_, idx) => idx);
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        // Avoid repeating the very last item right after a fresh reshuffle
+        if (avoidVal !== null && keyFn(items[bag[bag.length - 1]]) === avoidVal && bag.length > 1) {
+          const swapIdx = Math.floor(Math.random() * (bag.length - 1));
+          [bag[bag.length - 1], bag[swapIdx]] = [bag[swapIdx], bag[bag.length - 1]];
+        }
+        shuffleBags[bagKey] = bag;
+      }
+      return items[bag.pop()];
+    }
+
     let activePerspNarrator = PERSPECTIVE_NARRATORS[0];
     let activeTropeTwist = TROPE_TWISTS[0];
     let perspSpinTimer = null;
+
 
     function switchSparkSubTab(sub) {
       const tabs = [
@@ -6049,9 +6152,12 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
 
       let ticks = 0;
       const totalTicks = 9;
+            const finalNarrator = drawFromShuffleBag('persp', PERSPECTIVE_NARRATORS, activePerspNarrator?.role, x => x.role);
       perspSpinTimer = setInterval(() => {
         ticks++;
-        activePerspNarrator = PERSPECTIVE_NARRATORS[Math.floor(Math.random() * PERSPECTIVE_NARRATORS.length)];
+        activePerspNarrator = ticks >= totalTicks
+          ? finalNarrator
+          : PERSPECTIVE_NARRATORS[Math.floor(Math.random() * PERSPECTIVE_NARRATORS.length)];
         renderActivePerspective();
         if (box) box.style.transform = ticks % 2 === 0 ? 'scale(0.98)' : 'scale(1.015)';
         if (ticks >= totalTicks) {
@@ -6061,6 +6167,7 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
           if (btn) btn.disabled = false;
         }
       }, 60);
+
     }
 
     function populatePerspectiveJokePicker() {
@@ -6089,8 +6196,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       if (picker) picker.value = '';
       const altBtn = document.getElementById('perspSaveAltBtn');
       if (altBtn) altBtn.classList.add('hidden');
-      const prompt = SPARK_PROMPTS[Math.floor(Math.random() * SPARK_PROMPTS.length)];
-      const premiseEl = document.getElementById('perspPremiseInput');
+            const premiseEl = document.getElementById('perspPremiseInput');
+      const prompt = drawFromShuffleBag('spark', SPARK_PROMPTS, (premiseEl?.value || '').trim());
       if (premiseEl) premiseEl.value = prompt;
     }
 
@@ -6146,23 +6253,13 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       showToast('Perspective rewrite saved to your Joke Library!', 'success');
     }
 
-    function spinTropeChallenge(part = 'both') {
+        function spinTropeChallenge(part = 'both') {
       const setupEl = document.getElementById('tropeSetupInput');
       if ((part === 'both' || part === 'setup') && setupEl) {
-        const current = setupEl.value.trim();
-        let next = current;
-        while (next === current && TROPE_SETUPS.length > 1) {
-          next = TROPE_SETUPS[Math.floor(Math.random() * TROPE_SETUPS.length)];
-        }
-        setupEl.value = next;
+        setupEl.value = drawFromShuffleBag('tropeSetup', TROPE_SETUPS, setupEl.value.trim());
       }
       if (part === 'both' || part === 'twist') {
-        const currentTitle = activeTropeTwist.title;
-        let next = activeTropeTwist;
-        while (next.title === currentTitle && TROPE_TWISTS.length > 1) {
-          next = TROPE_TWISTS[Math.floor(Math.random() * TROPE_TWISTS.length)];
-        }
-        activeTropeTwist = next;
+        activeTropeTwist = drawFromShuffleBag('tropeTwist', TROPE_TWISTS, activeTropeTwist?.title, x => x.title);
         const tEl = document.getElementById('tropeTwistTitle');
         const hEl = document.getElementById('tropeTwistHint');
         if (tEl) tEl.textContent = activeTropeTwist.title;
@@ -6210,13 +6307,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
 
     async function pullRandomSpark(useAI) {
       const promptEl = document.getElementById('sparkPromptText');
-      if (!useAI) {
-        const current = promptEl.textContent.trim();
-        let next = current;
-        while (next === current && SPARK_PROMPTS.length > 1) {
-          next = SPARK_PROMPTS[Math.floor(Math.random() * SPARK_PROMPTS.length)];
-        }
-        promptEl.textContent = next;
+            if (!useAI) {
+        promptEl.textContent = drawFromShuffleBag('spark', SPARK_PROMPTS, promptEl.textContent.trim());
         return;
       }
 
@@ -6289,8 +6381,9 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
     }
 
     // Word Association Chain Logic
-    function startNewWordAssoc() {
-      const starter = ASSOC_START_WORDS[Math.floor(Math.random() * ASSOC_START_WORDS.length)];
+        function startNewWordAssoc() {
+      const prevStart = state.assocChain?.[0]?.text || null;
+      const starter = drawFromShuffleBag('assocStart', ASSOC_START_WORDS, prevStart);
       state.assocChain = [{ role: 'prompt', text: starter }];
       document.getElementById('assocPlayArea').classList.remove('hidden');
       document.getElementById('assocReviewArea').classList.add('hidden');
@@ -6331,7 +6424,7 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       const submitBtn = document.getElementById('assocSubmitBtn');
 
       let nextWord = '';
-      if (useAI && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      if (useAI && state.customApiKey && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
         submitBtn.disabled = true;
         hintEl.textContent = 'Finding a loose comedy leap...';
         try {
@@ -6783,25 +6876,35 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         });
       });
 
-      if (includeSets && state.sets.length > 0) {
+            if (includeSets && state.sets.length > 0) {
         lines.push(`---`);
         lines.push(`## Sets (${state.sets.length})`);
         lines.push('');
         state.sets.forEach(set => {
           const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
-          const actualSec = jokes.reduce((sum, j) => sum + getJokeTotalSeconds(j), 0);
+          const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), set.segues);
+          const actualSec = jokes.reduce((sum, j) => sum + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
           lines.push(`### ${set.title} (${set.targetMinutes}m · ${set.vibe})`);
           lines.push(`**Actual Time:** ${formatClockMMSS(actualSec)} / ${set.targetMinutes}m 00s`);
           if (set.cuePhrase) {
             lines.push(`**Memory Cue:** ${set.cuePhrase}`);
           }
+          if (set.setNotes && set.setNotes.trim()) {
+            lines.push(`**${set.pinSetNote ? '📌 ' : ''}Set Notes:** ${set.setNotes.trim()}`);
+          }
           lines.push('');
           jokes.forEach((j, idx) => {
             lines.push(`${idx + 1}. ${j.title} (${formatDuration(getJokeTotalSeconds(j))})`);
+            const nextJ = jokes[idx + 1];
+            const segueText = nextJ && set.segues ? (set.segues[`${j.id}__${nextJ.id}`] || '').trim() : '';
+            if (segueText) {
+              lines.push(`   - *↳ Segue:* ${segueText}`);
+            }
           });
           lines.push('');
         });
       }
+
 
       return lines.join('\n').trim() + '\n';
     }
@@ -7395,9 +7498,10 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         state.darkMode = true;
       }
       applyTheme();
-      if (state.customApiKey) {
+            if (state.customApiKey) {
         document.getElementById('customApiKeyInput').value = state.customApiKey;
       }
+      syncAiControlsVisibility();
             document.getElementById('backupFilenameInput').value = getAutoBackupFilename();
       const mdInput = document.getElementById('mdFilenameInput');
       if (mdInput) mdInput.value = getAutoMarkdownFilename();
