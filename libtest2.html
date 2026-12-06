@@ -1018,12 +1018,12 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                   <button type="button" onclick="shareAppleNotesMarkdown()" class="py-2.5 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
                     ↗ Share to Notes
                   </button>
-                  <button type="button" onclick="copyAppleNotesMarkdown()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95">
-                    📋 Copy Markdown
+                                    <button type="button" onclick="copyAppleNotesMarkdown()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95">
+                    📋 Copy for Notes
                   </button>
                 </div>
                 <p class="text-[11px] text-slate-400">
-                  Tip for iPhone: Tap <b>Share to Notes</b> (or open the downloaded <code>.md</code> file in Files → Share → Notes) to import straight into Apple Notes with headings &amp; formatting intact.
+                  <b>↗ Share to Notes</b> creates a formatted Apple Note automatically, <b>📋 Copy for Notes</b> copies formatted Rich Text you can paste straight into any note, and <b>⬇ Download .md</b> saves a raw Markdown file for Files, Mac, Obsidian, or Notion.
                 </p>
               </div>
             </div>
@@ -6951,22 +6951,162 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       showToast('Share Sheet unavailable here — copied Markdown to clipboard!', 'info');
     }
 
-    function copyAppleNotesMarkdown() {
+        function formatRichHtmlForNotes(html) {
+      if (!html) return '';
+      const div = document.createElement('div');
+      div.innerHTML = html.replace(/\u200B/g, '');
+      div.querySelectorAll('.beat-chip').forEach(chip => {
+        const b = document.createElement('b');
+        b.textContent = ' [beat] ';
+        chip.replaceWith(b);
+      });
+      div.querySelectorAll('mark.hl-mark').forEach(m => {
+        m.removeAttribute('class');
+        m.style.backgroundColor = '#FEF08A';
+      });
+      return div.innerHTML.trim();
+    }
+
+    function buildAppleNotesHTML() {
+      const includeSets = document.getElementById('mdIncludeSetsCheckbox')?.checked ?? true;
+      const nowStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      const totalSec = state.jokes.reduce((sum, j) => sum + getJokeTotalSeconds(j), 0);
+
+      const parts = [];
+      parts.push(`<h1>Joke Library Export</h1>`);
+      parts.push(`<p><i>Exported ${escapeHtml(nowStr)} · ${state.jokes.length} jokes · ${escapeHtml(formatDuration(totalSec))} total material</i></p>`);
+
+      const sections = ['Material', 'Written', 'Development', 'Premise', 'Unsorted', 'Thoughts', 'Retired'];
+      sections.forEach(status => {
+        const group = state.jokes.filter(j => j.status === status);
+        if (group.length === 0) return;
+
+        parts.push(`<hr>`);
+        parts.push(`<h2>${escapeHtml(status)} (${group.length})</h2>`);
+
+        group.forEach(joke => {
+          const dur = formatDuration(getJokeTotalSeconds(joke));
+          const tagStr = (joke.tags || [])
+            .map(tid => state.tags.find(t => t.id === tid)?.name)
+            .filter(Boolean)
+            .map(name => `#${name.replace(/\s+/g, '')}`)
+            .join(' ');
+          const st = getJokeStats(joke);
+          const statStr = st.total > 0
+            ? ` · Stage: 🔥${st.worked} 😐${st.kinda} 💀${st.bombed} (${st.hitRate}%)`
+            : '';
+
+          parts.push(`<h3>${escapeHtml(joke.title || 'Untitled Bit')}</h3>`);
+          parts.push(`<p><b>Runtime:</b> ${escapeHtml(dur)} · <b>Status:</b> ${escapeHtml(joke.status)}${escapeHtml(statStr)}${tagStr ? ` · ${escapeHtml(tagStr)}` : ''}</p>`);
+
+          if (joke.premise && joke.premise.trim()) {
+            parts.push(`<blockquote><b>Premise:</b> ${escapeHtml(joke.premise.trim())}</blockquote>`);
+          }
+
+          const bodyHtml = formatRichHtmlForNotes(joke.body || '');
+          if (bodyHtml) {
+            parts.push(`<div>${bodyHtml}</div><br>`);
+          }
+
+          if (Array.isArray(joke.alternates) && joke.alternates.length > 0) {
+            parts.push(`<h4>Alternate Jokes &amp; Endings</h4><ul>`);
+            joke.alternates.forEach(alt => {
+              const altHtml = formatRichHtmlForNotes(alt.body || '');
+              const label = alt.label ? `${alt.type}: ${alt.label}` : alt.type;
+              parts.push(`<li><b>${escapeHtml(label)}</b>${altHtml ? `<br>${altHtml}` : ''}</li>`);
+            });
+            parts.push(`</ul>`);
+          }
+
+          if (Array.isArray(joke.punchUps) && joke.punchUps.length > 0) {
+            parts.push(`<h4>What Punched It Up</h4><ul>`);
+            joke.punchUps.forEach(pu => {
+              const cues = (pu.factors || [])
+                .map(fid => PUNCH_UP_FACTORS.find(f => f.id === fid)?.label || fid)
+                .join(', ');
+              const datePart = pu.date ? ` <i>(${escapeHtml(pu.date)})</i>` : '';
+              parts.push(`<li>${cues ? `<b>${escapeHtml(cues)}</b> — ` : ''}${escapeHtml(pu.note || '')}${datePart}</li>`);
+            });
+            parts.push(`</ul>`);
+          }
+
+          if (joke.notes && joke.notes.trim()) {
+            parts.push(`<h4>Notes / Joke Diary</h4><p>${escapeHtml(joke.notes.trim()).replace(/\n/g, '<br>')}</p>`);
+          }
+
+          if (joke.cuttingRoom && joke.cuttingRoom.trim()) {
+            parts.push(`<h4>Cutting Room Floor</h4><p>${escapeHtml(joke.cuttingRoom.trim()).replace(/\n/g, '<br>')}</p>`);
+          }
+        });
+      });
+
+      if (includeSets && state.sets.length > 0) {
+        parts.push(`<hr>`);
+        parts.push(`<h2>Sets (${state.sets.length})</h2>`);
+        state.sets.forEach(set => {
+          const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
+          const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), set.segues);
+          const actualSec = jokes.reduce((sum, j) => sum + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
+          parts.push(`<h3>${escapeHtml(set.title)} (${set.targetMinutes}m · ${escapeHtml(set.vibe)})</h3>`);
+          const metaLines = [`<b>Actual Time:</b> ${escapeHtml(formatClockMMSS(actualSec))} / ${set.targetMinutes}m 00s`];
+          if (set.cuePhrase) metaLines.push(`<b>Memory Cue:</b> ${escapeHtml(set.cuePhrase)}`);
+          if (set.setNotes && set.setNotes.trim()) {
+            metaLines.push(`<b>${set.pinSetNote ? '📌 ' : ''}Set Notes:</b> ${escapeHtml(set.setNotes.trim()).replace(/\n/g, '<br>')}`);
+          }
+          parts.push(`<p>${metaLines.join('<br>')}</p><ol>`);
+          jokes.forEach((j, idx) => {
+            const nextJ = jokes[idx + 1];
+            const segueText = nextJ && set.segues ? (set.segues[`${j.id}__${nextJ.id}`] || '').trim() : '';
+            parts.push(`<li>${escapeHtml(j.title)} (${escapeHtml(formatDuration(getJokeTotalSeconds(j)))})` +
+              (segueText ? `<br><i>↳ Segue: ${escapeHtml(segueText)}</i>` : '') + `</li>`);
+          });
+          parts.push(`</ol>`);
+        });
+      }
+
+      return parts.join('\n');
+    }
+
+    async function copyAppleNotesMarkdown() {
+      const html = buildAppleNotesHTML();
       const md = buildAppleNotesMarkdown();
-      const ta = document.createElement('textarea');
-      ta.value = md;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+
+      // 1. Modern Rich Text clipboard (pastes formatted headings, bold & italics straight into Apple Notes)
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const item = new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([md], { type: 'text/plain' })
+          });
+          await navigator.clipboard.write([item]);
+          showToast('Copied formatted notes — paste straight into Apple Notes!', 'success');
+          return;
+        } catch (err) {}
+      }
+
+      // 2. Rich DOM selection fallback
+      const box = document.createElement('div');
+      box.contentEditable = 'true';
+      box.innerHTML = html;
+      box.style.position = 'fixed';
+      box.style.left = '-9999px';
+      box.style.top = '0';
+      document.body.appendChild(box);
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
       try {
         document.execCommand('copy');
-        showToast('Copied full Markdown for Apple Notes!', 'success');
+        showToast('Copied formatted notes — paste straight into Apple Notes!', 'success');
       } catch (e) {
-        showToast('Could not copy automatically — try Download .md', 'warn');
+        showToast('Could not copy automatically — tap Share to Notes instead', 'warn');
       }
-      document.body.removeChild(ta);
+      sel.removeAllRanges();
+      document.body.removeChild(box);
     }
+
 
     function renderMoreView() {
       renderAnalyticsDashboard();
