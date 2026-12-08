@@ -2465,8 +2465,9 @@ self.addEventListener('fetch', (event) => {
       editingSetSegues: {},
       setPickerStatusFilter: 'All',
       setPickerTagFilter: 'all',
-      lastBackupAt: null,
+            lastBackupAt: null,
       backupNudgeDismissedAt: null,
+      stageSetsRun: 0,
       assocChain: [],
 
       importQueue: []
@@ -2486,11 +2487,11 @@ self.addEventListener('fetch', (event) => {
                     collapsedJokeGroups: state.collapsedJokeGroups,
           collapsedSetGroups: state.collapsedSetGroups,
           jokeSortBy: state.jokeSortBy,
-          lastBackupAt: state.lastBackupAt,
-          backupNudgeDismissedAt: state.backupNudgeDismissedAt
+                    lastBackupAt: state.lastBackupAt,
+          backupNudgeDismissedAt: state.backupNudgeDismissedAt,
+          stageSetsRun: state.stageSetsRun || 0
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-
       } catch (e) {
         // Ignore storage quota or private-mode restrictions
       }
@@ -2511,8 +2512,9 @@ self.addEventListener('fetch', (event) => {
         if (saved.collapsedJokeGroups) state.collapsedJokeGroups = saved.collapsedJokeGroups;
                 if (saved.collapsedSetGroups) state.collapsedSetGroups = saved.collapsedSetGroups;
         if (typeof saved.jokeSortBy === 'string') state.jokeSortBy = saved.jokeSortBy;
-        if (typeof saved.lastBackupAt === 'number') state.lastBackupAt = saved.lastBackupAt;
+               if (typeof saved.lastBackupAt === 'number') state.lastBackupAt = saved.lastBackupAt;
         if (typeof saved.backupNudgeDismissedAt === 'number') state.backupNudgeDismissedAt = saved.backupNudgeDismissedAt;
+        if (typeof saved.stageSetsRun === 'number') state.stageSetsRun = Math.max(0, saved.stageSetsRun);
         return true;
 
       } catch (e) {
@@ -4452,9 +4454,10 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
                           <div class="min-w-0">
                             <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">${escapeHtml(set.title)}</h4>
                             <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${vibeMeta.badge}">${vibeMeta.label}</span>
+                                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${vibeMeta.badge}">${vibeMeta.label}</span>
                               ${isCustomBucket ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">${targetMin}m</span>` : ''}
                               <span class="text-xs text-slate-500 dark:text-slate-400">${jokes.length} bits</span>
+                              ${(set.timesRun || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-[10px] font-bold">🎤 ${set.timesRun}×</span>` : ''}
                             </div>
                             ${set.cuePhrase ? `<p class="text-[11px] font-medium text-amber-700 dark:text-amber-300 truncate mt-1">💡 ${escapeHtml(set.cuePhrase)}</p>` : ''}
                           </div>
@@ -5043,7 +5046,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         const val = ((state.editingSetSegues || {})[key] || '').trim();
         if (val) cleanSegues[key] = val;
       }
-            const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
+                 const existingSet = state.editingSetId ? state.sets.find(s => s.id === state.editingSetId) : null;
+      const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
       const pinSetNote = !!(document.getElementById('editSetPinNote')?.checked && setNotes);
       const payload = {
         id: state.editingSetId || uid('s'),
@@ -5054,8 +5058,10 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         jokeIds: [...state.editingSetJokeIds],
         segues: cleanSegues,
         setNotes,
-        pinSetNote
+        pinSetNote,
+        timesRun: existingSet ? (existingSet.timesRun || 0) : 0
       };
+
 
 
 
@@ -5821,7 +5827,12 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         }
       });
 
-      // Save Set-level notes & Stage View pin back to the Set (and sync Set Builder if open)
+            // Count +1 actual stage set whenever at least 1 non-skipped bit was performed
+      if (performedIds.length > 0) {
+        state.stageSetsRun = (parseInt(state.stageSetsRun, 10) || 0) + 1;
+      }
+
+      // Save Set-level notes, Stage View pin & per-set run count back to the Set
       const cleanSetNotes = (stageSetNotesDraft || '').trim();
       const cleanPin = !!(stagePinNoteDraft && cleanSetNotes);
       if (stageActiveSetId) {
@@ -5829,8 +5840,12 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         if (setObj) {
           setObj.setNotes = cleanSetNotes;
           setObj.pinSetNote = cleanPin;
+          if (performedIds.length > 0) {
+            setObj.timesRun = (setObj.timesRun || 0) + 1;
+          }
         }
       }
+
       const setModalEl = document.getElementById('setModal');
       if (setModalEl && !setModalEl.classList.contains('hidden')) {
         const notesEl = document.getElementById('editSetNotes');
@@ -5851,9 +5866,9 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
       finishCloseStageModal();
       const totalLogged = ratedCount + unratedCount;
       const noteSuffix = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
-      showToast(
+            showToast(
         totalLogged > 0
-          ? `Logged ${totalLogged} stage ${totalLogged === 1 ? 'rep' : 'reps'}${noteSuffix}!`
+          ? `Logged 1 set (${totalLogged} ${totalLogged === 1 ? 'bit' : 'bits'})${noteSuffix}!`
           : 'Set notes saved!',
         'success'
       );
@@ -7193,11 +7208,14 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         })
         .sort((a, b) => (b.count - a.count) || ((b.avgHit ?? -1) - (a.avgHit ?? -1)));
 
-      if (totalReps === 0 && Object.keys(factorCounts).length === 0 && topInspos.length === 0) {
+            const setsRun = Math.max(0, parseInt(state.stageSetsRun, 10) || 0);
+
+      if (setsRun === 0 && totalReps === 0 && Object.keys(factorCounts).length === 0 && topInspos.length === 0) {
         container.innerHTML = `
-          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-center space-y-1">
-            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No stage reps or inspo logged yet</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Log 🔥/😐/💀 reps or tag Inspiration Sources inside your jokes to unlock your comedy trends.</p>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No stage sets, reps, or inspo logged yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Run a set in Stage View, log 🔥/😐/💀 reps, or tag Inspiration Sources to unlock your comedy trends.</p>
+            <button type="button" onclick="adjustStageSetsRun(1)" class="mt-1 px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">+ Log Off-App Set</button>
           </div>
         `;
         return;
@@ -7223,22 +7241,30 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         });
 
       container.innerHTML = `
-        <!-- KPI Summary Strip -->
-        <div class="grid grid-cols-3 gap-2">
+                <!-- KPI Summary Strip (2x2: Sets Run, Joke Reps, Hit Rate, Breakdown) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-xl bg-brand-50/70 dark:bg-brand-500/15 border border-brand-200/70 dark:border-brand-500/30 text-center">
+            <div class="flex items-center justify-center gap-2.5">
+              <button type="button" onclick="adjustStageSetsRun(-1)" title="Subtract 1 set" class="w-6 h-6 rounded-lg bg-white/80 dark:bg-brand-900/80 border border-brand-200 dark:border-brand-500/30 text-brand-700 dark:text-brand-200 text-xs font-bold leading-none transition active:scale-95">−</button>
+              <span class="font-display font-bold text-xl text-brand-700 dark:text-brand-200 min-w-[24px]">${setsRun}</span>
+              <button type="button" onclick="adjustStageSetsRun(1)" title="Log an off-app set" class="w-6 h-6 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold leading-none transition active:scale-95">+</button>
+            </div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-brand-700/80 dark:text-brand-300/80 mt-0.5">🎤 Sets Run</div>
+          </div>
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-center">
             <div class="font-display font-bold text-xl text-slate-900 dark:text-white">${totalReps}</div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reps</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">🎯 Joke Reps</div>
           </div>
           <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/30 text-center">
             <div class="font-display font-bold text-xl text-emerald-700 dark:text-emerald-300">${overallHitRate}</div>
-
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80">Hit Rate</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">Hit Rate</div>
           </div>
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-center">
             <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-7">🔥${totalWorked} 😐${totalKinda} 💀${totalBombed}</div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Breakdown</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Breakdown</div>
           </div>
         </div>
+
 
                 <!-- Inspiration Trends & Hit Rates -->
         ${topInspos.length > 0 ? `
@@ -7307,7 +7333,14 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       `;
     }
 
+        function adjustStageSetsRun(delta) {
+      state.stageSetsRun = Math.max(0, (parseInt(state.stageSetsRun, 10) || 0) + delta);
+      saveState();
+      renderAnalyticsDashboard();
+    }
+
     function updateBusinessCard() {
+
       state.businessCard.name = document.getElementById('qrNameInput').value;
       state.businessCard.tagline = document.getElementById('qrTaglineInput').value;
       state.businessCard.url = document.getElementById('qrUrlInput').value;
@@ -7500,9 +7533,11 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         exportedAt: new Date().toISOString(),
         jokes: state.jokes,
         sets: state.sets,
-        tags: state.tags,
-        businessCard: state.businessCard
+                tags: state.tags,
+        businessCard: state.businessCard,
+        stageSetsRun: state.stageSetsRun || 0
       };
+
 
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -7561,11 +7596,12 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
     }
 
     function applyImportedBackup(data, mode) {
-      if (mode === 'replace') {
+            if (mode === 'replace') {
         state.jokes = data.jokes || [];
         state.sets = data.sets || [];
         if (Array.isArray(data.tags)) state.tags = data.tags;
         if (data.businessCard) state.businessCard = { ...state.businessCard, ...data.businessCard };
+        if (typeof data.stageSetsRun === 'number') state.stageSetsRun = Math.max(0, data.stageSetsRun);
       } else {
         const existingTagIds = new Set(state.tags.map(t => t.id));
         (data.tags || []).forEach(t => { if (!existingTagIds.has(t.id)) state.tags.push(t); });
@@ -7575,7 +7611,12 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
 
         const existingSetIds = new Set(state.sets.map(s => s.id));
         (data.sets || []).forEach(s => { if (!existingSetIds.has(s.id)) state.sets.push(s); });
+
+        if (typeof data.stageSetsRun === 'number') {
+          state.stageSetsRun = Math.max(state.stageSetsRun || 0, data.stageSetsRun);
+        }
       }
+
       saveState();
       renderJokesView();
       renderSetsView();
