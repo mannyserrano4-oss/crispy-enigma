@@ -5332,7 +5332,7 @@ let stageTargetSec = 300;
           const st = getJokeStats(j);
           const isSkipped = !!stageSkippedIds[j.id];
           const activeOutcome = stageSessionReps[j.id] || null;
-          const isScriptOpen = stageAllExpanded || !!stageExpandedBodies[j.id];
+          const isScriptOpen = !!stageExpandedBodies[j.id];
           const pu = stageSessionPunchUps[j.id] || { factors: [], note: '' };
           const puCount = getStagePunchUpSummaryCount(j.id);
           const isPuOpen = !!stageOpenPunchUpIds[j.id];
@@ -5493,13 +5493,22 @@ let stageTargetSec = 300;
         </div>
       `;
 
-      listEl.innerHTML = cardsHtml + addBitHtml + setNotesHtml;
+            listEl.innerHTML = cardsHtml + addBitHtml + setNotesHtml;
+      syncStageExpandBtn();
+    }
+
+        function syncStageExpandBtn() {
+      const ids = (stageActiveJokeIds || []).filter(id => state.jokes.some(j => j.id === id));
+      stageAllExpanded = ids.length > 0 && ids.every(id => !!stageExpandedBodies[id]);
+      const btn = document.getElementById('stageExpandBtn');
+      if (btn) btn.textContent = stageAllExpanded ? 'Titles Only' : 'Expand All';
     }
 
     function toggleStageScriptBody(jokeId) {
       stageExpandedBodies[jokeId] = !stageExpandedBodies[jokeId];
       const el = document.getElementById(`stageBody_${jokeId}`);
       if (el) el.classList.toggle('hidden', !stageExpandedBodies[jokeId]);
+      syncStageExpandBtn();
     }
 
     function toggleStageSkipBit(jokeId) {
@@ -5731,10 +5740,11 @@ let stageTargetSec = 300;
         document.getElementById('editSetCue').value = stageCurrentCue;
       }
       // Persist directly to saved set if editing an existing set
-      if (stageActiveSetId) {
+            if (stageActiveSetId) {
         const s = state.sets.find(x => x.id === stageActiveSetId);
         if (s) {
           s.cuePhrase = stageCurrentCue;
+          s.updatedAt = Date.now();
           saveState();
           if (state.activeTab === 'sets') renderSetsView();
         }
@@ -5744,13 +5754,14 @@ let stageTargetSec = 300;
       showToast('Stage cue updated!', 'success');
     }
 
-        function toggleAllStageScripts() {
-      stageAllExpanded = !stageAllExpanded;
-      stageExpandedBodies = {};
-      document.querySelectorAll('.stage-script-body').forEach(el => {
-        el.classList.toggle('hidden', !stageAllExpanded);
+          function toggleAllStageScripts() {
+      const nextOpen = !stageAllExpanded;
+      (stageActiveJokeIds || []).forEach(id => {
+        stageExpandedBodies[id] = nextOpen;
+        const el = document.getElementById(`stageBody_${id}`);
+        if (el) el.classList.toggle('hidden', !nextOpen);
       });
-      document.getElementById('stageExpandBtn').textContent = stageAllExpanded ? 'Titles Only' : 'Expand All';
+      syncStageExpandBtn();
     }
 
 
@@ -5933,7 +5944,7 @@ function toggleStageTimer() {
       // Save Set-level notes, Stage View pin & per-set run count back to the Set
       const cleanSetNotes = (stageSetNotesDraft || '').trim();
       const cleanPin = !!(stagePinNoteDraft && cleanSetNotes);
-      if (stageActiveSetId) {
+            if (stageActiveSetId) {
         const setObj = state.sets.find(s => s.id === stageActiveSetId);
         if (setObj) {
           setObj.setNotes = cleanSetNotes;
@@ -5941,8 +5952,10 @@ function toggleStageTimer() {
           if (performedIds.length > 0) {
             setObj.timesRun = (setObj.timesRun || 0) + 1;
           }
+          setObj.updatedAt = now;
         }
       }
+    }
 
       const setModalEl = document.getElementById('setModal');
       if (setModalEl && !setModalEl.classList.contains('hidden')) {
@@ -6496,14 +6509,27 @@ function toggleStageTimer() {
       showToast('Saved to your Joke Library!', 'success');
     }
 
-    // Word Association Chain Logic
-        function startNewWordAssoc() {
+        // Word Association Chain Logic
+    let assocChainSessionId = 0;
+    let assocRequestInFlight = false;
+
+    function startNewWordAssoc() {
+      assocChainSessionId++;
+      assocRequestInFlight = false;
       const prevStart = state.assocChain?.[0]?.text || null;
       const starter = drawFromShuffleBag('assocStart', ASSOC_START_WORDS, prevStart);
       state.assocChain = [{ role: 'prompt', text: starter }];
       document.getElementById('assocPlayArea').classList.remove('hidden');
       document.getElementById('assocReviewArea').classList.add('hidden');
-      document.getElementById('assocInput').value = '';
+      const input = document.getElementById('assocInput');
+      const submitBtn = document.getElementById('assocSubmitBtn');
+      const hintEl = document.getElementById('assocStatusHint');
+      if (input) {
+        input.value = '';
+        input.disabled = false;
+      }
+      if (submitBtn) submitBtn.disabled = false;
+      if (hintEl) hintEl.textContent = 'Type your immediate gut reaction & hit Enter';
       renderAssocUI();
     }
 
@@ -6527,10 +6553,13 @@ function toggleStageTimer() {
 
     async function handleAssocSubmit(e) {
       e.preventDefault();
+      if (assocRequestInFlight) return;
+
       const input = document.getElementById('assocInput');
       const userText = input.value.trim();
       if (!userText) return;
 
+      const mySessionId = assocChainSessionId;
       state.assocChain.push({ role: 'user', text: userText });
       input.value = '';
       renderAssocUI();
@@ -6541,7 +6570,9 @@ function toggleStageTimer() {
 
       let nextWord = '';
       if (useAI && state.customApiKey && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        assocRequestInFlight = true;
         submitBtn.disabled = true;
+        input.disabled = true;
         hintEl.textContent = 'Finding a loose comedy leap...';
         try {
           const chainSummary = state.assocChain.slice(-6).map(n => n.text).join(' -> ');
@@ -6552,23 +6583,31 @@ function toggleStageTimer() {
               }]
             }]
           });
+          if (mySessionId !== assocChainSessionId) return;
           nextWord = raw.trim().replace(/^["']|["'.!?]+$/g, '').split('\n')[0].slice(0, 32);
         } catch (err) {
+          if (mySessionId !== assocChainSessionId) return;
           nextWord = pickFallbackLooseWord(userText);
         } finally {
-          submitBtn.disabled = false;
-          hintEl.textContent = 'Type your immediate gut reaction & hit Enter';
+          if (mySessionId === assocChainSessionId) {
+            assocRequestInFlight = false;
+            submitBtn.disabled = false;
+            input.disabled = false;
+            hintEl.textContent = 'Type your immediate gut reaction & hit Enter';
+          }
         }
       } else {
         nextWord = pickFallbackLooseWord(userText);
       }
+
+      if (mySessionId !== assocChainSessionId) return;
 
       if (nextWord) {
         state.assocChain.push({ role: 'prompt', text: nextWord });
         renderAssocUI();
       }
       input.focus();
-    }
+    }  
 
     function pickFallbackLooseWord(userText = '') {
       const used = new Set(state.assocChain.map(n => n.text.toLowerCase()));
@@ -8045,8 +8084,9 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
 
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (!document.getElementById('quickThoughtModal').classList.contains('hidden')) closeQuickThoughtModal();
+                if (e.key === 'Escape') {
+          if (!document.getElementById('confirmModal').classList.contains('hidden')) closeAnimatedModal('confirmModal');
+          else if (!document.getElementById('quickThoughtModal').classList.contains('hidden')) closeQuickThoughtModal();
           else if (!document.getElementById('stageModal').classList.contains('hidden')) closeStageModal();
           else if (!document.getElementById('qrStageModal').classList.contains('hidden')) closeStageQRModal();
           else if (!document.getElementById('setModal').classList.contains('hidden')) closeSetModal();
