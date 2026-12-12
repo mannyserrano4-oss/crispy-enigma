@@ -173,13 +173,15 @@
       box-shadow: 0 1px 3px rgba(245, 158, 11, 0.35);
     }
 
-    /* Native iOS-style Modal & Sheet Open/Close Transitions */
+        /* Native iOS-style Modal & Sheet Open/Close Transitions */
     .modal-overlay {
       opacity: 0;
+      pointer-events: none;
       transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .modal-overlay.is-open {
       opacity: 1;
+      pointer-events: auto;
     }
 
     .modal-sheet {
@@ -212,14 +214,16 @@
       opacity: 1;
     }
 
-    .modal-fullscreen {
+        .modal-fullscreen {
       opacity: 0;
+      pointer-events: none;
       transform: translateY(28px);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
       will-change: transform, opacity;
     }
     .modal-fullscreen.is-open {
       opacity: 1;
+      pointer-events: auto;
       transform: translateY(0);
     }
 
@@ -3269,7 +3273,10 @@ self.addEventListener('fetch', (event) => {
       closeAnimatedModal('quickThoughtModal');
     }
 
-    function saveQuickThought(keepOpen = false) {
+        function saveQuickThought(keepOpen = false) {
+      const modalEl = document.getElementById('quickThoughtModal');
+      if (!keepOpen && modalEl && !modalEl.classList.contains('is-open')) return;
+
       const textEl = document.getElementById('quickThoughtText');
       const titleEl = document.getElementById('quickThoughtTitle');
       const rawText = (textEl.value || '').trim();
@@ -3279,7 +3286,7 @@ self.addEventListener('fetch', (event) => {
         return;
       }
 
-            const customTitle = (titleEl.value || '').trim();
+      const customTitle = (titleEl.value || '').trim();
       const firstLine = rawText.split('\n')[0].trim();
       const autoTitle = suggestLocalBitTitle(firstLine, 1);
 
@@ -4362,7 +4369,16 @@ self.addEventListener('fetch', (event) => {
       renderEditingJokeCallbacks();
     }
 
-        function saveJokeFromModal(silent = false) {
+          function refreshViewsAfterJokeChange() {
+      renderJokesView();
+      if (state.activeTab === 'sets') renderSetsView();
+      if (state.activeTab === 'more') renderAnalyticsDashboard();
+    }
+
+    function saveJokeFromModal(silent = false) {
+      const modalEl = document.getElementById('jokeModal');
+      if (!silent && modalEl && !modalEl.classList.contains('is-open')) return;
+
       const draft = getJokeEditorDraftData();
       const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
       const existingJoke = existingIdx !== -1 ? state.jokes[existingIdx] : null;
@@ -4390,9 +4406,9 @@ self.addEventListener('fetch', (event) => {
       state.editingJokeInitialSnapshot = JSON.stringify(draft);
       saveState();
       if (!silent) closeJokeModal();
-      renderJokesView();
+      refreshViewsAfterJokeChange();
     }
-    
+
     function confirmDeleteEditingJoke() {
       if (!state.editingJokeId) return;
       showConfirmModal({
@@ -4409,11 +4425,18 @@ self.addEventListener('fetch', (event) => {
               state.jokes.forEach(j => {
                 if (Array.isArray(j.callbackIds)) j.callbackIds = j.callbackIds.filter(id => id !== delId);
               });
-              state.sets.forEach(s => { s.jokeIds = s.jokeIds.filter(id => id !== delId); });
+              state.sets.forEach(s => {
+                s.jokeIds = (s.jokeIds || []).filter(id => id !== delId);
+                if (s.segues && typeof s.segues === 'object') {
+                  Object.keys(s.segues).forEach(k => {
+                    if (k.startsWith(`${delId}__`) || k.endsWith(`__${delId}`)) delete s.segues[k];
+                  });
+                }
+              });
 
               saveState();
               closeJokeModal();
-              renderJokesView();
+              refreshViewsAfterJokeChange();
               showToast('Joke deleted', 'info');
             }
           }
@@ -5086,7 +5109,10 @@ self.addEventListener('fetch', (event) => {
 
 
 
-    function saveSetFromModal() {
+        function saveSetFromModal() {
+      const modalEl = document.getElementById('setModal');
+      if (modalEl && !modalEl.classList.contains('is-open')) return;
+
       const vibe = document.getElementById('editSetVibe').value;
       const finalMin = Math.max(1, parseInt(state.editingSetTargetMin, 10) || 5);
       const title = document.getElementById('editSetTitle').value.trim() || `${vibe} ${finalMin}`;
@@ -5097,7 +5123,7 @@ self.addEventListener('fetch', (event) => {
         const val = ((state.editingSetSegues || {})[key] || '').trim();
         if (val) cleanSegues[key] = val;
       }
-                  const existingSet = state.editingSetId ? state.sets.find(s => s.id === state.editingSetId) : null;
+      const existingSet = state.editingSetId ? state.sets.find(s => s.id === state.editingSetId) : null;
       const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
       const pinSetNote = !!(document.getElementById('editSetPinNote')?.checked && setNotes);
       const payload = {
@@ -5110,10 +5136,9 @@ self.addEventListener('fetch', (event) => {
         segues: cleanSegues,
         setNotes,
         pinSetNote,
-        timesRun: existingSet ? (existingSet.timesRun || 0) : 0
+        timesRun: existingSet ? (existingSet.timesRun || 0) : 0,
+        updatedAt: Date.now()
       };
-
-
 
       if (state.editingSetId) {
         const idx = state.sets.findIndex(s => s.id === state.editingSetId);
@@ -7624,6 +7649,64 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
     }
 
 
+        function normalizeImportedJoke(j, tagIdRemap = {}) {
+      const validStatuses = ['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired'];
+      const rawMin = Math.max(0, parseInt(j.minutes, 10) || 0);
+      const rawSec = Math.max(0, parseInt(j.seconds, 10) || 0);
+      const totalSec = rawMin * 60 + rawSec;
+      const mappedTags = [...new Set(
+        (Array.isArray(j.tags) ? j.tags : [])
+          .filter(Boolean)
+          .map(tid => tagIdRemap[tid] || tid)
+      )];
+      const st = (j.stats && typeof j.stats === 'object') ? j.stats : {};
+
+      return {
+        ...j,
+        id: typeof j.id === 'string' && j.id.trim() ? j.id : uid('j'),
+        title: typeof j.title === 'string' && j.title.trim() ? j.title : 'Untitled Bit',
+        status: validStatuses.includes(j.status) ? j.status : 'Unsorted',
+        minutes: Math.floor(totalSec / 60),
+        seconds: totalSec % 60,
+        tags: mappedTags,
+        premise: typeof j.premise === 'string' ? j.premise : '',
+        body: typeof j.body === 'string' ? j.body : '',
+        alternates: Array.isArray(j.alternates) ? j.alternates : [],
+        cuttingRoom: typeof j.cuttingRoom === 'string' ? j.cuttingRoom : '',
+        stats: {
+          worked: Math.max(0, parseInt(st.worked, 10) || 0),
+          kinda: Math.max(0, parseInt(st.kinda, 10) || 0),
+          bombed: Math.max(0, parseInt(st.bombed, 10) || 0),
+          unrated: Math.max(0, parseInt(st.unrated, 10) || 0)
+        },
+        punchUps: Array.isArray(j.punchUps) ? j.punchUps : [],
+        inspo: (j.inspo && typeof j.inspo === 'object')
+          ? { sources: Array.isArray(j.inspo.sources) ? j.inspo.sources : [], note: typeof j.inspo.note === 'string' ? j.inspo.note : '' }
+          : { sources: [], note: '' },
+        callbackIds: Array.isArray(j.callbackIds) ? j.callbackIds : [],
+        notes: typeof j.notes === 'string' ? j.notes : '',
+        lastTestedAt: typeof j.lastTestedAt === 'number' ? j.lastTestedAt : null,
+        updatedAt: typeof j.updatedAt === 'number' ? j.updatedAt : Date.now()
+      };
+    }
+
+    function normalizeImportedSet(s) {
+      return {
+        ...s,
+        id: typeof s.id === 'string' && s.id.trim() ? s.id : uid('s'),
+        title: typeof s.title === 'string' && s.title.trim() ? s.title : 'Imported Set',
+        targetMinutes: Math.max(1, parseInt(s.targetMinutes, 10) || 5),
+        vibe: SET_VIBE_META[s.vibe] ? s.vibe : 'Club',
+        cuePhrase: typeof s.cuePhrase === 'string' ? s.cuePhrase : '',
+        jokeIds: Array.isArray(s.jokeIds) ? s.jokeIds.filter(Boolean) : [],
+        segues: (s.segues && typeof s.segues === 'object' && !Array.isArray(s.segues)) ? s.segues : {},
+        setNotes: typeof s.setNotes === 'string' ? s.setNotes : '',
+        pinSetNote: !!s.pinSetNote,
+        timesRun: Math.max(0, parseInt(s.timesRun, 10) || 0),
+        updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : 0
+      };
+    }
+
     function handleImportJSONFile(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -7632,11 +7715,14 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       reader.onload = (e) => {
         try {
           const data = JSON.parse(e.target.result);
-          if (!Array.isArray(data.jokes)) throw new Error('Invalid backup format');
+          if (!data || typeof data !== 'object' || !Array.isArray(data.jokes)) {
+            throw new Error('Invalid backup format');
+          }
+          const setsCount = Array.isArray(data.sets) ? data.sets.length : 0;
 
           showConfirmModal({
             title: 'Import Backup File',
-            message: `Found ${data.jokes.length} jokes and ${(data.sets || []).length} sets in "${file.name}". How would you like to import them?`,
+            message: `Found ${data.jokes.length} jokes and ${setsCount} sets in "${file.name}". How would you like to import them?`,
             buttons: [
               { label: 'Cancel', className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' },
               {
@@ -7660,33 +7746,118 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       reader.readAsText(file);
     }
 
-        function applyImportedBackup(data, mode) {
+    function applyImportedBackup(data, mode) {
+      const rawTags = Array.isArray(data.tags) ? data.tags.filter(t => t && typeof t === 'object' && typeof t.name === 'string' && t.name.trim()) : [];
+      const rawJokes = Array.isArray(data.jokes) ? data.jokes.filter(j => j && typeof j === 'object') : [];
+      const rawSets = Array.isArray(data.sets) ? data.sets.filter(s => s && typeof s === 'object') : [];
+
       if (mode === 'replace') {
-        state.jokes = data.jokes || [];
-        state.sets = data.sets || [];
-        if (Array.isArray(data.tags)) state.tags = data.tags;
-        if (data.businessCard) state.businessCard = { ...state.businessCard, ...data.businessCard };
-        if (typeof data.stageSetsRun === 'number') state.stageSetsRun = Math.max(0, data.stageSetsRun);
-      } else {
-        const existingTagIds = new Set(state.tags.map(t => t.id));
-        (data.tags || []).forEach(t => { if (!existingTagIds.has(t.id)) state.tags.push(t); });
-
-        const existingJokeIds = new Set(state.jokes.map(j => j.id));
-        (data.jokes || []).forEach(j => { if (!existingJokeIds.has(j.id)) state.jokes.push(j); });
-
-        const existingSetIds = new Set(state.sets.map(s => s.id));
-        (data.sets || []).forEach(s => { if (!existingSetIds.has(s.id)) state.sets.push(s); });
-
-        if (typeof data.stageSetsRun === 'number') {
-          state.stageSetsRun = Math.max(state.stageSetsRun || 0, data.stageSetsRun);
+        const tagIdRemap = {};
+        if (Array.isArray(data.tags)) {
+          const cleanTags = [];
+          const seenNames = new Map();
+          rawTags.forEach(t => {
+            const normName = t.name.trim().toLowerCase();
+            const tid = typeof t.id === 'string' && t.id.trim() ? t.id : uid('t');
+            if (seenNames.has(normName)) {
+              tagIdRemap[tid] = seenNames.get(normName);
+            } else {
+              seenNames.set(normName, tid);
+              cleanTags.push({ id: tid, name: t.name.trim(), color: t.color || getNextAutoTagColor() });
+            }
+          });
+          state.tags = cleanTags;
         }
+        state.jokes = rawJokes.map(j => normalizeImportedJoke(j, tagIdRemap));
+        state.sets = rawSets.map(normalizeImportedSet);
+        if (data.businessCard && typeof data.businessCard === 'object') {
+          state.businessCard = { ...state.businessCard, ...data.businessCard };
+        }
+        if (typeof data.stageSetsRun === 'number') {
+          state.stageSetsRun = Math.max(0, data.stageSetsRun);
+        }
+        saveState();
+        renderJokesView();
+        renderSetsView();
+        renderMoreView();
+        showToast('Backup restored successfully!', 'success');
+        return;
+      }
+
+      // Smart Merge: deduplicate tags by name, update newer jokes/sets by updatedAt
+      const tagIdRemap = {};
+      rawTags.forEach(t => {
+        const cleanName = t.name.trim();
+        const tid = typeof t.id === 'string' && t.id.trim() ? t.id : uid('t');
+        const byId = state.tags.find(x => x.id === tid);
+        if (byId) return;
+        const byName = state.tags.find(x => x.name.trim().toLowerCase() === cleanName.toLowerCase());
+        if (byName) {
+          tagIdRemap[tid] = byName.id;
+        } else {
+          state.tags.push({ id: tid, name: cleanName, color: t.color || getNextAutoTagColor() });
+        }
+      });
+
+      let addedCount = 0;
+      let updatedCount = 0;
+
+      rawJokes.forEach(rawJ => {
+        const incoming = normalizeImportedJoke(rawJ, tagIdRemap);
+        const existingIdx = state.jokes.findIndex(x => x.id === incoming.id);
+        if (existingIdx === -1) {
+          state.jokes.push(incoming);
+          addedCount++;
+        } else {
+          const localTime = Number(state.jokes[existingIdx].updatedAt) || 0;
+          const incomingTime = Number(incoming.updatedAt) || 0;
+          if (incomingTime > localTime) {
+            state.jokes[existingIdx] = incoming;
+            updatedCount++;
+          }
+        }
+      });
+
+      rawSets.forEach(rawS => {
+        const incoming = normalizeImportedSet(rawS);
+        const existingIdx = state.sets.findIndex(x => x.id === incoming.id);
+        if (existingIdx === -1) {
+          state.sets.push(incoming);
+          addedCount++;
+        } else {
+          const localTime = Number(state.sets[existingIdx].updatedAt) || 0;
+          const incomingTime = Number(incoming.updatedAt) || 0;
+          if (incomingTime > localTime) {
+            state.sets[existingIdx] = incoming;
+            updatedCount++;
+          }
+        }
+      });
+
+      if (data.businessCard && typeof data.businessCard === 'object') {
+        const isDefaultName = !state.businessCard.name || state.businessCard.name === 'Your Stage Name';
+        const isDefaultUrl = !state.businessCard.url || state.businessCard.url === 'https://instagram.com/yourcomedyhandle';
+        if (isDefaultName && data.businessCard.name && data.businessCard.name !== 'Your Stage Name') {
+          state.businessCard.name = data.businessCard.name;
+        }
+        if (isDefaultUrl && data.businessCard.url && data.businessCard.url !== 'https://instagram.com/yourcomedyhandle') {
+          state.businessCard.url = data.businessCard.url;
+          if (data.businessCard.tagline) state.businessCard.tagline = data.businessCard.tagline;
+        }
+      }
+
+      if (typeof data.stageSetsRun === 'number') {
+        state.stageSetsRun = Math.max(state.stageSetsRun || 0, data.stageSetsRun);
       }
 
       saveState();
       renderJokesView();
       renderSetsView();
       renderMoreView();
-      showToast(`Backup ${mode === 'replace' ? 'restored' : 'merged'} successfully!`, 'success');
+      const summary = addedCount || updatedCount
+        ? `Merged: +${addedCount} new, ${updatedCount} updated!`
+        : 'Backup merged — everything was already up to date!';
+      showToast(summary, 'success');
     }
 
     function renderTagsManager() {
