@@ -1892,8 +1892,9 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
     /* =========================================================================
        1. PWA MANIFEST & SERVICE WORKER REGISTRATION (Offline Ready on GitHub Pages)
     ========================================================================= */
-    function getManifestJsonCode() {
+        function getManifestJsonCode() {
       const manifest = {
+        id: "./index.html",
         name: "Joke Library — Comedy Notebook",
         short_name: "Joke Library",
         description: "Offline-first stand-up comedy joke notebook, set builder, spark studio & stage timer.",
@@ -1904,6 +1905,12 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         background_color: "#F5F4FA",
         theme_color: "#5B5BD6",
         icons: [
+          {
+            src: "./apple-touch-icon.png?v=3",
+            sizes: "180x180",
+            type: "image/png",
+            purpose: "any"
+          },
           {
             src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%235B5BD6'/%3E%3Cpath d='M104 272c80 0 118-40 118-130M408 240c-80 0-118 40-118 130' stroke='%23FFFFFF' stroke-width='34' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='340' cy='164' r='28' fill='%23FDE047'/%3E%3Ccircle cx='172' cy='348' r='28' fill='%23A5B4FC'/%3E%3C/svg%3E",
             sizes: "512x512",
@@ -1917,11 +1924,12 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
     function getServiceWorkerCode() {
       return `/* Joke Library PWA Service Worker — Full Offline Support for GitHub Pages */
-const CACHE_NAME = 'joke-library-pwa-v1';
+const CACHE_NAME = 'joke-library-pwa-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './apple-touch-icon.png?v=3',
   'https://cdn.tailwindcss.com',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
 ];
@@ -1948,7 +1956,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || !req.url.startsWith('http')) return;
 
   // Never cache live Gemini API requests
   if (req.url.includes('generativelanguage.googleapis.com')) return;
@@ -1958,8 +1966,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
@@ -1967,7 +1977,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets (Tailwind, Fonts, QRCode.js, manifest): Cache-first, update in background
+  // Assets (Tailwind, Fonts, QRCode.js, Icons, manifest): Cache-first, refresh in background
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
@@ -2034,10 +2044,10 @@ self.addEventListener('fetch', (event) => {
         document.head.appendChild(link);
       } catch (e) {}
 
-      // 2. Register sw.js when hosted on HTTPS / GitHub Pages / localhost
+      // 2. Register sw.js strictly scoped to this app's subfolder
       if (isHostedHttp && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js')
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
             .then(() => updateSwStatusUI('Active (Offline Ready)', 'active'))
             .catch(() => updateSwStatusUI('Upload sw.js to enable', 'warn'));
         });
@@ -2559,10 +2569,112 @@ self.addEventListener('fetch', (event) => {
         .replace(/'/g, '&#39;');
     }
 
-    function stripHtml(html) {
-      const div = document.createElement('div');
-      div.innerHTML = html || '';
-      return (div.textContent || div.innerText || '').trim();
+        function stripHtml(html) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = String(html || '');
+      return (tpl.content.textContent || '').trim();
+    }
+
+    function sanitizeRichHtml(html) {
+      if (!html || typeof html !== 'string') return '';
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html.replace(/\u200B/g, '');
+
+      const DROP_TAGS = new Set([
+        'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH',
+        'LINK', 'META', 'NOSCRIPT', 'TEMPLATE', 'FORM', 'INPUT', 'TEXTAREA',
+        'BUTTON', 'SELECT', 'OPTION'
+      ]);
+      const KEEP_TAGS = new Set([
+        'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL',
+        'BR', 'P', 'DIV', 'UL', 'OL', 'LI'
+      ]);
+      const HEADING_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+
+      function cleanNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return document.createTextNode(node.nodeValue.replace(/\u200B/g, ''));
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return null;
+
+        const tag = node.tagName.toUpperCase();
+        if (DROP_TAGS.has(tag)) return null;
+
+        // Preserve [beat] pause chip cleanly
+        if (node.classList && node.classList.contains('beat-chip')) {
+          const chip = document.createElement('span');
+          chip.className = 'beat-chip';
+          chip.contentEditable = 'false';
+          chip.textContent = '[beat]';
+          return chip;
+        }
+
+        // Preserve highlight marks cleanly
+        if (tag === 'MARK' || (node.classList && node.classList.contains('hl-mark'))) {
+          const mark = document.createElement('mark');
+          mark.className = 'hl-mark';
+          Array.from(node.childNodes).forEach(child => {
+            const c = cleanNode(child);
+            if (c) mark.appendChild(c);
+          });
+          return mark;
+        }
+
+        // Convert pasted headings into clean bold lines
+        if (HEADING_TAGS.has(tag)) {
+          const div = document.createElement('div');
+          const b = document.createElement('b');
+          Array.from(node.childNodes).forEach(child => {
+            const c = cleanNode(child);
+            if (c) b.appendChild(c);
+          });
+          div.appendChild(b);
+          return div;
+        }
+
+        // Keep standard safe formatting & block tags with zero attributes
+        if (KEEP_TAGS.has(tag)) {
+          const el = document.createElement(tag.toLowerCase());
+          if (tag !== 'BR') {
+            Array.from(node.childNodes).forEach(child => {
+              const c = cleanNode(child);
+              if (c) el.appendChild(c);
+            });
+          }
+          return el;
+        }
+
+        // Preserve bold/italic/underline/strike pasted as styled <span> (e.g., from Google Docs / Notes)
+        const frag = document.createDocumentFragment();
+        Array.from(node.childNodes).forEach(child => {
+          const c = cleanNode(child);
+          if (c) frag.appendChild(c);
+        });
+
+        if (tag === 'SPAN') {
+          const styleAttr = node.getAttribute('style') || '';
+          let wrapped = frag;
+          const wrapWith = (tagName) => {
+            const w = document.createElement(tagName);
+            w.appendChild(wrapped);
+            wrapped = w;
+          };
+          if (/font-weight\s*:\s*(bold|[6-9]\d{2})/i.test(styleAttr)) wrapWith('b');
+          if (/font-style\s*:\s*italic/i.test(styleAttr)) wrapWith('i');
+          if (/text-decoration[^;]*underline/i.test(styleAttr)) wrapWith('u');
+          if (/text-decoration[^;]*line-through/i.test(styleAttr)) wrapWith('s');
+          return wrapped;
+        }
+
+        return frag;
+      }
+
+      const out = document.createElement('div');
+      Array.from(tpl.content.childNodes).forEach(child => {
+        const c = cleanNode(child);
+        if (c) out.appendChild(c);
+      });
+      return out.innerHTML;
     }
 
         function getJokeTotalSeconds(joke) {
@@ -2713,24 +2825,80 @@ self.addEventListener('fetch', (event) => {
       openAnimatedModal('confirmModal');
     }
 
-    // Gemini API Helper (Uses environment key if provided, or optional user key from More > Preferences)
+        // Gemini API Helper (Uses optional user key from More > Preferences, with timeout & clear errors)
     async function callGeminiAPI(requestBody) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        throw new Error('Offline mode');
+        const err = new Error('Offline mode');
+        err.userMessage = 'Offline — pulled from local comedy bank';
+        err.toastType = 'info';
+        throw err;
       }
-            const apiKey = (state.customApiKey || '').trim();
-      if (!apiKey) throw new Error('No API key');
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody)
-      });
-      if (!res.ok) throw new Error(`API error ${res.status}`);
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error('Empty AI response');
-      return text;
+      const apiKey = (state.customApiKey || '').trim();
+      if (!apiKey) {
+        const err = new Error('No API key');
+        err.userMessage = 'Add a Gemini API key in More → Preferences for AI mode';
+        err.toastType = 'info';
+        throw err;
+      }
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+          signal: controller ? controller.signal : undefined
+        });
+
+        if (!res.ok) {
+          let apiMsg = '';
+          try {
+            const errJson = await res.json();
+            apiMsg = errJson?.error?.message || '';
+          } catch (parseErr) {}
+
+          const err = new Error(`API error ${res.status}: ${apiMsg}`);
+          err.status = res.status;
+          if (res.status === 400 || res.status === 401 || res.status === 403 || /api key/i.test(apiMsg)) {
+            err.userMessage = 'Invalid Gemini API key — check More → Preferences';
+            err.toastType = 'error';
+          } else if (res.status === 429) {
+            err.userMessage = 'Gemini rate limit reached — using offline bank';
+            err.toastType = 'warn';
+          } else if (res.status === 404) {
+            err.userMessage = 'Gemini model unavailable — using offline bank';
+            err.toastType = 'warn';
+          } else {
+            err.userMessage = `Gemini error (${res.status}) — using offline bank`;
+            err.toastType = 'warn';
+          }
+          throw err;
+        }
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) {
+          const err = new Error('Empty AI response');
+          err.userMessage = 'AI returned an empty reply — using offline bank';
+          err.toastType = 'warn';
+          throw err;
+        }
+        return text;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          err.userMessage = 'AI timed out — using offline bank';
+          err.toastType = 'warn';
+        } else if (err && !err.userMessage) {
+          err.userMessage = 'Could not reach Gemini — using offline bank';
+          err.toastType = 'info';
+        }
+        throw err;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
     }
 
         function updateOnlineStatus() {
@@ -3361,7 +3529,7 @@ self.addEventListener('fetch', (event) => {
       const seconds = totalSec % 60;
 
       const premise = document.getElementById('editJokePremise').value.trim();
-      const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g, '');
+      const body = sanitizeRichHtml(document.getElementById('editJokeBody').innerHTML);
       const cuttingRoom = document.getElementById('editJokeCutFloor').value.trim();
 
       const stats = {
@@ -3380,7 +3548,7 @@ self.addEventListener('fetch', (event) => {
         tags: [...state.editingJokeTags],
         premise,
         body,
-        alternates: state.editingJokeAlts.map(a => ({ ...a })),
+        alternates: state.editingJokeAlts.map(a => ({ ...a, body: sanitizeRichHtml(a.body || '') })),
         cuttingRoom,
         stats,
         punchUps: (state.editingJokePunchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] })),
@@ -6470,9 +6638,9 @@ function toggleStageTimer() {
     }
 
 
-    async function pullRandomSpark(useAI) {
+        async function pullRandomSpark(useAI) {
       const promptEl = document.getElementById('sparkPromptText');
-            if (!useAI) {
+      if (!useAI) {
         promptEl.textContent = drawFromShuffleBag('spark', SPARK_PROMPTS, promptEl.textContent.trim());
         return;
       }
@@ -6487,7 +6655,7 @@ function toggleStageTimer() {
         promptEl.textContent = text.trim().replace(/^["']|["']$/g, '');
       } catch (e) {
         pullRandomSpark(false);
-        showToast('Pulled from offline spark bank!', 'info');
+        showToast(e?.userMessage || 'Pulled from offline spark bank!', e?.toastType || 'info');
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>✨ AI Spark</span>';
@@ -6621,9 +6789,10 @@ function toggleStageTimer() {
           });
           if (mySessionId !== assocChainSessionId) return;
           nextWord = raw.trim().replace(/^["']|["'.!?]+$/g, '').split('\n')[0].slice(0, 32);
-        } catch (err) {
+                } catch (err) {
           if (mySessionId !== assocChainSessionId) return;
           nextWord = pickFallbackLooseWord(userText);
+          showToast(err?.userMessage || 'Used offline word leap', err?.toastType || 'info');
         } finally {
           if (mySessionId === assocChainSessionId) {
             assocRequestInFlight = false;
@@ -7745,8 +7914,18 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         seconds: totalSec % 60,
         tags: mappedTags,
         premise: typeof j.premise === 'string' ? j.premise : '',
-        body: typeof j.body === 'string' ? j.body : '',
-        alternates: Array.isArray(j.alternates) ? j.alternates : [],
+                body: typeof j.body === 'string' ? sanitizeRichHtml(j.body) : '',
+        alternates: Array.isArray(j.alternates)
+          ? j.alternates
+              .filter(a => a && typeof a === 'object')
+              .map(a => ({
+                ...a,
+                id: typeof a.id === 'string' && a.id.trim() ? a.id : uid('alt'),
+                type: a.type === 'Alt Angle' ? 'Alt Angle' : 'Alt Ending',
+                label: typeof a.label === 'string' ? a.label : '',
+                body: typeof a.body === 'string' ? sanitizeRichHtml(a.body) : ''
+              }))
+          : [],
         cuttingRoom: typeof j.cuttingRoom === 'string' ? j.cuttingRoom : '',
         stats: {
           worked: Math.max(0, parseInt(st.worked, 10) || 0),
@@ -8037,9 +8216,56 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         showToast('Offline mode — local fallbacks & cached QR active', 'info');
       });
 
+            // Sanitize pasted HTML/text so external fonts, colors, and scripts never break the editor
+      function handleRichEditorPaste(e) {
+        const editor = e.target.closest && e.target.closest('.rich-editor[contenteditable="true"]');
+        if (!editor) return;
+        e.preventDefault();
+
+        const cb = e.clipboardData || window.clipboardData;
+        const html = cb ? cb.getData('text/html') : '';
+        const text = cb ? cb.getData('text/plain') : '';
+        const sanitizedFromHtml = html ? sanitizeRichHtml(html) : '';
+        const cleanHtml = sanitizedFromHtml.trim()
+          ? sanitizedFromHtml
+          : escapeHtml(text || '').replace(/\r?\n/g, '<br>');
+
+        if (!cleanHtml) return;
+
+        if (!document.execCommand('insertHTML', false, cleanHtml)) {
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0) {
+            const range = sel.getRangeAt(0);
+            range.deleteContents();
+            const tpl = document.createElement('template');
+            tpl.innerHTML = cleanHtml;
+            const last = tpl.content.lastChild;
+            range.insertNode(tpl.content);
+            if (last) {
+              range.setStartAfter(last);
+              range.collapse(true);
+              sel.removeAllRanges();
+              sel.addRange(range);
+            }
+          }
+        }
+
+        if (editor.id === 'editJokeBody') {
+          saveEditorSelection();
+          updateRichToolbarState();
+          updateWordCountEstimate();
+        } else if (editor.id && editor.id.startsWith('altEditor_')) {
+          const idx = parseInt(editor.id.replace('altEditor_', ''), 10);
+          if (!isNaN(idx) && state.editingJokeAlts[idx]) {
+            state.editingJokeAlts[idx].body = editor.innerHTML;
+          }
+        }
+      }
+
       // Keep Rich Text toolbar toggle states & live speaking-time estimate synced
       const richEditor = document.getElementById('editJokeBody');
       if (richEditor) {
+        richEditor.addEventListener('paste', handleRichEditorPaste);
         ['keyup', 'mouseup', 'input', 'focus', 'touchend'].forEach(evt => {
           richEditor.addEventListener(evt, () => {
             if (evt === 'input') {
@@ -8051,6 +8277,10 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             updateWordCountEstimate();
           });
         });
+      }
+      const altsListWrap = document.getElementById('editJokeAltsList');
+      if (altsListWrap) {
+        altsListWrap.addEventListener('paste', handleRichEditorPaste);
       }
       document.addEventListener('selectionchange', () => {
         const modal = document.getElementById('jokeModal');
