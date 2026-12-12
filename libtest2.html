@@ -2467,6 +2467,7 @@ self.addEventListener('fetch', (event) => {
       setPickerTagFilter: 'all',
       lastBackupAt: null,
       backupNudgeDismissedAt: null,
+      stageSetsRun: 0,
       assocChain: [],
 
       importQueue: []
@@ -2488,6 +2489,7 @@ self.addEventListener('fetch', (event) => {
           jokeSortBy: state.jokeSortBy,
           lastBackupAt: state.lastBackupAt,
           backupNudgeDismissedAt: state.backupNudgeDismissedAt
+          stageSetsRun: state.StageSetsRun || 0
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
 
@@ -2513,6 +2515,7 @@ self.addEventListener('fetch', (event) => {
         if (typeof saved.jokeSortBy === 'string') state.jokeSortBy = saved.jokeSortBy;
         if (typeof saved.lastBackupAt === 'number') state.lastBackupAt = saved.lastBackupAt;
         if (typeof saved.backupNudgeDismissedAt === 'number') state.backupNudgeDismissedAt = saved.backupNudgeDismissedAt;
+        if (typeof saved.stageSetsRun === 'number') state.stageSetsRun = Math.max(0, saved.stageSetsRun);
         return true;
 
       } catch (e) {
@@ -4454,6 +4457,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
                               <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${vibeMeta.badge}">${vibeMeta.label}</span>
                               ${isCustomBucket ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">${targetMin}m</span>` : ''}
                               <span class="text-xs text-slate-500 dark:text-slate-400">${jokes.length} bits</span>
+                                                            <span class="text-xs text-slate-500 dark:text-slate-400">${jokes.length} bits</span>
+                              ${(set.timesRun || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-[10px] font-bold">🎤 ${set.timesRun}×</span>` : ''}
                             </div>
                             ${set.cuePhrase ? `<p class="text-[11px] font-medium text-amber-700 dark:text-amber-300 truncate mt-1">💡 ${escapeHtml(set.cuePhrase)}</p>` : ''}
                           </div>
@@ -5042,7 +5047,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         const val = ((state.editingSetSegues || {})[key] || '').trim();
         if (val) cleanSegues[key] = val;
       }
-            const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
+                  const existingSet = state.editingSetId ? state.sets.find(s => s.id === state.editingSetId) : null;
+      const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
       const pinSetNote = !!(document.getElementById('editSetPinNote')?.checked && setNotes);
       const payload = {
         id: state.editingSetId || uid('s'),
@@ -5053,7 +5059,8 @@ const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g
         jokeIds: [...state.editingSetJokeIds],
         segues: cleanSegues,
         setNotes,
-        pinSetNote
+        pinSetNote,
+        timesRun: existingSet ? (existingSet.timesRun || 0) : 0
       };
 
 
@@ -5806,7 +5813,7 @@ function toggleStageTimer() {
       }
     }
 
-    function commitStageSession() {
+        function commitStageSession() {
       const performedIds = [...new Set(stageActiveJokeIds || [])]
         .filter(id => !stageSkippedIds[id] && state.jokes.some(j => j.id === id));
       const now = Date.now();
@@ -5843,7 +5850,12 @@ function toggleStageTimer() {
         }
       });
 
-      // Save Set-level notes & Stage View pin back to the Set (and sync Set Builder if open)
+      // Count +1 actual stage set whenever at least 1 non-skipped bit was performed
+      if (performedIds.length > 0) {
+        state.stageSetsRun = (parseInt(state.stageSetsRun, 10) || 0) + 1;
+      }
+
+      // Save Set-level notes, Stage View pin & per-set run count back to the Set
       const cleanSetNotes = (stageSetNotesDraft || '').trim();
       const cleanPin = !!(stagePinNoteDraft && cleanSetNotes);
       if (stageActiveSetId) {
@@ -5851,8 +5863,12 @@ function toggleStageTimer() {
         if (setObj) {
           setObj.setNotes = cleanSetNotes;
           setObj.pinSetNote = cleanPin;
+          if (performedIds.length > 0) {
+            setObj.timesRun = (setObj.timesRun || 0) + 1;
+          }
         }
       }
+
       const setModalEl = document.getElementById('setModal');
       if (setModalEl && !setModalEl.classList.contains('hidden')) {
         const notesEl = document.getElementById('editSetNotes');
@@ -5875,7 +5891,7 @@ function toggleStageTimer() {
       const noteSuffix = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
       showToast(
         totalLogged > 0
-          ? `Logged ${totalLogged} stage ${totalLogged === 1 ? 'rep' : 'reps'}${noteSuffix}!`
+          ? `Logged 1 set (${totalLogged} ${totalLogged === 1 ? 'bit' : 'bits'})${noteSuffix}!`
           : 'Set notes saved!',
         'success'
       );
@@ -7166,11 +7182,11 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       renderTagsManager();
     }
 
-        function renderAnalyticsDashboard() {
+            function renderAnalyticsDashboard() {
       const container = document.getElementById('analyticsDashboardBody');
       if (!container) return;
 
-            let totalWorked = 0, totalKinda = 0, totalBombed = 0, totalUnrated = 0;
+      let totalWorked = 0, totalKinda = 0, totalBombed = 0, totalUnrated = 0;
       const factorCounts = {};
       const inspoMap = {};
       const ratedJokes = [];
@@ -7182,7 +7198,6 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         totalBombed += st.bombed;
         totalUnrated += st.unrated;
         if (st.total > 0) ratedJokes.push({ joke: j, stats: st });
-
 
         (j.punchUps || []).forEach(pu => {
           (pu.factors || []).forEach(fid => {
@@ -7200,12 +7215,11 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         });
       });
 
-            const totalRatedReps = totalWorked + totalKinda + totalBombed;
+      const totalRatedReps = totalWorked + totalKinda + totalBombed;
       const totalReps = totalRatedReps + totalUnrated;
       const overallHitRate = totalRatedReps > 0
         ? `${Math.round(((totalWorked + totalKinda * 0.5) / totalRatedReps) * 100)}%`
         : '—';
-
 
       const topInspos = Object.entries(inspoMap)
         .map(([sid, d]) => {
@@ -7215,16 +7229,18 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         })
         .sort((a, b) => (b.count - a.count) || ((b.avgHit ?? -1) - (a.avgHit ?? -1)));
 
-      if (totalReps === 0 && Object.keys(factorCounts).length === 0 && topInspos.length === 0) {
+      const setsRun = Math.max(0, parseInt(state.stageSetsRun, 10) || 0);
+
+      if (setsRun === 0 && totalReps === 0 && Object.keys(factorCounts).length === 0 && topInspos.length === 0) {
         container.innerHTML = `
-          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-center space-y-1">
-            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No stage reps or inspo logged yet</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Log 🔥/😐/💀 reps or tag Inspiration Sources inside your jokes to unlock your comedy trends.</p>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No stage sets, reps, or inspo logged yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Run a set in Stage View, log 🔥/😐/💀 reps, or tag Inspiration Sources to unlock your comedy trends.</p>
+            <button type="button" onclick="adjustStageSetsRun(1)" class="mt-1 px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">+ Log Off-App Set</button>
           </div>
         `;
         return;
       }
-
 
       const topKillers = [...ratedJokes]
         .filter(x => x.stats.hitRate >= 65)
@@ -7245,24 +7261,31 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         });
 
       container.innerHTML = `
-        <!-- KPI Summary Strip -->
-        <div class="grid grid-cols-3 gap-2">
+        <!-- KPI Summary Strip (2x2: Sets Run, Joke Reps, Hit Rate, Breakdown) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-xl bg-brand-50/70 dark:bg-brand-500/15 border border-brand-200/70 dark:border-brand-500/30 text-center">
+            <div class="flex items-center justify-center gap-2.5">
+              <button type="button" onclick="adjustStageSetsRun(-1)" title="Subtract 1 set" class="w-6 h-6 rounded-lg bg-white/80 dark:bg-brand-900/80 border border-brand-200 dark:border-brand-500/30 text-brand-700 dark:text-brand-200 text-xs font-bold leading-none transition active:scale-95">−</button>
+              <span class="font-display font-bold text-xl text-brand-700 dark:text-brand-200 min-w-[24px]">${setsRun}</span>
+              <button type="button" onclick="adjustStageSetsRun(1)" title="Log an off-app set" class="w-6 h-6 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold leading-none transition active:scale-95">+</button>
+            </div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-brand-700/80 dark:text-brand-300/80 mt-0.5">🎤 Sets Run</div>
+          </div>
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-center">
             <div class="font-display font-bold text-xl text-slate-900 dark:text-white">${totalReps}</div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reps</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">🎯 Joke Reps</div>
           </div>
           <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/30 text-center">
             <div class="font-display font-bold text-xl text-emerald-700 dark:text-emerald-300">${overallHitRate}</div>
-
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80">Hit Rate</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">Hit Rate</div>
           </div>
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-center">
             <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-7">🔥${totalWorked} 😐${totalKinda} 💀${totalBombed}</div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Breakdown</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Breakdown</div>
           </div>
         </div>
 
-                <!-- Inspiration Trends & Hit Rates -->
+        <!-- Inspiration Trends & Hit Rates -->
         ${topInspos.length > 0 ? `
           <div class="space-y-1.5">
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">💡 Where Your Best Ideas Come From</h4>
@@ -7285,7 +7308,6 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
 
         <!-- Top Punch-Up Drivers -->
         ${topFactors.length > 0 ? `
-
           <div class="space-y-1.5">
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">What Punches Up Your Jokes Most</h4>
             <div class="flex flex-wrap gap-1.5">
@@ -7327,6 +7349,12 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           </div>
         </div>
       `;
+    }
+
+    function adjustStageSetsRun(delta) {
+      state.stageSetsRun = Math.max(0, (parseInt(state.stageSetsRun, 10) || 0) + delta);
+      saveState();
+      renderAnalyticsDashboard();
     }
 
     function updateBusinessCard() {
@@ -7512,7 +7540,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       });
     }
 
-    function exportBackupJSON() {
+        function exportBackupJSON() {
       let filename = document.getElementById('backupFilenameInput').value.trim() || getAutoBackupFilename();
       if (!filename.toLowerCase().endsWith('.json')) filename += '.json';
 
@@ -7523,7 +7551,8 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         jokes: state.jokes,
         sets: state.sets,
         tags: state.tags,
-        businessCard: state.businessCard
+        businessCard: state.businessCard,
+        stageSetsRun: state.stageSetsRun || 0
       };
 
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
@@ -7543,7 +7572,6 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       updateBackupNudgeUI();
       showToast(`Exported ${filename} — reminder reset for ${daysLabel}!`, 'success');
     }
-
 
 
     function handleImportJSONFile(event) {
@@ -7582,12 +7610,13 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       reader.readAsText(file);
     }
 
-    function applyImportedBackup(data, mode) {
+        function applyImportedBackup(data, mode) {
       if (mode === 'replace') {
         state.jokes = data.jokes || [];
         state.sets = data.sets || [];
         if (Array.isArray(data.tags)) state.tags = data.tags;
         if (data.businessCard) state.businessCard = { ...state.businessCard, ...data.businessCard };
+        if (typeof data.stageSetsRun === 'number') state.stageSetsRun = Math.max(0, data.stageSetsRun);
       } else {
         const existingTagIds = new Set(state.tags.map(t => t.id));
         (data.tags || []).forEach(t => { if (!existingTagIds.has(t.id)) state.tags.push(t); });
@@ -7597,7 +7626,12 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
 
         const existingSetIds = new Set(state.sets.map(s => s.id));
         (data.sets || []).forEach(s => { if (!existingSetIds.has(s.id)) state.sets.push(s); });
+
+        if (typeof data.stageSetsRun === 'number') {
+          state.stageSetsRun = Math.max(state.stageSetsRun || 0, data.stageSetsRun);
+        }
       }
+
       saveState();
       renderJokesView();
       renderSetsView();
