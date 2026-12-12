@@ -1524,9 +1524,20 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                 <div id="editJokeCallbacksList" class="flex flex-wrap gap-1.5">
                   <!-- Linked callbacks rendered dynamically -->
                 </div>
-                <select id="editJokeCallbackPicker" onchange="addCallbackToEditingJoke(this.value); this.value='';" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-medium">
-                  <option value="">+ Link a setup joke this calls back to...</option>
-                </select>
+                                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <input id="callbackPickerSearch" type="search" oninput="renderCallbackJokePicker()" placeholder="Search bits to link..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                  <!-- Tap-to-Filter Status Pills -->
+                  <div id="callbackPickerStatusRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <!-- Populated dynamically -->
+                  </div>
+                  <!-- Tap-to-Filter Tag Pills -->
+                  <div id="callbackPickerTagRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <!-- Populated dynamically -->
+                  </div>
+                  <div id="callbackPickerList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                    <!-- Available setup bits -->
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -3624,6 +3635,10 @@ self.addEventListener('fetch', (event) => {
       if (inspoNoteEl) inspoNoteEl.value = joke.inspo?.note || '';
 
       state.editingJokeCallbacks = [...(joke.callbackIds || [])].filter(cid => cid !== joke.id && state.jokes.some(x => x.id === cid));
+      state.callbackPickerStatusFilter = 'All';
+      state.callbackPickerTagFilter = 'all';
+      const cbSearchEl = document.getElementById('callbackPickerSearch');
+      if (cbSearchEl) cbSearchEl.value = '';
 
       // Keep core Premise open, and secondary panels neatly collapsed until tapped
       setAccordionState('sec-premise', 'chev-sec-premise', true);
@@ -4517,11 +4532,115 @@ self.addEventListener('fetch', (event) => {
       }).join('');
     }
 
+        function setCallbackPickerStatus(status) {
+      state.callbackPickerStatusFilter = (state.callbackPickerStatusFilter === status && status !== 'All') ? 'All' : status;
+      renderCallbackJokePicker();
+    }
+
+    function setCallbackPickerTag(tagId) {
+      state.callbackPickerTagFilter = (state.callbackPickerTagFilter === tagId && tagId !== 'all') ? 'all' : tagId;
+      renderCallbackJokePicker();
+    }
+
+    function renderCallbackJokePicker() {
+      const q = (document.getElementById('callbackPickerSearch')?.value || '').trim().toLowerCase();
+      const statusFilter = state.callbackPickerStatusFilter || 'All';
+      const tagFilter = state.callbackPickerTagFilter || 'all';
+
+      // 1. Tap-to-filter Status pills
+      const statusRow = document.getElementById('callbackPickerStatusRow');
+      if (statusRow) {
+        const pickerStatuses = ['All', 'Material', 'Written', 'Development', 'Premise', 'Thoughts', 'Unsorted', 'Untested', '90+ Days', 'Retired'];
+        statusRow.innerHTML = pickerStatuses.map(st => {
+          const active = statusFilter === st;
+          const meta = STATUS_META[st] || STATUS_META.All;
+          return `
+            <button type="button" onclick="setCallbackPickerStatus('${st}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${
+              active
+                ? `${meta.bg} text-white border-transparent shadow-sm`
+                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-slate-300'
+            }">
+              ${!active && st !== 'All' ? `<span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>` : ''}
+              <span>${st}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 2. Tap-to-filter Tag pills
+      const tagRow = document.getElementById('callbackPickerTagRow');
+      if (tagRow) {
+        const allTagsBtn = `
+          <button type="button" onclick="setCallbackPickerTag('all')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+            tagFilter === 'all'
+              ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 border-transparent shadow-sm'
+              : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+          }">All tags</button>
+        `;
+        tagRow.innerHTML = allTagsBtn + state.tags.map(t => {
+          const active = tagFilter === t.id;
+          return `
+            <button type="button" onclick="setCallbackPickerTag('${t.id}')" style="${active ? `background-color:${t.color};border-color:${t.color};` : ''}" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${
+              active
+                ? 'text-white shadow-sm'
+                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+            }">
+              ${!active ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${t.color}"></span>` : ''}
+              <span>${escapeHtml(t.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 3. Filter remaining library bits by Status, Tag & Search
+      const picker = document.getElementById('callbackPickerList');
+      if (!picker) return;
+      const candidates = state.jokes.filter(j => {
+        if (j.id === state.editingJokeId) return false;
+        if (state.editingJokeCallbacks.includes(j.id)) return false;
+        if (statusFilter === 'Untested') {
+          if (!isJokeUntested(j)) return false;
+        } else if (statusFilter === '90+ Days') {
+          if (!isJokeDusty90(j)) return false;
+        } else if (statusFilter !== 'All' && j.status !== statusFilter) {
+          return false;
+        }
+        if (tagFilter !== 'all' && !(j.tags || []).includes(tagFilter)) return false;
+        if (q) {
+          const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
+          const haystack = `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (candidates.length === 0) {
+        picker.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">No matching bits left to link.</p>`;
+        return;
+      }
+
+      picker.innerHTML = candidates.map(j => {
+        const meta = STATUS_META[j.status] || STATUS_META.Unsorted;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(j.title)}</p>
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>
+                <span class="text-[10px] text-slate-400">${j.status} · ${formatDuration(getJokeTotalSeconds(j))}</span>
+                ${getHeatBadgeHTML(j)}
+              </div>
+            </div>
+            <button type="button" onclick="addCallbackToEditingJoke('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-500/30 shrink-0 transition active:scale-95">+ Link</button>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderEditingJokeCallbacks() {
       const listEl = document.getElementById('editJokeCallbacksList');
-      const picker = document.getElementById('editJokeCallbackPicker');
       const badge = document.getElementById('callbackCountBadge');
-      if (!listEl || !picker) return;
+      if (!listEl) return;
 
       if (badge) badge.textContent = state.editingJokeCallbacks.length;
 
@@ -4536,9 +4655,7 @@ self.addEventListener('fetch', (event) => {
         `;
       }).join('') || `<span class="text-xs text-slate-400 italic">No callbacks linked yet</span>`;
 
-      const available = state.jokes.filter(j => j.id !== state.editingJokeId && !state.editingJokeCallbacks.includes(j.id));
-      picker.innerHTML = `<option value="">+ Link a setup joke this calls back to...</option>` +
-        available.map(j => `<option value="${j.id}">${escapeHtml(j.title)} (${j.status})</option>`).join('');
+      renderCallbackJokePicker();
     }
 
     function addCallbackToEditingJoke(jokeId) {
