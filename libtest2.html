@@ -375,13 +375,13 @@
 
 <body class="bg-[#F5F4FA] dark:bg-brand-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-brand-200 dark:selection:bg-brand-700">
 
-  <!-- ==================== TOP APP HEADER ==================== -->
+    <!-- ==================== TOP APP HEADER ==================== -->
   <header class="sticky top-0 z-30 bg-white/90 dark:bg-brand-900/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 safe-top">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
       <!-- Brand Logo & Title -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-500/30 shadow-sm">
-          <svg class="w-6 h-6 text-slate-900 dark:text-brand-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-500/30 shadow-sm">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-slate-900 dark:text-brand-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M3 13c4 0 6-2 6-7"></path>
             <path d="M21 11c-4 0-6 2-6 7"></path>
             <circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" stroke="none"></circle>
@@ -390,17 +390,27 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="font-display font-bold text-lg tracking-wider leading-tight text-slate-900 dark:text-white truncate">JOKE LIBRARY</h1>
+            <h1 class="font-display font-bold text-[15px] sm:text-lg tracking-wide sm:tracking-wider leading-tight text-slate-900 dark:text-white truncate">JOKE LIBRARY</h1>
             <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase tracking-wider shrink-0">Offline</span>
           </div>
-          <p id="headerSubtitle" class="text-xs italic text-slate-400 dark:text-slate-400 truncate">Welcome to your library</p>
+          <p id="headerSubtitle" class="text-[11px] sm:text-xs italic text-slate-400 dark:text-slate-400 truncate">Welcome to your library</p>
         </div>
       </div>
 
-      <!-- Right Header Actions -->
-      <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Right Header Actions (Uniform 40x40 tap targets on mobile, labels on wider screens) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Quick Mic Log Button -->
+        <button type="button" onclick="openQuickMicModal()" title="Quick Mic Log (Batch Log Reps)" class="w-10 h-10 sm:w-auto sm:px-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-emerald-200/80 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-semibold text-sm flex items-center justify-center gap-1.5 transition active:scale-95" aria-label="Quick Mic Log">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+          <span class="hidden sm:inline">Log Mic</span>
+        </button>
+
         <!-- Quick Stage QR Button -->
-        <button type="button" onclick="openStageQRModal()" title="My Show QR Card" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95" aria-label="Show QR Business Card">
+        <button type="button" onclick="openStageQRModal()" title="My Show QR Card" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition active:scale-95" aria-label="Show QR Business Card">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1"></rect>
             <rect x="14" y="3" width="7" height="7" rx="1"></rect>
@@ -412,16 +422,16 @@
         </button>
 
         <!-- Light/Dark Mode Toggle -->
-        <button type="button" onclick="toggleTheme()" id="themeToggleBtn" title="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition active:scale-95" aria-label="Toggle Dark Mode">
+        <button type="button" onclick="toggleTheme()" id="themeToggleBtn" title="Toggle Dark Mode" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center transition active:scale-95" aria-label="Toggle Dark Mode">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
         </button>
 
         <!-- + New Joke Primary CTA -->
-        <button type="button" onclick="openJokeModal(null)" class="px-3.5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-sm shadow-brand-500/25 flex items-center gap-1.5 transition active:scale-95">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <button type="button" onclick="openJokeModal(null)" title="New Joke" aria-label="New Joke" class="w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-sm shadow-brand-500/25 flex items-center justify-center gap-1.5 transition active:scale-95">
+          <svg class="w-5 h-5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"></path>
           </svg>
-          <span>New</span>
+          <span class="hidden sm:inline">New</span>
         </button>
       </div>
     </div>
@@ -1889,6 +1899,80 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           </button>
           <button type="button" onclick="saveQuickThought(false)" class="ml-auto px-6 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">
             Save to Thoughts
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: QUICK MIC LOG (BATCH REP LOGGER) ==================== -->
+  <div id="quickMicModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeQuickMicModal()">
+    <div class="modal-sheet bg-white dark:bg-brand-900 w-full max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-slate-200/60 dark:border-slate-800">
+      <!-- Top Sheet Header -->
+      <div class="bg-[#16152B] text-white px-5 pt-2 pb-3.5 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5 sm:hidden"></div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-lg leading-none shrink-0">🎤</span>
+            <div class="min-w-0">
+              <h3 class="font-display font-bold text-base leading-tight truncate">Quick Mic Log</h3>
+              <p id="quickMicHeaderMeta" class="text-[11px] text-slate-300 truncate">Tap bits below to batch-log reps &amp; punch-ups</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeQuickMicModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition active:scale-95 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto p-4 sm:p-5 space-y-4 flex-1">
+        <!-- Tonight's Selected Bits Queue -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tonight's Bits (<span id="quickMicCountBadge">0</span>)</label>
+            <button type="button" id="quickMicClearBtn" onclick="clearQuickMicList()" class="hidden text-[11px] font-bold text-rose-500 hover:underline">Clear all</button>
+          </div>
+          <div id="quickMicSelectedList" class="space-y-2">
+            <!-- Selected bits rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Always-Open Search & Filter Picker -->
+        <div class="border border-slate-200/80 dark:border-slate-700 rounded-2xl overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-emerald-50/70 dark:bg-emerald-500/15 border-b border-slate-200/70 dark:border-slate-700/80 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Search &amp; Tap How Each Bit Did</span>
+            <span class="text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">1 tap adds + rates</span>
+          </div>
+          <div class="p-3 bg-white dark:bg-brand-900 space-y-2.5">
+            <input id="quickMicSearch" type="search" oninput="renderQuickMicPicker()" placeholder="Search bits by title, premise, or tag..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            <!-- Tap-to-Filter Status Pills -->
+            <div id="quickMicStatusRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <!-- Populated dynamically -->
+            </div>
+            <!-- Tap-to-Filter Tag Pills -->
+            <div id="quickMicTagRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <!-- Populated dynamically -->
+            </div>
+            <div id="quickMicPickerList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <!-- Available bits -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Footer with +1 Set Run Toggle & Commit Button -->
+      <div class="px-4 sm:px-5 pt-3 sheet-footer-safe bg-slate-50 dark:bg-brand-950/80 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5 shrink-0">
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <input id="quickMicCountSetCheck" type="checkbox" checked class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500" />
+          <span>Count this as <b>+1 Set Run</b> in Analytics</span>
+        </label>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="closeQuickMicModal()" class="px-4 py-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition active:scale-95">
+            Cancel
+          </button>
+          <button type="button" id="quickMicSaveBtn" onclick="saveQuickMicLog()" class="ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">
+            ✓ Log 0 Bits
           </button>
         </div>
       </div>
@@ -3595,6 +3679,466 @@ self.addEventListener('fetch', (event) => {
       const pick = pool[Math.floor(Math.random() * pool.length)];
       openJokeModal(pick.id);
       showToast(`🎲 Pulled: ${pick.title}`, 'info');
+    }
+    
+        /* =========================================================================
+       6C. QUICK MIC LOG SHEET (BATCH REP & PUNCH-UP LOGGER FOR IMPROVISED MICS)
+    ========================================================================= */
+    let quickMicItems = [];        // [{ jokeId, outcome: 'worked'|'kinda'|'bombed'|null, factors: [], note: '', puOpen: false }]
+    let quickMicStatusFilter = 'All';
+    let quickMicTagFilter = 'all';
+
+    function openQuickMicModal() {
+      quickMicItems = [];
+      quickMicStatusFilter = 'All';
+      quickMicTagFilter = 'all';
+      const searchEl = document.getElementById('quickMicSearch');
+      if (searchEl) searchEl.value = '';
+      const countSetEl = document.getElementById('quickMicCountSetCheck');
+      if (countSetEl) countSetEl.checked = true;
+
+      renderQuickMicSelected();
+      renderQuickMicPicker();
+      openAnimatedModal('quickMicModal');
+    }
+
+    function closeQuickMicModal() {
+      closeAnimatedModal('quickMicModal', () => {
+        quickMicItems = [];
+      });
+    }
+
+    function clearQuickMicList() {
+      quickMicItems = [];
+      renderQuickMicSelected();
+      renderQuickMicPicker();
+    }
+
+    function getQuickMicPunchUpCount(item) {
+      if (!item) return 0;
+      return (item.factors ? item.factors.length : 0) + ((item.note || '').trim() ? 1 : 0);
+    }
+
+    function syncQuickMicFooterAndHeader() {
+      const count = quickMicItems.length;
+      const rated = quickMicItems.filter(x => !!x.outcome).length;
+      const notes = quickMicItems.filter(x => getQuickMicPunchUpCount(x) > 0).length;
+
+      const countBadge = document.getElementById('quickMicCountBadge');
+      if (countBadge) countBadge.textContent = count;
+
+      const clearBtn = document.getElementById('quickMicClearBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+
+      const metaEl = document.getElementById('quickMicHeaderMeta');
+      if (metaEl) {
+        if (count === 0) {
+          metaEl.textContent = 'Tap bits below to batch-log reps & punch-ups';
+        } else {
+          const parts = [`${count} ${count === 1 ? 'bit' : 'bits'}`];
+          if (rated > 0) parts.push(`${rated} rated`);
+          if (notes > 0) parts.push(`${notes} ${notes === 1 ? 'punch-up' : 'punch-ups'}`);
+          metaEl.textContent = parts.join(' · ');
+        }
+      }
+
+      const saveBtn = document.getElementById('quickMicSaveBtn');
+      if (saveBtn) {
+        saveBtn.textContent = count === 0
+          ? '✓ Log 0 Bits'
+          : `✓ Log ${count} ${count === 1 ? 'Bit' : 'Bits'}`;
+        saveBtn.className = count === 0
+          ? 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500/40 text-white text-xs sm:text-sm font-bold transition'
+          : 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95';
+      }
+    }
+
+    function getQuickMicRateBtnClass(outcome, isOn) {
+      const styles = {
+        worked: isOn
+          ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white border border-emerald-500 text-xs font-extrabold shadow-sm transition active:scale-95'
+          : 'px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 text-xs font-bold transition active:scale-95',
+        kinda: isOn
+          ? 'px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 border border-amber-500 text-xs font-extrabold shadow-sm transition active:scale-95'
+          : 'px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30 text-xs font-bold transition active:scale-95',
+        bombed: isOn
+          ? 'px-2.5 py-1.5 rounded-lg bg-rose-500 text-white border border-rose-500 text-xs font-extrabold shadow-sm transition active:scale-95'
+          : 'px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-500/30 text-xs font-bold transition active:scale-95'
+      };
+      return styles[outcome] || '';
+    }
+
+    function renderQuickMicSelected() {
+      const listEl = document.getElementById('quickMicSelectedList');
+      if (!listEl) return;
+
+      if (quickMicItems.length === 0) {
+        listEl.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-400">Search below and tap 🔥, 😐, 💀, or + on each bit you ran.</div>`;
+        syncQuickMicFooterAndHeader();
+        return;
+      }
+
+      listEl.innerHTML = quickMicItems.map((item, idx) => {
+        const j = state.jokes.find(x => x.id === item.jokeId);
+        if (!j) return '';
+        const puCount = getQuickMicPunchUpCount(item);
+        const statusLabel = item.outcome === 'worked'
+          ? '🔥 Worked'
+          : item.outcome === 'kinda'
+            ? '😐 Kinda'
+            : item.outcome === 'bombed'
+              ? "💀 Didn't work"
+              : '🎤 Unrated rep';
+
+        return `
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 overflow-hidden">
+            <div class="p-2.5 sm:p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(j.title)}</p>
+                    <span id="qmStatusLabel_${item.jokeId}" class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">${statusLabel}</span>
+                  </div>
+                </div>
+                <button type="button" onclick="removeQuickMicItem('${item.jokeId}')" title="Remove" aria-label="Remove" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-bold shrink-0 transition active:scale-95">✕</button>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <button type="button" id="qmPuBtn_${item.jokeId}" onclick="toggleQuickMicPunchUp('${item.jokeId}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+                  puCount > 0 || item.puOpen
+                    ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-white dark:bg-brand-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                }">
+                  ${puCount > 0 ? `⚡ Punch-Up ✓ (${puCount})` : '⚡ Punch-Up'}
+                </button>
+
+                <div data-qm-rate-row="${item.jokeId}" class="flex items-center gap-1.5">
+                  <button type="button" data-outcome="worked" onclick="setQuickMicOutcome('${item.jokeId}', 'worked')" class="${getQuickMicRateBtnClass('worked', item.outcome === 'worked')}">🔥</button>
+                  <button type="button" data-outcome="kinda" onclick="setQuickMicOutcome('${item.jokeId}', 'kinda')" class="${getQuickMicRateBtnClass('kinda', item.outcome === 'kinda')}">😐</button>
+                  <button type="button" data-outcome="bombed" onclick="setQuickMicOutcome('${item.jokeId}', 'bombed')" class="${getQuickMicRateBtnClass('bombed', item.outcome === 'bombed')}">💀</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Inline Punch-Up Drawer -->
+            <div id="qmPuBox_${item.jokeId}" class="${item.puOpen ? '' : 'hidden'} px-3 py-2.5 bg-emerald-50/70 dark:bg-emerald-950/35 border-t border-emerald-200/70 dark:border-emerald-500/25 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">What Punched It Up? (Optional)</span>
+                <button type="button" onclick="toggleQuickMicPunchUp('${item.jokeId}')" class="text-[11px] font-bold text-slate-500 dark:text-slate-300">Done</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${PUNCH_UP_FACTORS.map(f => {
+                  const on = (item.factors || []).includes(f.id);
+                  return `<button type="button" data-qm-pu-chip="${item.jokeId}__${f.id}" onclick="toggleQuickMicFactor('${item.jokeId}', '${f.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${
+                    on
+                      ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
+                      : 'bg-white dark:bg-brand-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  }">${f.label}</button>`;
+                }).join('')}
+              </div>
+              <input type="text" value="${escapeHtml(item.note || '')}" oninput="setQuickMicNote('${item.jokeId}', this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}" placeholder="Quick note (e.g., 2s pause before punchline crushed)..." class="w-full px-3 py-2 rounded-xl bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      syncQuickMicFooterAndHeader();
+    }
+
+    function addQuickMicItem(jokeId, outcome = null) {
+      if (!jokeId || quickMicItems.some(x => x.jokeId === jokeId)) return;
+      quickMicItems.push({
+        jokeId,
+        outcome,
+        factors: [],
+        note: '',
+        puOpen: false
+      });
+      renderQuickMicSelected();
+      renderQuickMicPicker();
+    }
+
+    function removeQuickMicItem(jokeId) {
+      quickMicItems = quickMicItems.filter(x => x.jokeId !== jokeId);
+      renderQuickMicSelected();
+      renderQuickMicPicker();
+    }
+
+    function setQuickMicOutcome(jokeId, outcome) {
+      const item = quickMicItems.find(x => x.jokeId === jokeId);
+      if (!item) return;
+      item.outcome = item.outcome === outcome ? null : outcome;
+
+      const row = document.querySelector(`[data-qm-rate-row="${jokeId}"]`);
+      if (row) {
+        row.querySelectorAll('button[data-outcome]').forEach(btn => {
+          btn.className = getQuickMicRateBtnClass(btn.dataset.outcome, item.outcome === btn.dataset.outcome);
+        });
+      }
+      const lbl = document.getElementById(`qmStatusLabel_${jokeId}`);
+      if (lbl) {
+        lbl.textContent = item.outcome === 'worked'
+          ? '🔥 Worked'
+          : item.outcome === 'kinda'
+            ? '😐 Kinda'
+            : item.outcome === 'bombed'
+              ? "💀 Didn't work"
+              : '🎤 Unrated rep';
+      }
+      syncQuickMicFooterAndHeader();
+    }
+
+    function syncQuickMicPunchUpBtn(jokeId) {
+      const item = quickMicItems.find(x => x.jokeId === jokeId);
+      const btn = document.getElementById(`qmPuBtn_${jokeId}`);
+      if (!item || !btn) return;
+      const puCount = getQuickMicPunchUpCount(item);
+      btn.textContent = puCount > 0 ? `⚡ Punch-Up ✓ (${puCount})` : '⚡ Punch-Up';
+      btn.className = (puCount > 0 || item.puOpen)
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 bg-white dark:bg-brand-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+    }
+
+    function toggleQuickMicPunchUp(jokeId) {
+      const item = quickMicItems.find(x => x.jokeId === jokeId);
+      if (!item) return;
+      item.puOpen = !item.puOpen;
+      const box = document.getElementById(`qmPuBox_${jokeId}`);
+      if (box) box.classList.toggle('hidden', !item.puOpen);
+      syncQuickMicPunchUpBtn(jokeId);
+    }
+
+    function toggleQuickMicFactor(jokeId, factorId) {
+      const item = quickMicItems.find(x => x.jokeId === jokeId);
+      if (!item) return;
+      const idx = item.factors.indexOf(factorId);
+      const nowOn = idx === -1;
+      if (nowOn) item.factors.push(factorId);
+      else item.factors.splice(idx, 1);
+
+      const chip = document.querySelector(`[data-qm-pu-chip="${jokeId}__${factorId}"]`);
+      if (chip) {
+        chip.className = `px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${
+          nowOn
+            ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
+            : 'bg-white dark:bg-brand-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+        }`;
+      }
+      syncQuickMicPunchUpBtn(jokeId);
+      syncQuickMicFooterAndHeader();
+    }
+
+    function setQuickMicNote(jokeId, val) {
+      const item = quickMicItems.find(x => x.jokeId === jokeId);
+      if (!item) return;
+      item.note = val;
+      syncQuickMicPunchUpBtn(jokeId);
+      syncQuickMicFooterAndHeader();
+    }
+
+    function setQuickMicPickerStatus(status) {
+      quickMicStatusFilter = (quickMicStatusFilter === status && status !== 'All') ? 'All' : status;
+      renderQuickMicPicker();
+    }
+
+    function setQuickMicPickerTag(tagId) {
+      quickMicTagFilter = (quickMicTagFilter === tagId && tagId !== 'all') ? 'all' : tagId;
+      renderQuickMicPicker();
+    }
+
+    function renderQuickMicPicker() {
+      const q = (document.getElementById('quickMicSearch')?.value || '').trim().toLowerCase();
+      const statusFilter = quickMicStatusFilter || 'All';
+      const tagFilter = quickMicTagFilter || 'all';
+      const selectedIds = new Set(quickMicItems.map(x => x.jokeId));
+
+      // 1. Status filter pills
+      const statusRow = document.getElementById('quickMicStatusRow');
+      if (statusRow) {
+        const pickerStatuses = ['All', 'Material', 'Written', 'Development', 'Premise', 'Thoughts', 'Unsorted', 'Untested', '90+ Days', 'Retired'];
+        statusRow.innerHTML = pickerStatuses.map(st => {
+          const active = statusFilter === st;
+          const meta = STATUS_META[st] || STATUS_META.All;
+          return `
+            <button type="button" onclick="setQuickMicPickerStatus('${st}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${
+              active
+                ? `${meta.bg} text-white border-transparent shadow-sm`
+                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-slate-300'
+            }">
+              ${!active && st !== 'All' ? `<span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>` : ''}
+              <span>${st}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 2. Tag filter pills
+      const tagRow = document.getElementById('quickMicTagRow');
+      if (tagRow) {
+        const allTagsBtn = `
+          <button type="button" onclick="setQuickMicPickerTag('all')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+            tagFilter === 'all'
+              ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 border-transparent shadow-sm'
+              : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+          }">All tags</button>
+        `;
+        tagRow.innerHTML = allTagsBtn + state.tags.map(t => {
+          const active = tagFilter === t.id;
+          return `
+            <button type="button" onclick="setQuickMicPickerTag('${t.id}')" style="${active ? `background-color:${t.color};border-color:${t.color};` : ''}" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 ${
+              active
+                ? 'text-white shadow-sm'
+                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+            }">
+              ${!active ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${t.color}"></span>` : ''}
+              <span>${escapeHtml(t.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 3. Matching bits with wide, mis-tap-proof one-tap rating buttons
+      const listEl = document.getElementById('quickMicPickerList');
+      if (!listEl) return;
+      const candidates = state.jokes.filter(j => {
+        if (selectedIds.has(j.id)) return false;
+        if (statusFilter === 'Untested') {
+          if (!isJokeUntested(j)) return false;
+        } else if (statusFilter === '90+ Days') {
+          if (!isJokeDusty90(j)) return false;
+        } else if (statusFilter !== 'All' && j.status !== statusFilter) {
+          return false;
+        }
+        if (tagFilter !== 'all' && !(j.tags || []).includes(tagFilter)) return false;
+        if (q) {
+          const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
+          const haystack = `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (candidates.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">No matching bits left to add.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = candidates.map(j => {
+        const meta = STATUS_META[j.status] || STATUS_META.Unsorted;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(j.title)}</p>
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>
+                <span class="text-[10px] text-slate-400">${j.status} · ${formatDuration(getJokeTotalSeconds(j))}</span>
+                ${getHeatBadgeHTML(j)}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="addQuickMicItem('${j.id}', 'worked')" title="Add as Worked" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-emerald-200/80 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition active:scale-95">🔥</button>
+              <button type="button" onclick="addQuickMicItem('${j.id}', 'kinda')" title="Add as Kinda" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-200/80 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold transition active:scale-95">😐</button>
+              <button type="button" onclick="addQuickMicItem('${j.id}', 'bombed')" title="Add as Didn't Work" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 border border-rose-200/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold transition active:scale-95">💀</button>
+              <button type="button" onclick="addQuickMicItem('${j.id}', null)" title="Add as Unrated Rep" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg bg-white dark:bg-brand-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition active:scale-95">+ Rep</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveQuickMicLog() {
+      const modalEl = document.getElementById('quickMicModal');
+      if (modalEl && !modalEl.classList.contains('is-open')) return;
+
+      if (quickMicItems.length === 0) {
+        showToast('Add at least one bit to log!', 'warn');
+        return;
+      }
+
+      const countAsSet = !!document.getElementById('quickMicCountSetCheck')?.checked;
+      const now = Date.now();
+      const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const prevStageSetsRun = parseInt(state.stageSetsRun, 10) || 0;
+      const undoRecords = [];
+      let punchUpsAdded = 0;
+
+      quickMicItems.forEach(item => {
+        const joke = state.jokes.find(j => j.id === item.jokeId);
+        if (!joke) return;
+        if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0, unrated: 0 };
+
+        const statKey = item.outcome || 'unrated';
+        const addedPu = ((item.factors && item.factors.length > 0) || (item.note || '').trim())
+          ? {
+              id: uid('pu'),
+              factors: [...(item.factors || [])],
+              note: (item.note || '').trim(),
+              date: dateStr
+            }
+          : null;
+
+        undoRecords.push({
+          jokeId: joke.id,
+          statKey,
+          prevLastTestedAt: joke.lastTestedAt ?? null,
+          prevUpdatedAt: joke.updatedAt ?? null,
+          addedPuId: addedPu ? addedPu.id : null
+        });
+
+        joke.stats[statKey] = (joke.stats[statKey] || 0) + 1;
+        joke.lastTestedAt = now;
+        joke.updatedAt = now;
+
+        if (addedPu) {
+          if (!Array.isArray(joke.punchUps)) joke.punchUps = [];
+          joke.punchUps.unshift(addedPu);
+          punchUpsAdded++;
+        }
+      });
+
+      if (countAsSet && undoRecords.length > 0) {
+        state.stageSetsRun = prevStageSetsRun + 1;
+      }
+
+      const loggedCount = undoRecords.length;
+      saveState();
+      closeQuickMicModal();
+      refreshViewsAfterJokeChange();
+
+      const puPart = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
+      const msg = countAsSet
+        ? `Logged 1 set (${loggedCount} ${loggedCount === 1 ? 'bit' : 'bits'}${puPart})!`
+        : `Logged ${loggedCount} ${loggedCount === 1 ? 'bit' : 'bits'}${puPart}!`;
+
+      const tc = document.getElementById('toastContainer');
+      if (tc) tc.innerHTML = '';
+      showToast(msg, 'success', {
+        label: 'Undo',
+        onClick: () => {
+          undoRecords.forEach(rec => {
+            const j = state.jokes.find(x => x.id === rec.jokeId);
+            if (!j || !j.stats) return;
+            j.stats[rec.statKey] = Math.max(0, (j.stats[rec.statKey] || 0) - 1);
+            const remaining =
+              (j.stats.worked || 0) +
+              (j.stats.kinda || 0) +
+              (j.stats.bombed || 0) +
+              (j.stats.unrated || 0);
+            j.lastTestedAt = remaining === 0 ? null : rec.prevLastTestedAt;
+            if (rec.prevUpdatedAt !== null) j.updatedAt = rec.prevUpdatedAt;
+            if (rec.addedPuId && Array.isArray(j.punchUps)) {
+              j.punchUps = j.punchUps.filter(p => p.id !== rec.addedPuId);
+            }
+          });
+          if (countAsSet) {
+            state.stageSetsRun = Math.max(0, (parseInt(state.stageSetsRun, 10) || 0) - 1);
+          }
+          saveState();
+          refreshViewsAfterJokeChange();
+          showToast('Mic log undone', 'info');
+        }
+      });
     }
 
     /* =========================================================================
@@ -8539,9 +9083,10 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
 
 
       document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
+                        if (e.key === 'Escape') {
           if (!document.getElementById('confirmModal').classList.contains('hidden')) closeAnimatedModal('confirmModal');
           else if (!document.getElementById('quickThoughtModal').classList.contains('hidden')) closeQuickThoughtModal();
+          else if (!document.getElementById('quickMicModal').classList.contains('hidden')) closeQuickMicModal();
           else if (!document.getElementById('stageModal').classList.contains('hidden')) closeStageModal();
           else if (!document.getElementById('qrStageModal').classList.contains('hidden')) closeStageQRModal();
           else if (!document.getElementById('setModal').classList.contains('hidden')) closeSetModal();
