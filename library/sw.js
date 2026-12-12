@@ -1,7 +1,7 @@
 /* Joke Library PWA Service Worker — Final Offline Support (iPhone + Android) */
-const CACHE_NAME = 'joke-library-pwa-final-v1';
+const CACHE_NAME = 'joke-library-pwa-final-v2';
 
-// Core local files in your GitHub Pages root folder
+// Core local files in this app's GitHub Pages folder
 const LOCAL_ASSETS = [
   './',
   './index.html',
@@ -25,7 +25,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       const tasks = [
-        ...LOCAL_ASSETS.map((url) => cache.add(new Request(url, { mode: 'same-origin' }))),
+        ...LOCAL_ASSETS.map((url) =>
+          cache.add(new Request(url, { mode: 'same-origin', cache: 'reload' }))
+        ),
         ...CORS_ASSETS.map((url) => cache.add(new Request(url, { mode: 'cors' }))),
         ...NOCORS_ASSETS.map((url) => cache.add(new Request(url, { mode: 'no-cors' })))
       ];
@@ -44,7 +46,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || !req.url.startsWith('http')) return;
 
   // Never cache live Gemini API calls (if a user ever adds an optional key)
   if (req.url.includes('generativelanguage.googleapis.com')) return;
