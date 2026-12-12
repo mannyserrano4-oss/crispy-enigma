@@ -2866,7 +2866,14 @@ self.addEventListener('fetch', (event) => {
     const modalCloseTimers = {};
 
     function syncBodyScrollLock() {
-      const ids = ['jokeModal', 'setModal', 'stageModal', 'qrStageModal', 'confirmModal', 'quickThoughtModal'];
+    function syncBodyScrollLock() {
+      const ids = ['jokeModal', 'setModal', 'stageModal', 'qrStageModal', 'confirmModal', 'quickThoughtModal', 'quickMicModal'];
+      const anyOpen = ids.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden') && el.classList.contains('is-open');
+      });
+      document.body.style.overflow = anyOpen ? 'hidden' : '';
+    }
       const anyOpen = ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden') && el.classList.contains('is-open');
