@@ -2739,7 +2739,7 @@ self.addEventListener('fetch', (event) => {
       return unused || TAG_COLOR_PALETTE[state.tags.length % TAG_COLOR_PALETTE.length];
     }
 
-    function showToast(message, type = 'info') {
+        function showToast(message, type = 'info', action = null) {
       const container = document.getElementById('toastContainer');
       if (!container) return;
       const colors = {
@@ -2749,14 +2749,34 @@ self.addEventListener('fetch', (event) => {
         info:    'bg-[#16152B] dark:bg-brand-500 text-white'
       };
       const toast = document.createElement('div');
-      toast.className = `animate-pop pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-lg max-w-sm text-center transition-all duration-200 ${colors[type] || colors.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
+      toast.className = `animate-pop pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-lg max-w-sm flex items-center justify-center gap-2.5 text-center transition-all duration-200 ${colors[type] || colors.info}`;
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      toast.appendChild(msgSpan);
+
+      let hideTimer = null;
+      const dismiss = () => {
+        if (hideTimer) clearTimeout(hideTimer);
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(-6px) scale(0.96)';
         setTimeout(() => toast.remove(), 220);
-      }, 2400);
+      };
+
+      if (action && typeof action.onClick === 'function') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = action.label || 'Undo';
+        btn.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 text-current text-xs font-extrabold transition active:scale-95';
+        btn.onclick = () => {
+          dismiss();
+          action.onClick();
+        };
+        toast.appendChild(btn);
+      }
+
+      container.appendChild(toast);
+      hideTimer = setTimeout(dismiss, action ? 4500 : 2400);
     }
 
     const modalCloseTimers = {};
@@ -3340,6 +3360,49 @@ self.addEventListener('fetch', (event) => {
       const clampEl = document.getElementById(`jokePremiseClamp_${cardKey}`);
       if (clampEl) clampEl.classList.toggle('hidden', nextOpen);
     }
+    
+        function quickLogJokeRep(jokeId, outcome) {
+      const joke = state.jokes.find(j => j.id === jokeId);
+      if (!joke) return;
+      if (!joke.stats) joke.stats = { worked: 0, kinda: 0, bombed: 0, unrated: 0 };
+
+      const prevLastTestedAt = joke.lastTestedAt ?? null;
+      const prevUpdatedAt = joke.updatedAt ?? null;
+
+      joke.stats[outcome] = (joke.stats[outcome] || 0) + 1;
+      joke.lastTestedAt = Date.now();
+      joke.updatedAt = Date.now();
+
+      saveState();
+      refreshViewsAfterJokeChange();
+
+      const labels = { worked: '🔥 Worked', kinda: '😐 Kinda', bombed: "💀 Didn't work" };
+      const tc = document.getElementById('toastContainer');
+      if (tc) tc.innerHTML = '';
+
+      showToast(
+        `Logged ${labels[outcome]} on "${joke.title}"`,
+        outcome === 'bombed' ? 'info' : 'success',
+        {
+          label: 'Undo',
+          onClick: () => {
+            const target = state.jokes.find(j => j.id === jokeId);
+            if (!target || !target.stats) return;
+            target.stats[outcome] = Math.max(0, (target.stats[outcome] || 0) - 1);
+            const remaining =
+              (target.stats.worked || 0) +
+              (target.stats.kinda || 0) +
+              (target.stats.bombed || 0) +
+              (target.stats.unrated || 0);
+            target.lastTestedAt = remaining === 0 ? null : prevLastTestedAt;
+            if (prevUpdatedAt !== null) target.updatedAt = prevUpdatedAt;
+            saveState();
+            refreshViewsAfterJokeChange();
+            showToast('Rep undone', 'info');
+          }
+        }
+      );
+    }
 
     function renderJokeRowHTML(joke, scope = '') {
       const meta = STATUS_META[joke.status] || STATUS_META.Unsorted;
@@ -3403,6 +3466,15 @@ self.addEventListener('fetch', (event) => {
                 ` : ''}
                 <div class="rich-editor text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
                   ${bodyHasText ? joke.body : '<span class="italic text-slate-400">No script written yet.</span>'}
+                </div>
+                                <!-- Quick 1-Tap Rep Logger (Saves Instantly) -->
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quick Log Rep</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="event.stopPropagation(); quickLogJokeRep('${joke.id}', 'worked')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-emerald-200/80 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition active:scale-95">🔥 ${stats.worked}</button>
+                    <button type="button" onclick="event.stopPropagation(); quickLogJokeRep('${joke.id}', 'kinda')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-200/80 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold transition active:scale-95">😐 ${stats.kinda}</button>
+                    <button type="button" onclick="event.stopPropagation(); quickLogJokeRep('${joke.id}', 'bombed')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 border border-rose-200/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold transition active:scale-95">💀 ${stats.bombed}</button>
+                  </div>
                 </div>
                 <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.softBg} ${meta.text}">${joke.status}</span>
