@@ -3328,7 +3328,68 @@ self.addEventListener('fetch', (event) => {
     ========================================================================= */
     let lastEditorRange = null;
 
-        function openJokeModal(jokeId) {
+        function getJokeEditorDraftData() {
+      const title = document.getElementById('editJokeTitle').value.trim() || 'Untitled Bit';
+      const status = document.getElementById('editJokeStatus').value;
+      const rawMin = Math.max(0, parseInt(document.getElementById('editJokeMin').value, 10) || 0);
+      const rawSec = Math.max(0, parseInt(document.getElementById('editJokeSec').value, 10) || 0);
+      const totalSec = rawMin * 60 + rawSec;
+      const minutes = Math.floor(totalSec / 60);
+      const seconds = totalSec % 60;
+
+      const premise = document.getElementById('editJokePremise').value.trim();
+      const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g, '');
+      const cuttingRoom = document.getElementById('editJokeCutFloor').value.trim();
+
+      const stats = {
+        worked: state.editingJokeStats?.worked || 0,
+        kinda: state.editingJokeStats?.kinda || 0,
+        bombed: state.editingJokeStats?.bombed || 0,
+        unrated: state.editingJokeStats?.unrated || 0
+      };
+      const allReps = stats.worked + stats.kinda + stats.bombed + stats.unrated;
+
+      return {
+        title,
+        status,
+        minutes,
+        seconds,
+        tags: [...state.editingJokeTags],
+        premise,
+        body,
+        alternates: state.editingJokeAlts.map(a => ({ ...a })),
+        cuttingRoom,
+        stats,
+        punchUps: (state.editingJokePunchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] })),
+        inspo: {
+          sources: [...(state.editingJokeInspoSources || [])],
+          note: (document.getElementById('editJokeInspoNote')?.value || '').trim()
+        },
+        callbackIds: [...(state.editingJokeCallbacks || [])],
+        notes: (document.getElementById('editJokeNotes')?.value || '').trim(),
+        lastTestedAt: allReps > 0 ? (state.editingJokeLastTestedAt || null) : null
+      };
+    }
+
+    function getNavigableJokesList() {
+      const filtered = getFilteredJokes();
+      if (state.activeStatusFilter === 'All' && (!state.jokeSortBy || state.jokeSortBy === 'default' || state.jokeSortBy === 'custom')) {
+        const groupOrder = ['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired'];
+        const ordered = [];
+        groupOrder.forEach(st => {
+          filtered.forEach(j => {
+            if (j.status === st) ordered.push(j);
+          });
+        });
+        filtered.forEach(j => {
+          if (!groupOrder.includes(j.status)) ordered.push(j);
+        });
+        return ordered;
+      }
+      return filtered;
+    }
+
+    function openJokeModal(jokeId) {
       stopJokeTimer(false);
       state.editingJokeId = jokeId;
 
@@ -3349,7 +3410,7 @@ self.addEventListener('fetch', (event) => {
       document.getElementById('editJokeMin').value = joke.minutes ?? 0;
       document.getElementById('editJokeSec').value = joke.seconds ?? 0;
       document.getElementById('editJokePremise').value = joke.premise || '';
-            document.getElementById('editJokeBody').innerHTML = joke.body || '';
+      document.getElementById('editJokeBody').innerHTML = joke.body || '';
       const notesEl = document.getElementById('editJokeNotes');
       if (notesEl) notesEl.value = joke.notes || '';
       const notesBadge = document.getElementById('notesStatusBadge');
@@ -3363,7 +3424,7 @@ self.addEventListener('fetch', (event) => {
       state.editingJokeLastTestedAt = getJokeLastTestedAt(joke);
 
       state.editingJokePunchUps = (joke.punchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] }));
-            state.selectedPunchUpFactors = [];
+      state.selectedPunchUpFactors = [];
       const puInput = document.getElementById('editJokePunchUpInput');
       if (puInput) puInput.value = '';
 
@@ -3378,7 +3439,7 @@ self.addEventListener('fetch', (event) => {
       setAccordionState('sec-alts', 'chev-sec-alts', false);
       setAccordionState('sec-perf', 'chev-sec-perf', false);
       setAccordionState('sec-inspo', 'chev-sec-inspo', false);
-            setAccordionState('sec-callbacks', 'chev-sec-callbacks', false);
+      setAccordionState('sec-callbacks', 'chev-sec-callbacks', false);
       setAccordionState('sec-notes', 'chev-sec-notes', false);
       setAccordionState('sec-cut', 'chev-sec-cut', false);
 
@@ -3391,6 +3452,9 @@ self.addEventListener('fetch', (event) => {
       updateWordCountEstimate();
       updateJokeNavButtons();
 
+      // Snapshot initial state so browsing with ← / → doesn't mutate untouched jokes
+      state.editingJokeInitialSnapshot = isNew ? null : JSON.stringify(getJokeEditorDraftData());
+
       const scrollBody = document.getElementById('jokeModalScrollBody');
       if (scrollBody) scrollBody.scrollTop = 0;
 
@@ -3399,14 +3463,14 @@ self.addEventListener('fetch', (event) => {
       updateRichToolbarState();
     }
 
-        function closeJokeModal() {
+    function closeJokeModal() {
       stopJokeTimer(false);
       closeAnimatedModal('jokeModal', () => {
         state.editingJokeId = null;
+        state.editingJokeInitialSnapshot = null;
         lastEditorRange = null;
       });
     }
-
 
     function updateJokeNavButtons() {
       const navWrap = document.getElementById('jokeNavControls');
@@ -3417,7 +3481,7 @@ self.addEventListener('fetch', (event) => {
         navWrap.classList.remove('flex');
         return;
       }
-      const list = getFilteredJokes();
+      const list = getNavigableJokesList();
       const idx = list.findIndex(j => j.id === state.editingJokeId);
       if (idx === -1 || list.length <= 1) {
         navWrap.classList.add('hidden');
@@ -3432,15 +3496,16 @@ self.addEventListener('fetch', (event) => {
 
     function navigateEditingJoke(delta) {
       if (!state.editingJokeId) return;
-      const list = getFilteredJokes();
+      const list = getNavigableJokesList();
       const idx = list.findIndex(j => j.id === state.editingJokeId);
       const nextIdx = idx + delta;
       if (nextIdx < 0 || nextIdx >= list.length) return;
+      const targetId = list[nextIdx].id;
       saveJokeFromModal(true);
       const scrollBody = document.getElementById('jokeModalScrollBody');
       if (scrollBody) scrollBody.style.opacity = '0.35';
       setTimeout(() => {
-        openJokeModal(list[nextIdx].id);
+        openJokeModal(targetId);
         if (scrollBody) scrollBody.style.opacity = '1';
       }, 90);
     }
@@ -4102,10 +4167,22 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Stage Performance Tally & Punch-Up Refinement Helpers
-        function adjustEditingJokeStat(key, delta) {
-      if (!state.editingJokeStats) state.editingJokeStats = { worked: 0, kinda: 0, bombed: 0 };
+            function adjustEditingJokeStat(key, delta) {
+      if (!state.editingJokeStats) {
+        state.editingJokeStats = { worked: 0, kinda: 0, bombed: 0, unrated: 0 };
+      }
       state.editingJokeStats[key] = Math.max(0, (state.editingJokeStats[key] || 0) + delta);
-      if (delta > 0) state.editingJokeLastTestedAt = Date.now();
+      const totalReps =
+        (state.editingJokeStats.worked || 0) +
+        (state.editingJokeStats.kinda || 0) +
+        (state.editingJokeStats.bombed || 0) +
+        (state.editingJokeStats.unrated || 0);
+
+      if (totalReps === 0) {
+        state.editingJokeLastTestedAt = null;
+      } else if (delta > 0) {
+        state.editingJokeLastTestedAt = Date.now();
+      }
       renderEditingJokePerformance();
     }
 
@@ -4285,63 +4362,37 @@ self.addEventListener('fetch', (event) => {
       renderEditingJokeCallbacks();
     }
 
-    function saveJokeFromModal(silent = false) {
-      const title = document.getElementById('editJokeTitle').value.trim() || 'Untitled Bit';
-      const status = document.getElementById('editJokeStatus').value;
-      let rawMin = Math.max(0, parseInt(document.getElementById('editJokeMin').value, 10) || 0);
-      let rawSec = Math.max(0, parseInt(document.getElementById('editJokeSec').value, 10) || 0);
-      const totalSec = rawMin * 60 + rawSec;
-      const minutes = Math.floor(totalSec / 60);
-      const seconds = totalSec % 60;
+        function saveJokeFromModal(silent = false) {
+      const draft = getJokeEditorDraftData();
+      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
+      const existingJoke = existingIdx !== -1 ? state.jokes[existingIdx] : null;
+      const hasChanges = !existingJoke || JSON.stringify(draft) !== state.editingJokeInitialSnapshot;
 
-      const premise = document.getElementById('editJokePremise').value.trim();
-const body = document.getElementById('editJokeBody').innerHTML.replace(/\u200B/g, '');
-        const cuttingRoom = document.getElementById('editJokeCutFloor').value.trim();
+      // Skip saving untouched jokes during ← / → navigation so updatedAt & sort order stay intact
+      if (silent && existingJoke && !hasChanges) {
+        return;
+      }
 
       const payload = {
         id: state.editingJokeId || uid('j'),
-        title,
-        status,
-        minutes,
-        seconds,
-        tags: [...state.editingJokeTags],
-        premise,
-        body,
-        alternates: state.editingJokeAlts.map(a => ({ ...a })),
-        cuttingRoom,
-                stats: {
-          worked: state.editingJokeStats?.worked || 0,
-          kinda: state.editingJokeStats?.kinda || 0,
-          bombed: state.editingJokeStats?.bombed || 0,
-          unrated: state.editingJokeStats?.unrated || 0
-        },
-                punchUps: (state.editingJokePunchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] })),
-        inspo: {
-          sources: [...(state.editingJokeInspoSources || [])],
-          note: (document.getElementById('editJokeInspoNote')?.value || '').trim()
-        },
-        callbackIds: [...(state.editingJokeCallbacks || [])],
-        notes: (document.getElementById('editJokeNotes')?.value || '').trim(),
-        lastTestedAt: state.editingJokeLastTestedAt || null,
-        updatedAt: Date.now()
-
+        ...draft,
+        updatedAt: (existingJoke && !hasChanges) ? (existingJoke.updatedAt || Date.now()) : Date.now()
       };
 
-
-      if (state.editingJokeId) {
-        const idx = state.jokes.findIndex(j => j.id === state.editingJokeId);
-        if (idx !== -1) state.jokes[idx] = payload;
+      if (existingJoke) {
+        state.jokes[existingIdx] = payload;
         if (!silent) showToast('Joke updated!', 'success');
       } else {
         state.jokes.unshift(payload);
         if (!silent) showToast('New joke added to library!', 'success');
       }
 
+      state.editingJokeInitialSnapshot = JSON.stringify(draft);
       saveState();
       if (!silent) closeJokeModal();
       renderJokesView();
     }
-
+    
     function confirmDeleteEditingJoke() {
       if (!state.editingJokeId) return;
       showConfirmModal({
