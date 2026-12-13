@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Orbit" />
-  <meta name="theme-color" content="#f8f7fc" />
+  <meta name="theme-color" content="#f7f5fc" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Orbit — Personal CRM</title>
 
   <!-- Tailwind CSS -->
@@ -295,9 +297,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Toast Banner -->
+    <!-- Toast Banner -->
   <div id="toast-pill" class="fixed top-4 left-1/2 z-[100] px-4 py-2.5 rounded-full ios-glass border border-purple-300/40 dark:border-purple-400/30 shadow-xl flex items-center gap-2 text-sm font-semibold whitespace-nowrap max-w-[92vw] truncate">
-    <span id="toast-icon">✨</span>
+    <span id="toast-icon" class="inline-flex items-center justify-center shrink-0"></span>
     <span id="toast-text">Saved</span>
   </div>
 
@@ -305,7 +307,9 @@
   <header class="sticky top-0 z-30 ios-glass border-b border-[var(--card-border)] pt-safe px-4 pb-3">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-2xl btn-pastel-primary flex items-center justify-center text-lg shadow-sm shrink-0">🪐</div>
+        <div class="w-9 h-9 rounded-2xl btn-pastel-primary flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10.4 21.9a10 10 0 0 0 9.941-15.416"/><path d="M13.5 2.1a10 10 0 0 0-9.841 15.416"/></svg>
+        </div>
         <div class="min-w-0">
           <h1 id="header-title" class="text-lg font-extrabold tracking-tight leading-tight truncate">Orbit</h1>
           <p id="header-subtitle" class="text-[11px] font-medium text-[var(--text-secondary)] truncate">Loading circle...</p>
@@ -314,12 +318,12 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" aria-label="Toggle Light/Dark Mode" class="w-10 h-10 rounded-2xl ios-card flex items-center justify-center text-base active:scale-95 transition">
-          <span id="theme-icon">🌙</span>
+        <button onclick="toggleTheme()" aria-label="Toggle Light/Dark Mode" class="w-10 h-10 rounded-2xl ios-card flex items-center justify-center active:scale-95 transition">
+          <span id="theme-icon" class="inline-flex items-center justify-center"></span>
         </button>
         <!-- Full New Card Button -->
         <button onclick="openEditSheet(null)" class="px-3.5 h-10 rounded-2xl btn-pastel-primary text-sm font-bold flex items-center gap-1.5 active:scale-95 transition">
-          <span class="text-base leading-none">+</span>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>New Card</span>
         </button>
       </div>
@@ -333,32 +337,31 @@
 
   <!-- Floating Quick Capture Button (Visible on People & Calendar tabs) -->
   <button id="quick-capture-fab" onclick="openQuickCapture()" class="fixed right-4 bottom-24 z-30 px-4 py-3.5 rounded-full btn-pastel-primary flex items-center gap-2 font-bold text-sm shadow-2xl active:scale-95 transition">
-    <span class="text-base">⚡</span>
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     <span>Quick Add</span>
   </button>
 
   <!-- Bottom iOS Tab Bar -->
   <nav class="fixed bottom-0 inset-x-0 z-30 ios-glass border-t border-[var(--card-border)] pb-safe pt-2 px-2">
     <div class="max-w-lg mx-auto grid grid-cols-5 gap-1">
-      <button onclick="switchTab('people')" data-tab="people" class="tab-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-        <span class="text-xl leading-none mb-1">👥</span>
+      <button onclick="switchTab('people')" data-tab="people" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span class="text-[10px] font-bold">People</span>
       </button>
-      <button onclick="switchTab('calendar')" data-tab="calendar" class="tab-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-        <span class="text-xl leading-none mb-1">🗓️</span>
+      <button onclick="switchTab('calendar')" data-tab="calendar" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span class="text-[10px] font-bold">Calendar</span>
       </button>
-      <button onclick="switchTab('circles')" data-tab="circles" class="tab-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-        <span class="text-xl leading-none mb-1">🫧</span>
+      <button onclick="switchTab('circles')" data-tab="circles" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
         <span class="text-[10px] font-bold">Circles</span>
       </button>
-      <button onclick="switchTab('archive')" data-tab="archive" class="tab-btn relative flex flex-col items-center justify-center py-1 rounded-2xl transition">
-        <span class="text-xl leading-none mb-1">📦</span>
+      <button onclick="switchTab('archive')" data-tab="archive" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
         <span class="text-[10px] font-bold">Archive</span>
-        <span id="archive-badge" class="hidden absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-rose-400 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
-      <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-        <span class="text-xl leading-none mb-1">⚙️</span>
+      <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span class="text-[10px] font-bold">Settings</span>
       </button>
     </div>
@@ -372,8 +375,11 @@
     <div class="sheet-panel w-full max-w-lg rounded-t-[32px] ios-glass border-t border-[var(--card-border)] p-5 pb-safe max-h-[90vh] overflow-y-auto">
       <div class="w-10 h-1.5 rounded-full bg-gray-400/40 mx-auto mb-4"></div>
       <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-lg font-extrabold">⚡ Quick Capture</h2>
+                <div>
+          <h2 class="text-lg font-extrabold flex items-center gap-1.5">
+            <svg class="w-5 h-5 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Quick Capture</span>
+          </h2>
           <p class="text-xs text-[var(--text-secondary)]">Log someone in seconds — expand anytime</p>
         </div>
         <button onclick="closeQuickCapture()" class="w-8 h-8 rounded-full bg-black/10 dark:bg-white/10 flex items-center justify-center font-bold text-sm">✕</button>
@@ -790,13 +796,16 @@
       }
     };
 
-    // UI Transient State
+        // UI Transient State
     let currentTab = 'people';
     let searchQuery = '';
     let activeFilter = 'all'; // all, comic, friend, show, flagged
-    let activeSort = 'az'; // az, recent_added, recent_met
+    let activeSort = 'az'; // az, recent_added
+    let remindersExpanded = false;
+    let settingsOpen = { backup: false, tags: false, notes: false };
     let expandedQuickId = null;
     let activeViewPersonId = null;
+    let pendingCopyText = '';
     let editState = {
       personId: null,
       draft: null,
@@ -813,6 +822,51 @@
 
     // HSV state for Custom Tag Color Studio (H: 0-360, S: 0-100, V: 0-100)
     let pickerState = { h: 265, s: 46, v: 92 };
+
+    // Uniform Outline SVG Icon Library (100% offline, consistent 2px stroke)
+    const ICONS = {
+      sparkles: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M5 19l.9 2.1L8 22l-2.1.9L5 25l-.9-2.1L2 22l2.1-.9L5 19z" transform="translate(0 -3)"/><path d="M19 15l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7.7-1.7z"/>',
+      moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      search: '<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>',
+      mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>',
+      ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/>',
+      heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+      flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+      bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>',
+      message: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+      mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/>',
+      camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+      calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+      mapPin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+      globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+      cake: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3M12 8v3M17 8v3"/>',
+      archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+      trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+      rotateCcw: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+      tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+      fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+      contact: '<path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect x="3" y="4" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="2"/>',
+      share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+      eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+      chevronDown: '<polyline points="6 9 12 15 18 9"/>',
+      chevronUp: '<polyline points="18 15 12 9 6 15"/>'
+    };
+
+    function icon(name, cls = 'w-4 h-4') {
+      const body = ICONS[name] || ICONS.sparkles;
+      return `<svg class="${cls} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+    }
 
     /* =========================================================================
        STORAGE & INITIALIZATION
@@ -857,7 +911,6 @@
         console.warn('LocalStorage write failed:', e);
       }
       updateVenueDatalist();
-      updateArchiveBadge();
     }
 
     /* =========================================================================
@@ -1023,10 +1076,18 @@
     /* =========================================================================
        TOAST, THEME & KEYBOARD ERGONOMICS
        ========================================================================= */
-    let toastTimer = null;
-    function showToast(msg, icon = '✨') {
+        let toastTimer = null;
+    function showToast(msg, iconKey = 'sparkles') {
       const pill = document.getElementById('toast-pill');
-      document.getElementById('toast-icon').textContent = icon;
+      const emojiMap = {
+        '✨': 'sparkles', '✅': 'check', '⚡': 'zap', '🔗': 'link',
+        '🗑️': 'trash', '📦': 'archive', '🌱': 'rotateCcw', '🏷️': 'tag',
+        '🎨': 'sparkles', '💾': 'download', '🎉': 'check', '⚠️': 'alert',
+        '✏️': 'fileText', '🚩': 'flag', '📝': 'fileText', '📤': 'share',
+        '📋': 'copy', '📇': 'contact', '🗓️': 'calendar', '☑️': 'check', '🏡': 'home'
+      };
+      const resolved = emojiMap[iconKey] || (ICONS[iconKey] ? iconKey : 'sparkles');
+      document.getElementById('toast-icon').innerHTML = icon(resolved, 'w-4 h-4 text-purple-500 dark:text-purple-300');
       document.getElementById('toast-text').textContent = msg;
       pill.classList.add('show');
       clearTimeout(toastTimer);
@@ -1036,7 +1097,7 @@
     function applyTheme() {
       const isDark = state.settings.theme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
-      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-icon').innerHTML = icon(isDark ? 'sun' : 'moon', 'w-5 h-5');
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute('content', isDark ? '#12101a' : '#f7f5fc');
     }
@@ -1093,19 +1154,7 @@
       if (dl) dl.innerHTML = venues.map(v => `<option value="${escapeHTML(v)}"></option>`).join('');
     }
 
-    function updateArchiveBadge() {
-      const count = state.people.filter(p => p.archived).length;
-      const badge = document.getElementById('archive-badge');
-      if (!badge) return;
-      if (count > 0) {
-        badge.textContent = count;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    /* =========================================================================
+        /* =========================================================================
        BIDIRECTIONAL CONNECTION ENGINE
        ========================================================================= */
     function syncReciprocalConnections(personId, oldConns, newConns) {
@@ -1116,7 +1165,8 @@
           const other = getPersonById(oc.targetId);
           if (other) {
             const recType = getConnMeta(oc.type).reciprocal;
-            other.connections = (other.connections || []).filter(c => !(c.targetId === personId && c.type === recType));
+            const matchTypes = recType === 'sibling' ? ['sibling', 'brother', 'sister'] : [recType];
+            other.connections = (other.connections || []).filter(c => !(c.targetId === personId && matchTypes.includes(c.type)));
           }
         }
       });
@@ -1127,8 +1177,9 @@
         const other = getPersonById(nc.targetId);
         if (!other) return;
         const recType = getConnMeta(nc.type).reciprocal;
+        const matchTypes = recType === 'sibling' ? ['sibling', 'brother', 'sister'] : [recType];
         other.connections = other.connections || [];
-        const exists = other.connections.some(c => c.targetId === personId && c.type === recType);
+        const exists = other.connections.some(c => c.targetId === personId && matchTypes.includes(c.type));
         if (!exists) {
           other.connections.push({ targetId: personId, type: recType });
         }
@@ -1226,11 +1277,9 @@
       return haystack.includes(needle);
     }
 
-    function renderPeopleTab() {
-      const main = document.getElementById('app-main');
-      const followUps = getFollowUpItems();
+    
+          function buildPeopleResultsHTML() {
       const q = searchQuery.trim();
-
       const activePeople = state.people.filter(p => !p.archived);
       const archivedMatches = q ? state.people.filter(p => p.archived && matchesSearch(p, q)) : [];
 
@@ -1245,34 +1294,71 @@
 
       filtered.sort((a, b) => {
         if (activeSort === 'recent_added') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-        if (activeSort === 'recent_met') return (b.dateMet || '').localeCompare(a.dateMet || '');
         return (a.name || '').localeCompare(b.name || '');
       });
 
+      return `
+        <!-- Hidden Archive Search Discovery Banner -->
+        ${q && archivedMatches.length ? `
+          <div class="sec-lavender rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold">
+              ${filtered.length === 0 ? `0 active results, but <strong>(${archivedMatches.length})</strong> found in Archive` : `Also found <strong>(${archivedMatches.length})</strong> match in Archive`}
+            </div>
+            <button onclick="openArchivedSearchMatch('${archivedMatches[0].id}')" class="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-700 dark:text-purple-200 text-xs font-bold shrink-0 active:scale-95">
+              Open ${archivedMatches.length === 1 ? escapeHTML(archivedMatches[0].name.split(' ')[0]) : 'Archive'}
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- People Cards List -->
+        <div class="space-y-2.5">
+          ${filtered.length ? filtered.map(p => renderPersonListCard(p)).join('') : `
+            <div class="ios-card rounded-3xl p-8 text-center space-y-2">
+              <div class="w-11 h-11 rounded-2xl bg-purple-500/10 text-purple-500 flex items-center justify-center mx-auto">${icon('sparkles', 'w-5 h-5')}</div>
+              <div class="font-bold text-sm">No matching people</div>
+              <p class="text-xs text-[var(--text-secondary)]">Tap <strong>Quick Add</strong> or <strong>New Card</strong> to log someone new.</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderPeopleTab() {
+      const main = document.getElementById('app-main');
+      const followUps = getFollowUpItems();
+      const visibleFollowUps = remindersExpanded ? followUps : followUps.slice(0, 2);
+
       const filters = [
-        { id: 'all', label: 'All', emoji: '✨' },
-        { id: 'comic', label: 'Comics', emoji: '🎤' },
-        { id: 'show', label: 'Hosts Show', emoji: '🎭' },
-        { id: 'friend', label: 'Friends', emoji: '💚' },
-        { id: 'flagged', label: 'Flagged', emoji: '🚩' }
+        { id: 'all', label: 'All', iconName: 'sparkles' },
+        { id: 'comic', label: 'Comics', iconName: 'mic' },
+        { id: 'show', label: 'Hosts Show', iconName: 'ticket' },
+        { id: 'friend', label: 'Friends', iconName: 'heart' },
+        { id: 'flagged', label: 'Flagged', iconName: 'flag' }
       ];
 
       main.innerHTML = `
         <div class="space-y-3.5">
-          <!-- Follow-Up Notification Banner (72h Auto + Manual Flags) -->
+          <!-- Follow-Up Notification Banner (2-item preview + Expand + Clear All) -->
           ${followUps.length ? `
             <div class="sec-lemon rounded-3xl p-3.5 space-y-2 shadow-sm">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
-                  <span>🔔</span> Reach Out & Reminders (${followUps.length})
+                  ${icon('bell', 'w-3.5 h-3.5')}
+                  <span>Reach Out & Reminders (${followUps.length})</span>
                 </span>
+                ${followUps.length > 1 ? `
+                  <button onclick="confirmClearAllFollowUps()" class="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-900 dark:text-amber-100 text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition">
+                    ${icon('trash', 'w-3 h-3')}
+                    <span>Clear All</span>
+                  </button>
+                ` : ''}
               </div>
               <div class="space-y-2">
-                ${followUps.map(item => `
+                ${visibleFollowUps.map(item => `
                   <div class="bg-white/80 dark:bg-black/25 rounded-2xl p-2.5 flex items-center justify-between gap-2">
                     <button onclick="openProfileView('${item.person.id}')" class="text-left flex-1 min-w-0">
                       <div class="text-xs font-extrabold flex items-center gap-1.5 truncate">
-                        <span>${item.kind === '72h' ? '⏳' : '🚩'}</span>
+                        <span class="text-amber-600 dark:text-amber-300">${icon(item.kind === '72h' ? 'clock' : 'flag', 'w-3.5 h-3.5')}</span>
                         <span class="truncate">${escapeHTML(item.title)}</span>
                       </div>
                       <p class="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">${escapeHTML(item.detail)}</p>
@@ -1283,20 +1369,25 @@
                   </div>
                 `).join('')}
               </div>
+              ${followUps.length > 2 ? `
+                <button onclick="remindersExpanded = !remindersExpanded; renderPeopleTab();" class="w-full py-2 rounded-2xl bg-amber-500/15 text-amber-900 dark:text-amber-100 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+                  <span>${remindersExpanded ? 'Show less' : `Show ${followUps.length - 2} more`}</span>
+                  ${icon(remindersExpanded ? 'chevronUp' : 'chevronDown', 'w-3.5 h-3.5')}
+                </button>
+              ` : ''}
             </div>
           ` : ''}
 
-          <!-- Search Bar + Sort -->
+          <!-- Search Bar + Sort (Alphabetical & Newest Only) -->
           <div class="flex items-center gap-2">
             <div class="relative flex-1 min-w-0">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm opacity-60">🔍</span>
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] opacity-70 pointer-events-none">${icon('search', 'w-4 h-4')}</span>
               <input id="people-search-input" type="search" value="${escapeHTML(searchQuery)}" oninput="onSearchInput(this.value)"
                 placeholder="Search name, venue, notes, date..." class="ios-input !pl-9 !py-2.5 text-sm" />
             </div>
-            <select onchange="activeSort=this.value; renderPeopleTab();" aria-label="Sort contacts"
+            <select onchange="activeSort=this.value; renderPeopleResultsOnly();" aria-label="Sort contacts"
               class="ios-card rounded-2xl px-2.5 h-[44px] text-xs font-bold bg-[var(--card-bg)] text-[var(--text-primary)] outline-none shrink-0">
               <option value="az" ${activeSort === 'az' ? 'selected' : ''}>A–Z</option>
-              <option value="recent_met" ${activeSort === 'recent_met' ? 'selected' : ''}>Met Date</option>
               <option value="recent_added" ${activeSort === 'recent_added' ? 'selected' : ''}>Newest</option>
             </select>
           </div>
@@ -1307,49 +1398,30 @@
               const active = activeFilter === f.id;
               return `
                 <button onclick="activeFilter='${f.id}'; renderPeopleTab();"
-                  class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition active:scale-95 shrink-0 ${active ? 'btn-pastel-primary' : 'ios-card text-[var(--text-secondary)]'}">
-                  ${f.emoji} ${f.label}
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition active:scale-95 shrink-0 ${active ? 'btn-pastel-primary' : 'ios-card text-[var(--text-secondary)]'}">
+                  ${icon(f.iconName, 'w-3.5 h-3.5')}
+                  <span>${f.label}</span>
                 </button>
               `;
             }).join('')}
           </div>
 
-          <!-- Hidden Archive Search Discovery Banner -->
-          ${q && archivedMatches.length ? `
-            <div class="sec-lavender rounded-2xl p-3 flex items-center justify-between gap-2">
-              <div class="text-xs font-semibold">
-                ${filtered.length === 0 ? `0 active results, but <strong>(${archivedMatches.length})</strong> found in Archive` : `Also found <strong>(${archivedMatches.length})</strong> match in Archive`}
-              </div>
-              <button onclick="openArchivedSearchMatch('${archivedMatches[0].id}')" class="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-700 dark:text-purple-200 text-xs font-bold shrink-0 active:scale-95">
-                Open ${archivedMatches.length === 1 ? escapeHTML(archivedMatches[0].name.split(' ')[0]) : 'Archive'}
-              </button>
-            </div>
-          ` : ''}
-
-          <!-- People Cards List -->
-          <div class="space-y-2.5">
-            ${filtered.length ? filtered.map(p => renderPersonListCard(p)).join('') : `
-              <div class="ios-card rounded-3xl p-8 text-center space-y-2">
-                <div class="text-3xl">🌱</div>
-                <div class="font-bold text-sm">No matching people</div>
-                <p class="text-xs text-[var(--text-secondary)]">Tap <strong>⚡ Quick Add</strong> or <strong>+ New Card</strong> to log someone new.</p>
-              </div>
-            `}
+          <!-- Dynamic Results Container (updates without re-creating search input) -->
+          <div id="people-results-wrap" class="space-y-3.5">
+            ${buildPeopleResultsHTML()}
           </div>
         </div>
       `;
     }
 
+    function renderPeopleResultsOnly() {
+      const wrap = document.getElementById('people-results-wrap');
+      if (wrap) wrap.innerHTML = buildPeopleResultsHTML();
+    }
+
     function onSearchInput(val) {
       searchQuery = val;
-      const input = document.getElementById('people-search-input');
-      const caret = input ? input.selectionStart : val.length;
-      renderPeopleTab();
-      const refreshed = document.getElementById('people-search-input');
-      if (refreshed) {
-        refreshed.focus();
-        refreshed.setSelectionRange(caret, caret);
-      }
+      renderPeopleResultsOnly();
     }
 
     function openArchivedSearchMatch(id) {
@@ -1368,7 +1440,35 @@
       else if (p.reminder) p.reminder.active = false;
       saveState();
       renderPeopleTab();
-      showToast('Marked as done!', '✅');
+      showToast('Marked as done!', 'check');
+    }
+
+    function confirmClearAllFollowUps() {
+      const count = getFollowUpItems().length;
+      if (!count) return;
+      openActionModal(`
+        <div class="space-y-3 text-center">
+          <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">${icon('bell', 'w-5 h-5')}</div>
+          <h3 class="font-extrabold text-base">Clear all ${count} reminders?</h3>
+          <p class="text-xs text-[var(--text-secondary)]">This dismisses all currently due check-ins and flagged reminders.</p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="closeActionModal()" class="py-2.5 rounded-2xl ios-card text-xs font-bold">Cancel</button>
+            <button onclick="clearAllFollowUps()" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold">Clear All</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function clearAllFollowUps() {
+      getFollowUpItems().forEach(item => {
+        if (item.kind === '72h') item.person.dismissed72h = true;
+        else if (item.person.reminder) item.person.reminder.active = false;
+      });
+      remindersExpanded = false;
+      saveState();
+      closeActionModal();
+      renderPeopleTab();
+      showToast('All reminders cleared!', 'check');
     }
 
     function renderPersonListCard(p) {
@@ -1379,8 +1479,8 @@
 
       return `
         <div class="ios-card rounded-[24px] overflow-hidden transition">
-          <!-- Click once = Quick View slide open | Double-click = Full Profile -->
-          <div onclick="handlePersonRowClick('${p.id}')" ondblclick="openProfileView('${p.id}')"
+          <!-- Click once = Quick View slide open | Double-tap = Full Profile -->
+          <div onclick="handlePersonRowClick('${p.id}')"
             class="p-3.5 flex items-center gap-3 cursor-pointer select-none active:bg-black/5 dark:active:bg-white/5 transition">
             <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${getAvatarGradient(p.name)} flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
               ${escapeHTML(getInitials(p.name))}
@@ -1390,19 +1490,19 @@
               <div class="flex items-center gap-1.5">
                 <h3 class="font-extrabold text-[15px] truncate">${escapeHTML(p.name)}</h3>
                 ${p.nickname ? `<span class="text-xs text-[var(--text-secondary)] truncate">“${escapeHTML(p.nickname)}”</span>` : ''}
-                ${p.isComic ? `<span title="Comedian" class="text-xs shrink-0">🎤</span>` : ''}
-                ${p.reminder?.active ? `<span title="Flagged Reminder" class="text-xs shrink-0">🚩</span>` : ''}
+                ${p.isComic ? `<span title="Comedian" class="text-cyan-600 dark:text-cyan-300 shrink-0">${icon('mic', 'w-3.5 h-3.5')}</span>` : ''}
+                ${p.reminder?.active ? `<span title="Flagged Reminder" class="text-amber-600 dark:text-amber-300 shrink-0">${icon('flag', 'w-3.5 h-3.5')}</span>` : ''}
               </div>
 
-              <div class="text-xs text-[var(--text-secondary)] truncate mt-0.5">
-                ${p.whereMet ? `📍 ${escapeHTML(p.whereMet)}` : 'Tap to expand details'}
-                ${p.dateMet ? ` • ${formatShortDate(p.dateMet)}` : ''}
+              <div class="text-xs text-[var(--text-secondary)] truncate mt-0.5 flex items-center gap-1">
+                ${p.whereMet ? `${icon('mapPin', 'w-3 h-3 opacity-70')}<span class="truncate">${escapeHTML(p.whereMet)}</span>` : '<span>Tap to expand details</span>'}
+                ${p.dateMet ? `<span class="shrink-0">• ${formatShortDate(p.dateMet)}</span>` : ''}
               </div>
 
               ${tags.length || avoids.length || exes.length ? `
                 <div class="flex items-center flex-wrap gap-1 mt-1.5">
                   ${tags.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${getTagPillStyle(t.color)}">${escapeHTML(t.name)}</span>`).join('')}
-                  ${avoids.length ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-400/30">⚠️ Drama Radar</span>` : ''}
+                  ${avoids.length ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-400/30">${icon('alert', 'w-3 h-3')}<span>Drama Radar</span></span>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -1416,15 +1516,15 @@
           <div class="accordion-body ${isExpanded ? 'open' : ''}">
             <div class="accordion-inner">
               <div class="px-3.5 pb-3.5 pt-1 border-t border-[var(--card-border)] space-y-2.5 bg-purple-50/40 dark:bg-white/[0.02]">
-                ${p.visualCue ? `<div class="text-xs"><span class="font-bold text-[var(--text-secondary)]">👀 Spot them:</span> ${escapeHTML(p.visualCue)}</div>` : ''}
-                ${p.icebreaker ? `<div class="sec-peach rounded-2xl p-2.5 text-xs"><span class="font-bold">💬 Next time:</span> ${escapeHTML(p.icebreaker)}</div>` : ''}
+                ${p.visualCue ? `<div class="text-xs flex items-start gap-1.5"><span class="text-[var(--text-secondary)] mt-0.5">${icon('eye', 'w-3.5 h-3.5')}</span><span><strong class="text-[var(--text-secondary)]">Spot them:</strong> ${escapeHTML(p.visualCue)}</span></div>` : ''}
+                ${p.icebreaker ? `<div class="sec-peach rounded-2xl p-2.5 text-xs flex items-start gap-1.5"><span class="text-amber-700 dark:text-amber-300 mt-0.5">${icon('message', 'w-3.5 h-3.5')}</span><span><strong>Next time:</strong> ${escapeHTML(p.icebreaker)}</span></div>` : ''}
 
                 <!-- Quick Tap Actions -->
                 <div class="flex items-center flex-wrap gap-1.5">
-                  ${p.phone ? `<button onclick="openPhoneAction('${escapeHTML(p.phone)}', '${escapeHTML(p.name)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold active:scale-95">📞 Call / Text</button>` : ''}
-                  ${p.email ? `<a href="mailto:${encodeURIComponent(p.email)}" class="px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold active:scale-95">✉️ Mail</a>` : ''}
-                  ${p.socials?.instagram ? `<a href="${formatSocialUrl('instagram', p.socials.instagram)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-pink-500/15 text-pink-700 dark:text-pink-300 text-xs font-bold active:scale-95">📸 IG</a>` : ''}
-                  ${p.hostsShow && p.show?.title ? `<button onclick="exportShowIcs('${p.id}')" class="px-3 py-1.5 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-bold active:scale-95">🗓️ Show .ics</button>` : ''}
+                  ${p.phone ? `<button onclick="openPhoneActionById('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold active:scale-95">${icon('phone', 'w-3.5 h-3.5')}<span>Call / Text</span></button>` : ''}
+                  ${p.email ? `<a href="mailto:${encodeURIComponent(p.email)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold active:scale-95">${icon('mail', 'w-3.5 h-3.5')}<span>Mail</span></a>` : ''}
+                  ${p.socials?.instagram ? `<a href="${formatSocialUrl('instagram', p.socials.instagram)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-500/15 text-pink-700 dark:text-pink-300 text-xs font-bold active:scale-95">${icon('camera', 'w-3.5 h-3.5')}<span>IG</span></a>` : ''}
+                  ${p.hostsShow && p.show?.title ? `<button onclick="exportShowIcs('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-bold active:scale-95">${icon('calendar', 'w-3.5 h-3.5')}<span>Show .ics</span></button>` : ''}
                 </div>
 
                 <!-- Action Buttons Row -->
@@ -1432,8 +1532,9 @@
                   <button onclick="openProfileView('${p.id}')" class="col-span-2 py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold active:scale-95 transition">
                     Open Full Card
                   </button>
-                  <button onclick="openShareSheet('${p.id}')" class="py-2.5 rounded-2xl ios-card text-xs font-bold text-purple-600 dark:text-purple-300 active:scale-95 transition">
-                    Share
+                  <button onclick="openShareSheet('${p.id}')" class="py-2.5 rounded-2xl ios-card text-xs font-bold text-purple-600 dark:text-purple-300 inline-flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    ${icon('share', 'w-3.5 h-3.5')}
+                    <span>Share</span>
                   </button>
                 </div>
               </div>
@@ -1453,7 +1554,7 @@
       }
       lastTapInfo = { id, time: now };
       expandedQuickId = expandedQuickId === id ? null : id;
-      renderPeopleTab();
+      renderPeopleResultsOnly();
     }
 
     /* =========================================================================
@@ -1798,140 +1899,162 @@
     /* =========================================================================
        5. SETTINGS TAB (THEME, JSON BACKUP, APPLE NOTES STUDIO, TAG COLOR STUDIO)
        ========================================================================= */
+        function toggleSettingsSection(key, btn) {
+      settingsOpen[key] = !settingsOpen[key];
+      toggleViewAccordion(btn);
+    }
+
     function renderSettingsTab() {
       const main = document.getElementById('app-main');
       const currentHex = hsvToHex(pickerState.h, pickerState.s, pickerState.v);
-      const hasDemo = state.people.some(p => p.isDemo);
 
       main.innerHTML = `
-        <div class="space-y-4">
+        <div class="space-y-3.5">
           <!-- Appearance -->
           <div class="ios-card rounded-[28px] p-4 flex items-center justify-between">
-            <div>
-              <div class="font-extrabold text-sm">🎨 Dark Mode</div>
-              <div class="text-xs text-[var(--text-secondary)]">Soft pastel palette adapts automatically</div>
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
+                ${icon(state.settings.theme === 'dark' ? 'moon' : 'sun', 'w-4 h-4')}
+              </div>
+              <div>
+                <div class="font-extrabold text-sm">Dark Mode</div>
+                <div class="text-xs text-[var(--text-secondary)]">Soft pastel palette adapts automatically</div>
+              </div>
             </div>
             <div onclick="toggleTheme()" class="ios-switch ${state.settings.theme === 'dark' ? 'on' : ''}"></div>
           </div>
 
-          <!-- JSON Backup & Restore -->
-          <div class="sec-sky rounded-[28px] p-4 space-y-3">
-            <div>
-              <div class="font-extrabold text-sm">💾 JSON Backup & Restore</div>
-              <div class="text-xs text-[var(--text-secondary)] mt-0.5">
-                ${state.settings.lastBackup ? `Last backup: ${new Date(state.settings.lastBackup).toLocaleString()}` : 'No JSON backup exported yet'}
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <button onclick="exportJsonBackup()" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold active:scale-95">Download Backup</button>
-              <button onclick="document.getElementById('json-import-input').click()" class="py-2.5 rounded-2xl ios-card text-xs font-bold active:scale-95">Import JSON</button>
-            </div>
-          </div>
-
-          <!-- Custom Vibe Tags & Auto-Contrast Color Studio -->
-          <div class="sec-lavender rounded-[28px] p-4 space-y-3">
-            <div>
-              <div class="font-extrabold text-sm">🏷️ Custom Vibe Tags & Color Studio</div>
-              <div class="text-xs text-[var(--text-secondary)] mt-0.5">
-                Drag smoothly across the color pad & hue slider — text & border contrast auto-adjusts and stays open until you tap Confirm!
-              </div>
-            </div>
-
-            <!-- Existing Tags -->
-            <div class="flex flex-wrap gap-1.5">
-              ${state.tags.map(t => `
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-sm" style="${getTagPillStyle(t.color)}">
-                  <span>${escapeHTML(t.name)}</span>
-                  <button onclick="deleteCustomTag('${t.id}')" class="opacity-80 hover:opacity-100 font-extrabold ml-0.5 leading-none">✕</button>
-                </span>
-              `).join('')}
-            </div>
-
-            <!-- New Tag Color Studio -->
-            <div class="bg-white/75 dark:bg-black/25 rounded-2xl p-3.5 space-y-3 border border-[var(--card-border)]">
-              <div class="flex items-center gap-2 min-w-0">
-                <input id="new-tag-name" type="text" oninput="updatePickerVisuals()" placeholder="New tag (e.g., Booker, Chill, Flaky)" class="ios-input !py-2 text-sm min-w-0" />
-                <span id="picker-preview-pill" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 shadow-sm transition-colors" style="${getTagPillStyle(currentHex)}">Preview</span>
-              </div>
-
-              <!-- 2D Saturation / Brightness Pad -->
-              <div class="space-y-2.5">
-                <div id="custom-color-pad" class="color-pad relative w-full h-36 rounded-2xl overflow-hidden cursor-crosshair border border-black/15 dark:border-white/25"
-                  style="background-color: hsl(${pickerState.h}, 100%, 50%);">
-                  <div class="absolute inset-0" style="background: linear-gradient(to right, #ffffff, transparent);"></div>
-                  <div class="absolute inset-0" style="background: linear-gradient(to top, #000000, transparent);"></div>
-                  <div id="color-pad-cursor" class="absolute w-6 h-6 -ml-3 -mt-3 rounded-full border-[3px] border-white pointer-events-none"
-                    style="background:${currentHex}; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35);"></div>
-                </div>
-
-                <!-- Hue Bar -->
-                <div id="custom-hue-bar" class="color-pad relative w-full h-6 rounded-full cursor-pointer border border-black/15 dark:border-white/25"
-                  style="background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);">
-                  <div id="hue-bar-thumb" class="absolute top-1/2 -translate-y-1/2 -ml-3 w-6 h-6 rounded-full border-[3px] border-white pointer-events-none"
-                    style="left: ${(pickerState.h / 360) * 100}%; background: hsl(${pickerState.h}, 100%, 50%); box-shadow: 0 0 0 1.5px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35);"></div>
-                </div>
-
-                <!-- Quick Pastel Swatches -->
-                <div class="flex items-center justify-between gap-1.5 pt-0.5">
-                  ${PASTEL_PRESETS.map(hex => `
-                    <button type="button" onclick="selectPresetSwatch('${hex}')" class="w-8 h-8 rounded-full border-2 border-white/80 dark:border-white/30 shadow-sm active:scale-90 transition" style="background:${hex};"></button>
-                  `).join('')}
-                </div>
-
-                <div class="flex items-center justify-between gap-2 pt-1">
-                  <span id="picker-hex-label" class="text-xs font-mono font-bold text-[var(--text-secondary)]">${currentHex.toUpperCase()}</span>
-                  <button type="button" onclick="confirmAddCustomTag()" class="px-4 py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold active:scale-95">
-                    Confirm Color & Add Tag
-                  </button>
+          <!-- JSON Backup & Restore (Collapsible) -->
+          <div class="sec-sky rounded-[28px] overflow-hidden">
+            <button type="button" onclick="toggleSettingsSection('backup', this)" class="w-full px-4 py-3.5 flex items-center justify-between font-extrabold text-sm text-left">
+              <span class="flex items-center gap-2">${icon('download', 'w-4 h-4')}<span>JSON Backup & Restore</span></span>
+              <svg class="w-4 h-4 accordion-chevron ${settingsOpen.backup ? 'open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="accordion-body ${settingsOpen.backup ? 'open' : ''}">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 space-y-3">
+                  <div class="text-xs text-[var(--text-secondary)]">
+                    ${state.settings.lastBackup ? `Last backup: ${new Date(state.settings.lastBackup).toLocaleString()}` : 'No JSON backup exported yet'}
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="exportJsonBackup()" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
+                      ${icon('download', 'w-3.5 h-3.5')}<span>Download Backup</span>
+                    </button>
+                    <button onclick="document.getElementById('json-import-input').click()" class="py-2.5 rounded-2xl ios-card text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
+                      ${icon('upload', 'w-3.5 h-3.5')}<span>Import JSON</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Apple Notes Batch Export -->
-          <div class="sec-peach rounded-[28px] p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="font-extrabold text-sm">📝 Export to Apple Notes</div>
-                <div class="text-xs text-[var(--text-secondary)] mt-0.5">Pick specific people or export everyone cleanly separated</div>
+          <!-- Custom Vibe Tags & Auto-Contrast Color Studio (Collapsible) -->
+          <div class="sec-lavender rounded-[28px] overflow-hidden">
+            <button type="button" onclick="toggleSettingsSection('tags', this)" class="w-full px-4 py-3.5 flex items-center justify-between font-extrabold text-sm text-left">
+              <span class="flex items-center gap-2">${icon('tag', 'w-4 h-4')}<span>Custom Vibe Tags & Color Studio</span></span>
+              <svg class="w-4 h-4 accordion-chevron ${settingsOpen.tags ? 'open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="accordion-body ${settingsOpen.tags ? 'open' : ''}">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 space-y-3">
+                  <div class="text-xs text-[var(--text-secondary)]">
+                    Drag across the color pad & hue slider — text & border contrast auto-adjusts and stays open until you tap Confirm.
+                  </div>
+
+                  <!-- Existing Tags -->
+                  <div class="flex flex-wrap gap-1.5">
+                    ${state.tags.map(t => `
+                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-sm" style="${getTagPillStyle(t.color)}">
+                        <span>${escapeHTML(t.name)}</span>
+                        <button onclick="deleteCustomTag('${t.id}')" class="opacity-80 hover:opacity-100 font-extrabold ml-0.5 leading-none">✕</button>
+                      </span>
+                    `).join('')}
+                  </div>
+
+                  <!-- New Tag Color Studio -->
+                  <div class="bg-white/75 dark:bg-black/25 rounded-2xl p-3.5 space-y-3 border border-[var(--card-border)]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <input id="new-tag-name" type="text" oninput="updatePickerVisuals()" placeholder="New tag (e.g., Booker, Chill, Flaky)" class="ios-input !py-2 text-sm min-w-0" />
+                      <span id="picker-preview-pill" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 shadow-sm transition-colors" style="${getTagPillStyle(currentHex)}">Preview</span>
+                    </div>
+
+                    <!-- 2D Saturation / Brightness Pad -->
+                    <div class="space-y-2.5">
+                      <div id="custom-color-pad" class="color-pad relative w-full h-36 rounded-2xl overflow-hidden cursor-crosshair border border-black/15 dark:border-white/25"
+                        style="background-color: hsl(${pickerState.h}, 100%, 50%);">
+                        <div class="absolute inset-0" style="background: linear-gradient(to right, #ffffff, transparent);"></div>
+                        <div class="absolute inset-0" style="background: linear-gradient(to top, #000000, transparent);"></div>
+                        <div id="color-pad-cursor" class="absolute w-6 h-6 -ml-3 -mt-3 rounded-full border-[3px] border-white pointer-events-none"
+                          style="background:${currentHex}; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35);"></div>
+                      </div>
+
+                      <!-- Hue Bar -->
+                      <div id="custom-hue-bar" class="color-pad relative w-full h-6 rounded-full cursor-pointer border border-black/15 dark:border-white/25"
+                        style="background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);">
+                        <div id="hue-bar-thumb" class="absolute top-1/2 -translate-y-1/2 -ml-3 w-6 h-6 rounded-full border-[3px] border-white pointer-events-none"
+                          style="left: ${(pickerState.h / 360) * 100}%; background: hsl(${pickerState.h}, 100%, 50%); box-shadow: 0 0 0 1.5px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35);"></div>
+                      </div>
+
+                      <!-- Quick Pastel Swatches -->
+                      <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                        ${PASTEL_PRESETS.map(hex => `
+                          <button type="button" onclick="selectPresetSwatch('${hex}')" class="w-8 h-8 rounded-full border-2 border-white/80 dark:border-white/30 shadow-sm active:scale-90 transition" style="background:${hex};"></button>
+                        `).join('')}
+                      </div>
+
+                      <div class="flex items-center justify-between gap-2 pt-1">
+                        <span id="picker-hex-label" class="text-xs font-mono font-bold text-[var(--text-secondary)]">${currentHex.toUpperCase()}</span>
+                        <button type="button" onclick="confirmAddCustomTag()" class="px-4 py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold active:scale-95">
+                          Confirm Color & Add Tag
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <button onclick="toggleSelectAllNotesExport()" class="text-xs font-bold text-amber-800 dark:text-amber-200 underline shrink-0">
-                ${selectedNotesExportIds.size === state.people.length ? 'Clear' : 'Select All'}
-              </button>
-            </div>
-
-            <div class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-              ${state.people.map(p => {
-                const checked = selectedNotesExportIds.has(p.id);
-                return `
-                  <label class="flex items-center gap-2.5 bg-white/75 dark:bg-black/25 px-3 py-2 rounded-2xl cursor-pointer">
-                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleNotesExportPerson('${p.id}')" class="w-4 h-4 accent-purple-500 rounded" />
-                    <span class="text-xs font-bold truncate flex-1">${escapeHTML(p.name)} ${p.archived ? '(Archived)' : ''}</span>
-                  </label>
-                `;
-              }).join('')}
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="exportSelectedToAppleNotes(false)" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold active:scale-95">
-                Share Selected (${selectedNotesExportIds.size})
-              </button>
-              <button onclick="exportSelectedToAppleNotes(true)" class="py-2.5 rounded-2xl ios-card text-xs font-bold active:scale-95">
-                Export Everyone
-              </button>
             </div>
           </div>
 
-          <!-- Demo Data Manager -->
-          <div class="ios-card rounded-[28px] p-4 flex items-center justify-between gap-3">
-            <div>
-              <div class="font-extrabold text-sm">🧪 Sample Demo Data</div>
-              <div class="text-xs text-[var(--text-secondary)]">${hasDemo ? 'Clear pre-loaded demo profiles anytime' : 'Reload sample contacts to test features'}</div>
+          <!-- Apple Notes Batch Export (Collapsible) -->
+          <div class="sec-peach rounded-[28px] overflow-hidden">
+            <button type="button" onclick="toggleSettingsSection('notes', this)" class="w-full px-4 py-3.5 flex items-center justify-between font-extrabold text-sm text-left">
+              <span class="flex items-center gap-2">${icon('fileText', 'w-4 h-4')}<span>Export to Apple Notes</span></span>
+              <svg class="w-4 h-4 accordion-chevron ${settingsOpen.notes ? 'open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="accordion-body ${settingsOpen.notes ? 'open' : ''}">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs text-[var(--text-secondary)]">Pick specific people or export everyone cleanly separated</div>
+                    <button onclick="toggleSelectAllNotesExport()" class="text-xs font-bold text-amber-800 dark:text-amber-200 underline shrink-0">
+                      ${selectedNotesExportIds.size === state.people.length ? 'Clear' : 'Select All'}
+                    </button>
+                  </div>
+
+                  <div class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                    ${state.people.map(p => {
+                      const checked = selectedNotesExportIds.has(p.id);
+                      return `
+                        <label class="flex items-center gap-2.5 bg-white/75 dark:bg-black/25 px-3 py-2 rounded-2xl cursor-pointer">
+                          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleNotesExportPerson('${p.id}')" class="w-4 h-4 accent-purple-500 rounded" />
+                          <span class="text-xs font-bold truncate flex-1">${escapeHTML(p.name)} ${p.archived ? '(Archived)' : ''}</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportSelectedToAppleNotes(false)" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
+                      ${icon('share', 'w-3.5 h-3.5')}<span>Share Selected (${selectedNotesExportIds.size})</span>
+                    </button>
+                    <button onclick="exportSelectedToAppleNotes(true)" class="py-2.5 rounded-2xl ios-card text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
+                      ${icon('fileText', 'w-3.5 h-3.5')}<span>Export Everyone</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-            ${hasDemo
-              ? `<button onclick="confirmClearDemoData()" class="px-3.5 py-2 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs font-bold shrink-0 active:scale-95">Clear Demo</button>`
-              : `<button onclick="reloadDemoData()" class="px-3.5 py-2 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-300 text-xs font-bold shrink-0 active:scale-95">Load Demo</button>`
-            }
           </div>
         </div>
       `;
@@ -2218,14 +2341,14 @@
                   </div>
                 ` : ''}
 
-                <div class="space-y-2">
+                                <div class="space-y-2">
                   ${p.phone ? `
-                    <button onclick="openPhoneAction('${escapeHTML(p.phone)}', '${escapeHTML(p.name)}')" class="w-full bg-white/80 dark:bg-black/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-left active:scale-[0.99]">
+                    <button onclick="openPhoneActionById('${p.id}')" class="w-full bg-white/80 dark:bg-black/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-left active:scale-[0.99]">
                       <div>
                         <div class="text-[10px] font-bold text-[var(--text-secondary)]">PHONE (TAP TO CALL OR TEXT)</div>
                         <div class="font-bold text-sky-700 dark:text-sky-300">${escapeHTML(p.phone)}</div>
                       </div>
-                      <span>📞</span>
+                      <span class="text-sky-600 dark:text-sky-300">${icon('phone', 'w-4 h-4')}</span>
                     </button>
                   ` : ''}
 
@@ -2235,17 +2358,17 @@
                         <div class="text-[10px] font-bold text-[var(--text-secondary)]">EMAIL (OPENS MAIL)</div>
                         <div class="font-bold text-sky-700 dark:text-sky-300 truncate">${escapeHTML(p.email)}</div>
                       </div>
-                      <span>✉️</span>
+                      <span class="text-sky-600 dark:text-sky-300">${icon('mail', 'w-4 h-4')}</span>
                     </a>
                   ` : ''}
 
                   ${p.address ? `
-                    <button onclick="openMapsAction('${escapeHTML(p.address)}')" class="w-full bg-white/80 dark:bg-black/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-left active:scale-[0.99]">
+                    <button onclick="openMapsActionById('${p.id}')" class="w-full bg-white/80 dark:bg-black/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-left active:scale-[0.99]">
                       <div class="min-w-0">
                         <div class="text-[10px] font-bold text-[var(--text-secondary)]">ADDRESS (OPENS MAPS)</div>
                         <div class="font-bold text-sky-700 dark:text-sky-300 truncate">${escapeHTML(p.address)}</div>
                       </div>
-                      <span>🗺️</span>
+                      <span class="text-sky-600 dark:text-sky-300">${icon('mapPin', 'w-4 h-4')}</span>
                     </button>
                   ` : ''}
 
@@ -2255,7 +2378,7 @@
                         <div class="text-[10px] font-bold text-[var(--text-secondary)]">BIRTHDAY</div>
                         <div class="font-semibold">${formatShortDate(p.birthday)}</div>
                       </div>
-                      <span>🎂</span>
+                      <span class="text-[var(--text-secondary)]">${icon('cake', 'w-4 h-4')}</span>
                     </div>
                   ` : ''}
 
@@ -2265,7 +2388,7 @@
                         <div class="text-[10px] font-bold text-[var(--text-secondary)]">WEBSITE</div>
                         <div class="font-bold text-sky-700 dark:text-sky-300 truncate">${escapeHTML(p.website)}</div>
                       </div>
-                      <span>🌐</span>
+                      <span class="text-sky-600 dark:text-sky-300">${icon('globe', 'w-4 h-4')}</span>
                     </a>
                   ` : ''}
                 </div>
@@ -2382,8 +2505,9 @@
                       ${p.show.upcomingDate ? `<div>🗓️ Next date: <strong>${formatShortDate(p.show.upcomingDate)}</strong></div>` : ''}
                       ${p.show.upcomingNote ? `<div class="pt-1">${escapeHTML(p.show.upcomingNote)}</div>` : ''}
                     </div>
-                    <button onclick="exportShowIcs('${p.id}')" class="w-full mt-1 py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold active:scale-95">
-                      📅 Add Show to Apple Calendar (.ics)
+                                        <button onclick="exportShowIcs('${p.id}')" class="w-full mt-1 py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
+                      ${icon('calendar', 'w-4 h-4')}
+                      <span>Add Show to Apple Calendar (.ics)</span>
                     </button>
                   </div>
                 ` : ''}
@@ -2450,13 +2574,13 @@
           </div>
         ` : ''}
 
-        <!-- Bottom Safety Actions (Archive / Restore & Delete) -->
+                <!-- Bottom Safety Actions (Archive / Restore & Delete) -->
         <div class="grid grid-cols-2 gap-2.5 pt-2">
           ${p.archived
-            ? `<button onclick="restorePerson('${p.id}'); closeProfileView();" class="py-3 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs active:scale-95">🌱 Restore Contact</button>`
-            : `<button onclick="openArchiveModal('${p.id}')" class="py-3 rounded-2xl ios-card font-bold text-xs text-[var(--text-secondary)] active:scale-95">📦 Archive Person</button>`
+            ? `<button onclick="restorePerson('${p.id}'); closeProfileView();" class="py-3 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-95">${icon('rotateCcw', 'w-3.5 h-3.5')}<span>Restore Contact</span></button>`
+            : `<button onclick="openArchiveModal('${p.id}')" class="py-3 rounded-2xl ios-card font-bold text-xs text-[var(--text-secondary)] inline-flex items-center justify-center gap-1.5 active:scale-95">${icon('archive', 'w-3.5 h-3.5')}<span>Archive Person</span></button>`
           }
-          <button onclick="confirmDeletePerson('${p.id}')" class="py-3 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs active:scale-95">🗑️ Delete Forever</button>
+          <button onclick="confirmDeletePerson('${p.id}')" class="py-3 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-95">${icon('trash', 'w-3.5 h-3.5')}<span>Delete Forever</span></button>
         </div>
       `;
     }
@@ -3029,32 +3153,45 @@
       document.getElementById('action-modal').classList.remove('active');
     }
 
+        function openPhoneActionById(personId) {
+      const p = getPersonById(personId);
+      if (!p || !p.phone) return;
+      openPhoneAction(p.phone, p.name);
+    }
+
     function openPhoneAction(phone, name) {
       const clean = phone.replace(/[^\d+]/g, '');
+      pendingCopyText = phone;
       openActionModal(`
         <div class="space-y-3 text-center">
-          <div class="text-2xl">📞</div>
+          <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center mx-auto">${icon('phone', 'w-5 h-5')}</div>
           <h3 class="font-extrabold text-base">${escapeHTML(name)}</h3>
           <p class="text-xs text-[var(--text-secondary)]">${escapeHTML(phone)}</p>
           <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <a href="tel:${clean}" onclick="closeActionModal()" class="py-3 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-sm">📞 Call</a>
-            <a href="sms:${clean}" onclick="closeActionModal()" class="py-3 rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold text-sm">💬 Text</a>
+            <a href="tel:${clean}" onclick="closeActionModal()" class="py-3 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-sm inline-flex items-center justify-center gap-1.5">${icon('phone', 'w-4 h-4')}<span>Call</span></a>
+            <a href="sms:${clean}" onclick="closeActionModal()" class="py-3 rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold text-sm inline-flex items-center justify-center gap-1.5">${icon('message', 'w-4 h-4')}<span>Text</span></a>
           </div>
-          <button onclick="copyTextToClipboard('${escapeHTML(phone)}'); closeActionModal();" class="w-full py-2.5 rounded-2xl ios-card text-xs font-bold">Copy Number</button>
+          <button onclick="copyTextToClipboard(pendingCopyText); closeActionModal();" class="w-full py-2.5 rounded-2xl ios-card text-xs font-bold inline-flex items-center justify-center gap-1.5">${icon('copy', 'w-3.5 h-3.5')}<span>Copy Number</span></button>
         </div>
       `);
+    }
+
+    function openMapsActionById(personId) {
+      const p = getPersonById(personId);
+      if (!p || !p.address) return;
+      openMapsAction(p.address);
     }
 
     function openMapsAction(address) {
       const enc = encodeURIComponent(address);
       openActionModal(`
         <div class="space-y-3 text-center">
-          <div class="text-2xl">🗺️</div>
+          <div class="w-11 h-11 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center mx-auto">${icon('mapPin', 'w-5 h-5')}</div>
           <h3 class="font-extrabold text-base">Open Address in Maps</h3>
           <p class="text-xs text-[var(--text-secondary)]">${escapeHTML(address)}</p>
           <div class="space-y-2 pt-1">
-            <a href="https://maps.apple.com/?q=${enc}" target="_blank" rel="noopener" onclick="closeActionModal()" class="block w-full py-3 rounded-2xl btn-pastel-primary font-bold text-sm">🍎 Apple Maps</a>
-            <a href="https://www.google.com/maps/search/?api=1&query=${enc}" target="_blank" rel="noopener" onclick="closeActionModal()" class="block w-full py-3 rounded-2xl ios-card font-bold text-sm">📍 Google Maps</a>
+            <a href="https://maps.apple.com/?q=${enc}" target="_blank" rel="noopener" onclick="closeActionModal()" class="w-full py-3 rounded-2xl btn-pastel-primary font-bold text-sm inline-flex items-center justify-center gap-1.5">${icon('mapPin', 'w-4 h-4')}<span>Apple Maps</span></a>
+            <a href="https://www.google.com/maps/search/?api=1&query=${enc}" target="_blank" rel="noopener" onclick="closeActionModal()" class="w-full py-3 rounded-2xl ios-card font-bold text-sm inline-flex items-center justify-center gap-1.5">${icon('globe', 'w-4 h-4')}<span>Google Maps</span></a>
             <button onclick="closeActionModal()" class="w-full py-2 rounded-2xl text-xs font-bold text-[var(--text-secondary)]">Cancel</button>
           </div>
         </div>
@@ -3066,7 +3203,7 @@
       if (!p) return;
       openActionModal(`
         <div class="space-y-3">
-          <h3 class="font-extrabold text-base">📦 Archive ${escapeHTML(p.name)}?</h3>
+          <h3 class="font-extrabold text-base flex items-center gap-2">${icon('archive', 'w-4 h-4 text-purple-500')}<span>Archive ${escapeHTML(p.name)}?</span></h3>
           <p class="text-xs text-[var(--text-secondary)]">They will be moved to Archive (hidden from your main list) while keeping Drama Radar warnings active.</p>
           <input id="archive-reason-input" type="text" placeholder="Optional: Why archived?" class="ios-input text-sm" />
           <div class="grid grid-cols-2 gap-2 pt-1">
@@ -3086,7 +3223,7 @@
       closeActionModal();
       closeProfileView();
       renderCurrentTab();
-      showToast(`Archived ${p.name}`, '📦');
+      showToast(`Archived ${p.name}`, 'archive');
     }
 
     function confirmDeletePerson(personId) {
@@ -3094,7 +3231,7 @@
       if (!p) return;
       openActionModal(`
         <div class="space-y-3 text-center">
-          <div class="text-3xl">⚠️</div>
+          <div class="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">${icon('alert', 'w-5 h-5')}</div>
           <h3 class="font-extrabold text-base">Delete ${escapeHTML(p.name)} forever?</h3>
           <p class="text-xs text-[var(--text-secondary)]">This permanently removes their card and cannot be undone. Consider archiving instead if you want to keep notes.</p>
           <div class="space-y-2 pt-1">
@@ -3112,36 +3249,14 @@
       state.people.forEach(other => {
         other.connections = (other.connections || []).filter(c => c.targetId !== personId);
       });
+      selectedNotesExportIds.delete(personId);
+      if (selectedCircleNodeId === personId) selectedCircleNodeId = null;
+      if (expandedQuickId === personId) expandedQuickId = null;
       saveState();
       closeActionModal();
       closeProfileView();
       renderCurrentTab();
-      showToast(`Deleted ${p.name}`, '🗑️');
-    }
-
-    function confirmClearDemoData() {
-      openActionModal(`
-        <div class="space-y-3 text-center">
-          <div class="text-3xl">🧹</div>
-          <h3 class="font-extrabold text-base">Clear Demo Contacts?</h3>
-          <p class="text-xs text-[var(--text-secondary)]">Only pre-loaded demo profiles will be removed. Any people you added stay safe!</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button onclick="closeActionModal()" class="py-2.5 rounded-2xl ios-card text-xs font-bold">Cancel</button>
-            <button onclick="state.people = state.people.filter(p => !p.isDemo); saveState(); closeActionModal(); renderCurrentTab(); showToast('Demo contacts cleared','✨');"
-              class="py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-bold">Clear Demo</button>
-          </div>
-        </div>
-      `);
-    }
-
-    function reloadDemoData() {
-      const existingIds = new Set(state.people.map(p => p.id));
-      createDemoPeople().forEach(dp => {
-        if (!existingIds.has(dp.id)) state.people.push(dp);
-      });
-      saveState();
-      renderCurrentTab();
-      showToast('Demo profiles loaded!', '🧪');
+      showToast(`Deleted ${p.name}`, 'trash');
     }
 
     /* =========================================================================
@@ -3154,16 +3269,16 @@
 
       document.getElementById('share-sheet-body').innerHTML = `
         <div class="space-y-3">
-          <!-- Primary Apple Ecosystem Exports -->
+                    <!-- Primary Apple Ecosystem Exports -->
           <div class="grid grid-cols-2 gap-2.5">
             <button onclick="exportVCard('${p.id}')" class="sec-sky rounded-2xl p-3.5 text-left active:scale-95 transition">
-              <div class="text-lg">📇</div>
-              <div class="font-extrabold text-xs mt-1">Apple Contacts</div>
+              <div class="text-sky-700 dark:text-sky-300">${icon('contact', 'w-5 h-5')}</div>
+              <div class="font-extrabold text-xs mt-1.5">Apple Contacts</div>
               <div class="text-[10px] text-[var(--text-secondary)]">Download .vcf card</div>
             </button>
             <button onclick="sharePersonToAppleNotes('${p.id}')" class="sec-peach rounded-2xl p-3.5 text-left active:scale-95 transition">
-              <div class="text-lg">📝</div>
-              <div class="font-extrabold text-xs mt-1">Apple Notes</div>
+              <div class="text-amber-700 dark:text-amber-300">${icon('fileText', 'w-5 h-5')}</div>
+              <div class="font-extrabold text-xs mt-1.5">Apple Notes</div>
               <div class="text-[10px] text-[var(--text-secondary)]">Share / Copy formatted</div>
             </button>
           </div>
@@ -3171,8 +3286,8 @@
           ${p.hostsShow && p.show?.title ? `
             <button onclick="exportShowIcs('${p.id}')" class="w-full sec-aqua rounded-2xl p-3 flex items-center justify-between active:scale-95 transition">
               <div class="text-left">
-                <div class="font-extrabold text-xs">🗓️ Export Show to Apple Calendar (.ics)</div>
-                <div class="text-[11px] text-[var(--text-secondary)]">${escapeHTML(p.show.title)} • ${escapeHTML(p.show.venue || '')}</div>
+                <div class="font-extrabold text-xs flex items-center gap-1.5">${icon('calendar', 'w-3.5 h-3.5')}<span>Export Show to Apple Calendar (.ics)</span></div>
+                <div class="text-[11px] text-[var(--text-secondary)] mt-0.5">${escapeHTML(p.show.title)} • ${escapeHTML(p.show.venue || '')}</div>
               </div>
               <span class="font-bold text-xs">Export ›</span>
             </button>
@@ -3181,7 +3296,7 @@
           <!-- Share Basic Snippet to a Friend via Text -->
           <div class="sec-lavender rounded-2xl p-3.5 space-y-2.5">
             <div>
-              <div class="font-extrabold text-xs">💬 Share Basic Info to a Friend</div>
+              <div class="font-extrabold text-xs flex items-center gap-1.5">${icon('message', 'w-3.5 h-3.5')}<span>Share Basic Info to a Friend</span></div>
               <div class="text-[11px] text-[var(--text-secondary)]">Choose only what you want to text them:</div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
@@ -3316,7 +3431,16 @@
       copyTextToClipboard(text);
     }
 
-    function copyTextToClipboard(text) {
+        async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied cleanly to clipboard!', 'copy');
+          return;
+        } catch (e) {
+          // Fall back to execCommand below
+        }
+      }
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -3326,9 +3450,9 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('Copied cleanly to clipboard — paste into Apple Notes!', '📋');
+        showToast('Copied cleanly to clipboard!', 'copy');
       } catch (e) {
-        showToast('Could not copy automatically', '⚠️');
+        showToast('Could not copy automatically', 'alert');
       }
       document.body.removeChild(ta);
     }
@@ -3365,13 +3489,22 @@
       showToast(`Exported ${p.name}.vcf for Apple Contacts!`, '📇');
     }
 
-    function exportShowIcs(personId) {
+        function exportShowIcs(personId) {
       const p = getPersonById(personId);
       if (!p || !p.show?.title) return;
-      const dateStr = (p.show.upcomingDate || isoDateOffset(1)).replace(/-/g, '');
-      const timeStr = (p.show.time || '20:00').replace(':', '') + '00';
-      const endHour = String((parseInt((p.show.time || '20:00').split(':')[0], 10) + 2) % 24).padStart(2, '0');
-      const endTimeStr = endHour + ((p.show.time || '20:00').split(':')[1] || '00') + '00';
+      const [y, m, d] = (p.show.upcomingDate || isoDateOffset(1)).split('-').map(Number);
+      const [hh, mm] = (p.show.time || '20:00').split(':').map(Number);
+      const startDt = new Date(y, m - 1, d, hh || 20, mm || 0, 0);
+      const endDt = new Date(startDt.getTime() + 2 * 60 * 60 * 1000);
+      const fmtIcsLocal = dt => [
+        dt.getFullYear(),
+        String(dt.getMonth() + 1).padStart(2, '0'),
+        String(dt.getDate()).padStart(2, '0'),
+        'T',
+        String(dt.getHours()).padStart(2, '0'),
+        String(dt.getMinutes()).padStart(2, '0'),
+        '00'
+      ].join('');
 
       const freqMap = { Weekly: 'FREQ=WEEKLY', Biweekly: 'FREQ=WEEKLY;INTERVAL=2', Monthly: 'FREQ=MONTHLY' };
       const rrule = freqMap[p.show.frequency] ? `RRULE:${freqMap[p.show.frequency]}` : '';
@@ -3383,8 +3516,8 @@
         'BEGIN:VEVENT',
         `UID:${p.id}-show@orbitcrm`,
         `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
-        `DTSTART:${dateStr}T${timeStr}`,
-        `DTEND:${dateStr}T${endTimeStr}`,
+        `DTSTART:${fmtIcsLocal(startDt)}`,
+        `DTEND:${fmtIcsLocal(endDt)}`,
         ...(rrule ? [rrule] : []),
         `SUMMARY:${p.show.title} (Host: ${p.name})`,
         `LOCATION:${p.show.venue || ''}`,
@@ -3394,7 +3527,7 @@
       ].join('\r\n');
 
       downloadFile(ics, `${p.show.title.replace(/\s+/g, '_')}.ics`, 'text/calendar;charset=utf-8');
-      showToast('Calendar event (.ics) downloaded!', '🗓️');
+      showToast('Calendar event (.ics) downloaded!', 'calendar');
     }
 
     function exportJsonBackup() {
@@ -3414,11 +3547,15 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !Array.isArray(parsed.people)) throw new Error('Invalid format');
-          state.people = parsed.people;
+                    state.people = parsed.people;
           if (Array.isArray(parsed.tags) && parsed.tags.length) state.tags = parsed.tags;
+          selectedNotesExportIds.clear();
+          selectedCircleNodeId = null;
+          expandedQuickId = null;
+          remindersExpanded = false;
           saveState();
           renderCurrentTab();
-          showToast(`Imported ${state.people.length} people!`, '🎉');
+          showToast(`Imported ${state.people.length} people!`, 'check');
         } catch (err) {
           showToast('Invalid JSON backup file', '⚠️');
         }
@@ -3446,12 +3583,17 @@
       if (currentTab === 'circles') drawCirclesGraph();
     });
 
-    window.onload = function () {
+        window.onload = function () {
       loadState();
       applyTheme();
       updateVenueDatalist();
-      updateArchiveBadge();
       switchTab('people');
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('Service worker registration failed:', err);
+        });
+      }
     };
   </script>
 </body>
