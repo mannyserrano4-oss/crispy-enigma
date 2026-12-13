@@ -3141,9 +3141,13 @@ self.addEventListener('fetch', (event) => {
         import: 'Turn raw notes into bits',
         more: 'Analytics, QR card & backups'
       };
-      const subEl = document.getElementById('headerSubtitle');
+            const subEl = document.getElementById('headerSubtitle');
       if (subEl) subEl.textContent = subtitles[tab] || 'Comedy Notebook';
 
+      const thoughtFab = document.getElementById('quickThoughtFab');
+      if (thoughtFab) {
+        thoughtFab.classList.toggle('hidden', tab === 'import' || tab === 'more');
+      }
             if (tab === 'jokes') renderJokesView();
       if (tab === 'sets') renderSetsView();
       if (tab === 'spark') populatePerspectiveJokePicker();
