@@ -1476,6 +1476,19 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                     </div>
                   </div>
                 </div>
+                
+                                <!-- Unrated Stage Reps Row (Shown when joke has unrated reps from Stage View / Quick Mic) -->
+                <div id="unratedRepsRow" class="hidden px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-sm leading-none">🎤</span>
+                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">Unrated stage reps</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="adjustEditingJokeStat('unrated', -1)" class="px-2 py-0.5 rounded-md bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:opacity-80">−</button>
+                    <span id="statCountUnrated" class="font-display font-bold text-sm text-slate-900 dark:text-white min-w-[20px] text-center">0</span>
+                    <button type="button" onclick="adjustEditingJokeStat('unrated', 1)" class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold hover:opacity-80">+</button>
+                  </div>
+                </div>
 
                 <!-- Live Hit-Rate Bar -->
                 <div class="space-y-1.5">
@@ -3336,11 +3349,13 @@ self.addEventListener('fetch', (event) => {
       // 3. Banner visibility
       document.getElementById('buildSetBanner').classList.toggle('hidden', !state.showSetBanner);
 
-      // 4. Filtered Jokes & Collapsible Sections
+            // 4. Filtered Jokes & Collapsible Sections
       const filtered = getFilteredJokes();
       const container = document.getElementById('jokesListContainer');
+      const toggleGroupsBtn = document.getElementById('toggleAllGroupsBtn');
 
-              if (filtered.length === 0) {
+      if (filtered.length === 0) {
+        if (toggleGroupsBtn) toggleGroupsBtn.classList.add('hidden');
         const q = (document.getElementById('jokeSearchInput')?.value || '').trim();
         const isFiltered = state.activeStatusFilter !== 'All' || (tagSelect && tagSelect.value !== 'all');
         const showSearchAllBtn = q.length > 0 && isFiltered && state.jokes.length > 0;
@@ -5373,9 +5388,14 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       const allReps = total + unrated;
       const hitRate = total > 0 ? Math.round(((st.worked + st.kinda * 0.5) / total) * 100) : null;
 
-      document.getElementById('statCountWorked').textContent = st.worked;
+            document.getElementById('statCountWorked').textContent = st.worked;
       document.getElementById('statCountKinda').textContent = st.kinda;
       document.getElementById('statCountBombed').textContent = st.bombed;
+
+      const unratedRow = document.getElementById('unratedRepsRow');
+      const unratedCountEl = document.getElementById('statCountUnrated');
+      if (unratedCountEl) unratedCountEl.textContent = unrated;
+      if (unratedRow) unratedRow.classList.toggle('hidden', unrated === 0);
 
       const summary = total > 0
         ? `${allReps} ${allReps === 1 ? 'rep' : 'reps'} · ${hitRate}%`
@@ -5388,7 +5408,9 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       const labelEl = document.getElementById('perfHitRateLabel');
       const scoreEl = document.getElementById('perfScoreBadge');
       if (total === 0) {
-        labelEl.textContent = 'Tap 🔥 / 😐 / 💀 above to log stage reps';
+        labelEl.textContent = unrated > 0
+          ? `${unrated} unrated ${unrated === 1 ? 'rep' : 'reps'} logged · tap 🔥 / 😐 / 💀 to rate`
+          : 'Tap 🔥 / 😐 / 💀 above to log stage reps';
         scoreEl.textContent = '';
         document.getElementById('perfBarWorked').style.width = '0%';
         document.getElementById('perfBarKinda').style.width = '0%';
@@ -8653,8 +8675,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         }
       }
 
-      copyAppleNotesMarkdown();
-      showToast('Share Sheet unavailable here — copied Markdown to clipboard!', 'info');
+            await copyAppleNotesMarkdown();
     }
 
         function formatRichHtmlForNotes(html) {
