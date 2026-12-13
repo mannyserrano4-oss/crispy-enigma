@@ -2994,7 +2994,7 @@ self.addEventListener('fetch', (event) => {
       const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -4540,8 +4540,8 @@ self.addEventListener('fetch', (event) => {
             state.callbackJumpReturnId = null;
       syncCallbackReturnBar();
 
-      // Snapshot initial state so browsing with ← / → doesn't mutate untouched jokes
-      state.editingJokeInitialSnapshot = isNew ? null : JSON.stringify(getJokeEditorDraftData());
+      // Snapshot initial state for both new & existing jokes (guards against accidental discard)
+state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
 
       const scrollBody = document.getElementById('jokeModalScrollBody');
       if (scrollBody) scrollBody.scrollTop = 0;
@@ -4551,7 +4551,39 @@ self.addEventListener('fetch', (event) => {
       updateRichToolbarState();
     }
 
-        function closeJokeModal() {
+          function isJokeEditorDirty() {
+      if (!state.editingJokeInitialSnapshot) return false;
+      return JSON.stringify(getJokeEditorDraftData()) !== state.editingJokeInitialSnapshot;
+    }
+
+    function closeJokeModal(force = false) {
+      const modalEl = document.getElementById('jokeModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+
+      if (!force && isJokeEditorDirty()) {
+        showConfirmModal({
+          title: 'Unsaved Changes',
+          message: 'You have unsaved edits on this joke. Save before closing or discard them?',
+          buttons: [
+            {
+              label: 'Keep Editing',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            },
+            {
+              label: 'Discard',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
+              onClick: () => closeJokeModal(true)
+            },
+            {
+              label: 'Save',
+              className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-500 text-white',
+              onClick: () => saveJokeFromModal(false)
+            }
+          ]
+        });
+        return;
+      }
+
       stopJokeTimer(false);
       closeAnimatedModal('jokeModal', () => {
         state.editingJokeId = null;
@@ -5632,7 +5664,7 @@ self.addEventListener('fetch', (event) => {
 
       state.editingJokeInitialSnapshot = JSON.stringify(draft);
       saveState();
-      if (!silent) closeJokeModal();
+      if (!silent) closeJokeModal(true);
       refreshViewsAfterJokeChange();
     }
 
@@ -5662,7 +5694,7 @@ self.addEventListener('fetch', (event) => {
               });
 
               saveState();
-              closeJokeModal();
+              closeJokeModal(true);
               refreshViewsAfterJokeChange();
               showToast('Joke deleted', 'info');
             }
