@@ -3380,8 +3380,9 @@ self.addEventListener('fetch', (event) => {
         ? ['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired']
         : [state.activeStatusFilter];
 
-      // When viewing "All" with any Sort active, show one flat sorted list across all sections
+            // When viewing "All" with any Sort active, show one flat sorted list across all sections
       if (state.activeStatusFilter === 'All' && state.jokeSortBy && state.jokeSortBy !== 'default' && state.jokeSortBy !== 'custom') {
+        if (toggleGroupsBtn) toggleGroupsBtn.classList.add('hidden');
         const sortLabels = {
           newest: 'Newest to Oldest',
           oldest: 'Oldest to Newest',
@@ -3469,7 +3470,10 @@ self.addEventListener('fetch', (event) => {
 
             const isSingleFilter = state.activeStatusFilter !== 'All';
       const allCollapsed = !isSingleFilter && visibleGroups.every(g => !!state.collapsedJokeGroups[g.key]);
-      document.getElementById('toggleAllGroupsBtn').textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+      if (toggleGroupsBtn) {
+        toggleGroupsBtn.classList.remove('hidden');
+        toggleGroupsBtn.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+      }
 
       container.innerHTML = visibleGroups.map(group => {
         const meta = STATUS_META[group.status] || STATUS_META.Unsorted;
