@@ -489,9 +489,10 @@
     </div>
   </div>
 
-  <!-- Hidden File Input for JSON Import -->
+    <!-- Hidden File Inputs for JSON & Apple Contacts (.vcf) Import -->
   <input id="json-import-input" type="file" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)" />
-
+  <input id="vcf-import-input" type="file" accept=".vcf,text/vcard,text/x-vcard" multiple class="hidden" onchange="handleVcfImport(event)" />
+  
   <script>
     /* =========================================================================
        ORBIT PERSONAL CRM — STATE, CONSTANTS & DEMO DATA
@@ -789,21 +790,24 @@
       ];
     }
 
-    let state = {
+        let state = {
       people: [],
       tags: [],
       settings: {
         theme: 'light',
-        lastBackup: null
+        lastBackup: null,
+        changesSinceBackup: 0
       }
     };
 
-        // UI Transient State
+    // UI Transient State
     let currentTab = 'people';
     let searchQuery = '';
     let activeFilter = 'all'; // all, comic, friend, show, flagged
     let activeSort = 'az'; // az, recent_added
     let remindersExpanded = false;
+    let backupBannerDismissed = false;
+    let pendingQuickDraft = null;
     let settingsOpen = { backup: false, tags: false, notes: false };
     let expandedQuickId = null;
     let activeViewPersonId = null;
@@ -883,9 +887,10 @@
             state = {
               people: parsed.people,
               tags: Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
-              settings: {
+                            settings: {
                 theme: parsed.settings?.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
-                lastBackup: parsed.settings?.lastBackup || null
+                lastBackup: parsed.settings?.lastBackup || null,
+                changesSinceBackup: Number(parsed.settings?.changesSinceBackup) || 0
               }
             };
             return;
@@ -901,7 +906,8 @@
         tags: [...DEFAULT_TAGS],
         settings: {
           theme: prefersDark ? 'dark' : 'light',
-          lastBackup: null
+          lastBackup: null,
+          changesSinceBackup: 0
         }
       };
       saveState();
@@ -1231,9 +1237,30 @@
     /* =========================================================================
        1. PEOPLE TAB (FOLLOW-UP BANNER, SEARCH, FILTER/SORT, QUICK VIEW)
        ========================================================================= */
+        function getBackupStatus() {
+      const changes = Number(state.settings.changesSinceBackup) || 0;
+      const last = state.settings.lastBackup ? new Date(state.settings.lastBackup).getTime() : 0;
+      const daysSince = last ? Math.floor((Date.now() - last) / 86400000) : null;
+      const hasRealPeople = state.people.some(p => !p.isDemo);
+
+      if (changes >= 5) {
+        return { overdue: true, reason: `${changes} new contacts added since your last backup` };
+      }
+      if (daysSince !== null && daysSince >= 14 && state.people.length > 0) {
+        return { overdue: true, reason: `Last backup was ${daysSince} days ago` };
+      }
+      if (!last && hasRealPeople) {
+        return { overdue: true, reason: 'No JSON backup saved yet — export one to stay safe' };
+      }
+      return { overdue: false, reason: '' };
+    }
+
     function getFollowUpItems() {
       const now = Date.now();
       const todayStr = isoDateOffset(0);
+      const tomorrowStr = isoDateOffset(1);
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
       const items = [];
 
       state.people.filter(p => !p.archived).forEach(p => {
@@ -1243,6 +1270,7 @@
           if (hrs >= 60 && hrs <= 144) {
             items.push({
               kind: '72h',
+              meta: '',
               person: p,
               title: `72h Check-in: ${p.name}`,
               detail: p.whereMet ? `Met ~3 days ago at ${p.whereMet} — say hey!` : 'Added ~3 days ago — great time to reach out!'
@@ -1255,9 +1283,49 @@
           if (isDue) {
             items.push({
               kind: 'manual',
+              meta: '',
               person: p,
               title: `Follow up with ${p.name}`,
               detail: p.reminder.topic
+            });
+          }
+        }
+        // 3. Upcoming birthday within next 7 days
+        if (p.birthday) {
+          const bParts = p.birthday.split('-').map(Number);
+          if (bParts.length === 3 && bParts[1] >= 1 && bParts[2] >= 1) {
+            let nextBday = new Date(todayStart.getFullYear(), bParts[1] - 1, bParts[2]);
+            if (nextBday < todayStart) {
+              nextBday = new Date(todayStart.getFullYear() + 1, bParts[1] - 1, bParts[2]);
+            }
+            const diffDays = Math.round((nextBday - todayStart) / 86400000);
+            const targetYear = nextBday.getFullYear();
+            if (diffDays >= 0 && diffDays <= 7 && p.dismissedBirthdayYear !== targetYear) {
+              const monthDay = nextBday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+              const when = diffDays === 0 ? `Today (${monthDay}) — wish them happy birthday!`
+                : diffDays === 1 ? `Tomorrow (${monthDay})`
+                : `In ${diffDays} days (${monthDay})`;
+              items.push({
+                kind: 'birthday',
+                meta: String(targetYear),
+                person: p,
+                title: `Birthday: ${p.name}`,
+                detail: when
+              });
+            }
+          }
+        }
+        // 4. Upcoming show today or tomorrow
+        if (p.hostsShow && p.show?.title && p.show?.upcomingDate) {
+          const showDate = p.show.upcomingDate;
+          if ((showDate === todayStr || showDate === tomorrowStr) && p.dismissedShowDate !== showDate) {
+            const when = showDate === todayStr ? 'Today' : 'Tomorrow';
+            items.push({
+              kind: 'show',
+              meta: showDate,
+              person: p,
+              title: `Show ${when}: ${p.show.title}`,
+              detail: `${p.name}${p.show.venue ? ' • ' + p.show.venue : ''}${p.show.time ? ' @ ' + formatTime12h(p.show.time) : ''}`
             });
           }
         }
@@ -1326,10 +1394,12 @@
       `;
     }
 
-    function renderPeopleTab() {
+        function renderPeopleTab() {
       const main = document.getElementById('app-main');
       const followUps = getFollowUpItems();
       const visibleFollowUps = remindersExpanded ? followUps : followUps.slice(0, 2);
+      const backupStatus = getBackupStatus();
+      const kindIconMap = { '72h': 'clock', manual: 'flag', birthday: 'cake', show: 'ticket' };
 
       const filters = [
         { id: 'all', label: 'All', iconName: 'sparkles' },
@@ -1341,6 +1411,20 @@
 
       main.innerHTML = `
         <div class="space-y-3.5">
+          <!-- Subtle Backup Reminder Nudge -->
+          ${backupStatus.overdue && !backupBannerDismissed ? `
+            <div class="sec-sky rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sky-700 dark:text-sky-300 shrink-0">${icon('download', 'w-4 h-4')}</span>
+                <div class="text-[11px] font-semibold truncate">${escapeHTML(backupStatus.reason)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="exportJsonBackup()" class="px-2.5 py-1 rounded-xl bg-sky-500/20 text-sky-800 dark:text-sky-200 text-[11px] font-bold active:scale-95">Back Up</button>
+                <button onclick="backupBannerDismissed=true; renderPeopleTab();" aria-label="Dismiss backup reminder" class="w-6 h-6 rounded-full bg-black/5 dark:bg-white/10 text-[10px] font-bold flex items-center justify-center">✕</button>
+              </div>
+            </div>
+          ` : ''}
+
           <!-- Follow-Up Notification Banner (2-item preview + Expand + Clear All) -->
           ${followUps.length ? `
             <div class="sec-lemon rounded-3xl p-3.5 space-y-2 shadow-sm">
@@ -1361,12 +1445,12 @@
                   <div class="bg-white/80 dark:bg-black/25 rounded-2xl p-2.5 flex items-center justify-between gap-2">
                     <button onclick="openProfileView('${item.person.id}')" class="text-left flex-1 min-w-0">
                       <div class="text-xs font-extrabold flex items-center gap-1.5 truncate">
-                        <span class="text-amber-600 dark:text-amber-300">${icon(item.kind === '72h' ? 'clock' : 'flag', 'w-3.5 h-3.5')}</span>
+                        <span class="text-amber-600 dark:text-amber-300">${icon(kindIconMap[item.kind] || 'flag', 'w-3.5 h-3.5')}</span>
                         <span class="truncate">${escapeHTML(item.title)}</span>
                       </div>
                       <p class="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">${escapeHTML(item.detail)}</p>
                     </button>
-                    <button onclick="dismissFollowUp('${item.person.id}', '${item.kind}')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-200 text-[11px] font-bold shrink-0 active:scale-95">
+                    <button onclick="dismissFollowUp('${item.person.id}', '${item.kind}', '${escapeHTML(item.meta || '')}')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-200 text-[11px] font-bold shrink-0 active:scale-95">
                       Done
                     </button>
                   </div>
@@ -1436,10 +1520,12 @@
       }
     }
 
-    function dismissFollowUp(personId, kind) {
+        function dismissFollowUp(personId, kind, meta = '') {
       const p = getPersonById(personId);
       if (!p) return;
       if (kind === '72h') p.dismissed72h = true;
+      else if (kind === 'birthday') p.dismissedBirthdayYear = Number(meta) || new Date().getFullYear();
+      else if (kind === 'show') p.dismissedShowDate = meta || p.show?.upcomingDate || '';
       else if (p.reminder) p.reminder.active = false;
       saveState();
       renderPeopleTab();
@@ -1453,7 +1539,7 @@
         <div class="space-y-3 text-center">
           <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">${icon('bell', 'w-5 h-5')}</div>
           <h3 class="font-extrabold text-base">Clear all ${count} reminders?</h3>
-          <p class="text-xs text-[var(--text-secondary)]">This dismisses all currently due check-ins and flagged reminders.</p>
+          <p class="text-xs text-[var(--text-secondary)]">This dismisses all currently due check-ins, birthdays, shows, and flagged reminders.</p>
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button onclick="closeActionModal()" class="py-2.5 rounded-2xl ios-card text-xs font-bold">Cancel</button>
             <button onclick="clearAllFollowUps()" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold">Clear All</button>
@@ -1465,6 +1551,8 @@
     function clearAllFollowUps() {
       getFollowUpItems().forEach(item => {
         if (item.kind === '72h') item.person.dismissed72h = true;
+        else if (item.kind === 'birthday') item.person.dismissedBirthdayYear = Number(item.meta) || new Date().getFullYear();
+        else if (item.kind === 'show') item.person.dismissedShowDate = item.meta || item.person.show?.upcomingDate || '';
         else if (item.person.reminder) item.person.reminder.active = false;
       });
       remindersExpanded = false;
@@ -1472,6 +1560,44 @@
       closeActionModal();
       renderPeopleTab();
       showToast('All reminders cleared!', 'check');
+    }
+
+    function openQuickLogModal(personId) {
+      const p = getPersonById(personId);
+      if (!p) return;
+      openActionModal(`
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">${icon('message', 'w-4 h-4')}</span>
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-sm truncate">Chatted with ${escapeHTML(p.name)}</h3>
+              <p class="text-[11px] text-[var(--text-secondary)]">Stamps [${formatShortDate(isoDateOffset(0))}] into notes</p>
+            </div>
+          </div>
+          <textarea id="quick-log-input" rows="3" placeholder="Quick note about what you talked about (optional)..." class="ios-input text-sm leading-relaxed"></textarea>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="closeActionModal()" class="py-2.5 rounded-2xl ios-card text-xs font-bold">Cancel</button>
+            <button onclick="saveQuickLog('${p.id}')" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold">Log Touchpoint</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('quick-log-input')?.focus(), 180);
+    }
+
+    function saveQuickLog(personId) {
+      const p = getPersonById(personId);
+      if (!p) return;
+      const text = (document.getElementById('quick-log-input')?.value || '').trim() || 'Chatted today.';
+      const stamp = `[${formatShortDate(isoDateOffset(0))}] — ${text}`;
+      p.notes = p.notes ? `${p.notes.trimEnd()}\n${stamp}` : stamp;
+      p.dismissed72h = true;
+      saveState();
+      closeActionModal();
+      renderCurrentTab();
+      if (activeViewPersonId === p.id && document.getElementById('profile-view-sheet').classList.contains('active')) {
+        renderProfileViewBody(p.id);
+      }
+      showToast(`Logged chat with ${p.name}`, 'check');
     }
 
     function renderPersonListCard(p) {
@@ -1522,8 +1648,9 @@
                 ${p.visualCue ? `<div class="text-xs flex items-start gap-1.5"><span class="text-[var(--text-secondary)] mt-0.5">${icon('eye', 'w-3.5 h-3.5')}</span><span><strong class="text-[var(--text-secondary)]">Spot them:</strong> ${escapeHTML(p.visualCue)}</span></div>` : ''}
                 ${p.icebreaker ? `<div class="sec-peach rounded-2xl p-2.5 text-xs flex items-start gap-1.5"><span class="text-amber-700 dark:text-amber-300 mt-0.5">${icon('message', 'w-3.5 h-3.5')}</span><span><strong>Next time:</strong> ${escapeHTML(p.icebreaker)}</span></div>` : ''}
 
-                <!-- Quick Tap Actions -->
+                                <!-- Quick Tap Actions -->
                 <div class="flex items-center flex-wrap gap-1.5">
+                  <button onclick="openQuickLogModal('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/15 text-purple-700 dark:text-purple-300 text-xs font-bold active:scale-95">${icon('message', 'w-3.5 h-3.5')}<span>Chatted Today</span></button>
                   ${p.phone ? `<button onclick="openPhoneActionById('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold active:scale-95">${icon('phone', 'w-3.5 h-3.5')}<span>Call / Text</span></button>` : ''}
                   ${p.email ? `<a href="mailto:${encodeURIComponent(p.email)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold active:scale-95">${icon('mail', 'w-3.5 h-3.5')}<span>Mail</span></a>` : ''}
                   ${p.socials?.instagram ? `<a href="${formatSocialUrl('instagram', p.socials.instagram)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-500/15 text-pink-700 dark:text-pink-300 text-xs font-bold active:scale-95">${icon('camera', 'w-3.5 h-3.5')}<span>IG</span></a>` : ''}
@@ -1927,17 +2054,22 @@
             <div onclick="toggleTheme()" class="ios-switch ${state.settings.theme === 'dark' ? 'on' : ''}"></div>
           </div>
 
-          <!-- JSON Backup & Restore (Collapsible) -->
+                    <!-- Backups & Contact Import (Collapsible) -->
           <div class="sec-sky rounded-[28px] overflow-hidden">
             <button type="button" onclick="toggleSettingsSection('backup', this)" class="w-full px-4 py-3.5 flex items-center justify-between font-extrabold text-sm text-left">
-              <span class="flex items-center gap-2">${icon('download', 'w-4 h-4')}<span>JSON Backup & Restore</span></span>
+              <span class="flex items-center gap-2">
+                ${icon('download', 'w-4 h-4')}
+                <span>Backups & Contact Import</span>
+                ${getBackupStatus().overdue ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[10px] font-extrabold">Due</span>` : ''}
+              </span>
               <svg class="w-4 h-4 accordion-chevron ${settingsOpen.backup ? 'open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div class="accordion-body ${settingsOpen.backup ? 'open' : ''}">
               <div class="accordion-inner">
-                <div class="px-4 pb-4 space-y-3">
+                <div class="px-4 pb-4 space-y-2.5">
                   <div class="text-xs text-[var(--text-secondary)]">
                     ${state.settings.lastBackup ? `Last backup: ${new Date(state.settings.lastBackup).toLocaleString()}` : 'No JSON backup exported yet'}
+                    ${state.settings.changesSinceBackup ? ` • ${state.settings.changesSinceBackup} unsaved new contact(s)` : ''}
                   </div>
                   <div class="grid grid-cols-2 gap-2.5">
                     <button onclick="exportJsonBackup()" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
@@ -1947,6 +2079,9 @@
                       ${icon('upload', 'w-3.5 h-3.5')}<span>Import JSON</span>
                     </button>
                   </div>
+                  <button onclick="document.getElementById('vcf-import-input').click()" class="w-full py-2.5 rounded-2xl ios-card text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95">
+                    ${icon('contact', 'w-3.5 h-3.5')}<span>Import Apple Contacts (.vcf)</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2206,18 +2341,89 @@
       });
     }
 
+        function normalizeDigits(str) {
+      const digits = String(str || '').replace(/\D/g, '');
+      return digits.length >= 10 ? digits.slice(-10) : digits;
+    }
+
+    function normalizeHandle(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\/(www\.)?(instagram\.com|tiktok\.com|facebook\.com)\//, '')
+        .replace(/^@/, '')
+        .replace(/\/.*$/, '');
+    }
+
+    function findPotentialDuplicates(draft, excludeId = null) {
+      const nameNorm = (draft.name || '').trim().toLowerCase();
+      const phoneNorm = normalizeDigits(draft.phone);
+      const igNorm = normalizeHandle(draft.socials?.instagram);
+      const ttNorm = normalizeHandle(draft.socials?.tiktok);
+      const matches = [];
+
+      state.people.forEach(p => {
+        if (excludeId && p.id === excludeId) return;
+        const reasons = [];
+        if (nameNorm && (p.name || '').trim().toLowerCase() === nameNorm) reasons.push('Same name');
+        if (phoneNorm.length >= 7 && normalizeDigits(p.phone) === phoneNorm) reasons.push('Same phone');
+        if (igNorm && normalizeHandle(p.socials?.instagram) === igNorm) reasons.push('Same Instagram');
+        if (ttNorm && normalizeHandle(p.socials?.tiktok) === ttNorm) reasons.push('Same TikTok');
+        if (reasons.length) matches.push({ person: p, reasons });
+      });
+      return matches;
+    }
+
+    function commitQuickCaptureDraft(draft) {
+      state.people.push(draft);
+      state.settings.changesSinceBackup = (state.settings.changesSinceBackup || 0) + 1;
+      saveState();
+      closeQuickCapture();
+      renderCurrentTab();
+      showToast(`Added ${draft.name}!`, 'zap');
+    }
+
     function saveQuickCapture(e) {
       e.preventDefault();
       const draft = buildQuickCaptureDraft();
       if (!draft.name) {
-        showToast('Name is required', '✏️');
+        showToast('Name is required', 'fileText');
         return;
       }
-      state.people.push(draft);
-      saveState();
-      closeQuickCapture();
-      renderCurrentTab();
-      showToast(`Added ${draft.name}!`, '⚡');
+
+      const dupes = findPotentialDuplicates(draft);
+      if (dupes.length) {
+        pendingQuickDraft = draft;
+        openActionModal(`
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">${icon('alert', 'w-4 h-4')}</span>
+              <div>
+                <h3 class="font-extrabold text-sm">Possible Duplicate Found</h3>
+                <p class="text-[11px] text-[var(--text-secondary)]">Already in Orbit — open their card or save anyway?</p>
+              </div>
+            </div>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+              ${dupes.map(d => `
+                <button onclick="closeActionModal(); closeQuickCapture(); openProfileView('${d.person.id}');" class="w-full bg-white/80 dark:bg-black/25 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 text-left active:scale-[0.99]">
+                  <div class="min-w-0">
+                    <div class="font-bold text-xs truncate">${escapeHTML(d.person.name)}${d.person.archived ? ' (Archived)' : ''}</div>
+                    <div class="text-[11px] text-[var(--text-secondary)] truncate">${escapeHTML(d.reasons.join(' • '))}${d.person.whereMet ? ' • ' + escapeHTML(d.person.whereMet) : ''}</div>
+                  </div>
+                  <span class="text-xs font-bold text-purple-600 dark:text-purple-300 shrink-0">Open ›</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="pendingQuickDraft=null; closeActionModal();" class="py-2.5 rounded-2xl ios-card text-xs font-bold">Cancel</button>
+              <button onclick="const d=pendingQuickDraft; pendingQuickDraft=null; closeActionModal(); if(d) commitQuickCaptureDraft(d);" class="py-2.5 rounded-2xl btn-pastel-primary text-xs font-bold">Save Anyway</button>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      commitQuickCaptureDraft(draft);
     }
 
     function expandQuickCaptureToFull() {
@@ -3106,8 +3312,11 @@
       const existingIdx = state.people.findIndex(p => p.id === d.id);
       const oldConns = existingIdx > -1 ? state.people[existingIdx].connections : [];
 
-      if (existingIdx > -1) state.people[existingIdx] = d;
-      else state.people.push(d);
+            if (existingIdx > -1) state.people[existingIdx] = d;
+      else {
+        state.people.push(d);
+        state.settings.changesSinceBackup = (state.settings.changesSinceBackup || 0) + 1;
+      }
 
       syncReciprocalConnections(d.id, oldConns, d.connections);
       saveState();
@@ -3533,13 +3742,136 @@
       showToast('Calendar event (.ics) downloaded!', 'calendar');
     }
 
-    function exportJsonBackup() {
+        function exportJsonBackup() {
       state.settings.lastBackup = new Date().toISOString();
+      state.settings.changesSinceBackup = 0;
+      backupBannerDismissed = false;
       saveState();
       const payload = JSON.stringify(state, null, 2);
       downloadFile(payload, `orbit-backup-${isoDateOffset(0)}.json`, 'application/json');
-      renderSettingsTab();
-      showToast('JSON backup downloaded!', '💾');
+      renderCurrentTab();
+      showToast('JSON backup downloaded!', 'download');
+    }
+
+    function decodeVcfValue(val, params) {
+      let out = val || '';
+      if (/ENCODING=QUOTED-PRINTABLE/i.test(params)) {
+        out = out.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+        try { out = decodeURIComponent(escape(out)); } catch (e) {}
+      }
+      return out
+        .replace(/\\n/gi, '\n')
+        .replace(/\\,/g, ',')
+        .replace(/\\;/g, ';')
+        .replace(/\\\\/g, '\\')
+        .trim();
+    }
+
+    function parseVCardBlock(block) {
+      const unfolded = block.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
+      const lines = unfolded.split(/\r?\n/);
+
+      let fn = '', nFallback = '', nickname = '', phone = '', email = '', address = '', birthday = '', website = '', notes = '';
+      const occupations = [];
+      const socials = { instagram: '', tiktok: '', facebook: '' };
+
+      lines.forEach(line => {
+        const colonIdx = line.indexOf(':');
+        if (colonIdx === -1) return;
+        const rawKey = line.slice(0, colonIdx).replace(/^item\d+\./i, '');
+        const rawVal = line.slice(colonIdx + 1);
+        const [propRaw, ...paramParts] = rawKey.split(';');
+        const prop = propRaw.toUpperCase();
+        const params = paramParts.join(';');
+        const val = decodeVcfValue(rawVal, params);
+        if (!val) return;
+
+        if (prop === 'FN' && !fn) fn = val;
+        else if (prop === 'N' && !nFallback) {
+          const [last = '', first = '', mid = ''] = rawVal.split(';').map(s => decodeVcfValue(s, params));
+          nFallback = [first, mid, last].filter(Boolean).join(' ');
+        } else if (prop === 'NICKNAME' && !nickname) nickname = val;
+        else if (prop === 'TEL' && !phone) phone = val;
+        else if (prop === 'EMAIL' && !email) email = val;
+        else if (prop === 'ADR' && !address) {
+          const parts = rawVal.split(';').slice(2).map(s => decodeVcfValue(s, params)).filter(Boolean);
+          address = parts.join(', ');
+        } else if (prop === 'BDAY' && !birthday) {
+          const clean = val.replace(/[^0-9-]/g, '');
+          if (/^\d{8}$/.test(clean)) birthday = `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
+          else if (/^--\d{4}$/.test(clean)) birthday = `2000-${clean.slice(2, 4)}-${clean.slice(4, 6)}`;
+          else if (/^--\d{2}-\d{2}$/.test(clean)) birthday = `2000-${clean.slice(2)}`;
+          else if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) birthday = clean;
+        } else if (prop === 'URL' && !website) website = val;
+        else if (prop === 'TITLE' || prop === 'ORG') {
+          rawVal.split(';').map(s => decodeVcfValue(s, params)).filter(Boolean).forEach(o => {
+            if (!occupations.includes(o)) occupations.push(o);
+          });
+        } else if (prop === 'NOTE') {
+          notes = notes ? `${notes}\n${val}` : val;
+        } else if (prop === 'X-SOCIALPROFILE') {
+          const lowerParams = params.toLowerCase();
+          const userMatch = params.match(/x-user=([^;]+)/i);
+          const handle = userMatch ? `@${userMatch[1].replace(/^@/, '')}` : val;
+          if ((lowerParams.includes('instagram') || /instagram\.com/i.test(val)) && !socials.instagram) socials.instagram = handle;
+          else if ((lowerParams.includes('tiktok') || /tiktok\.com/i.test(val)) && !socials.tiktok) socials.tiktok = handle;
+          else if ((lowerParams.includes('facebook') || /facebook\.com/i.test(val)) && !socials.facebook) socials.facebook = handle;
+        }
+      });
+
+      const name = fn || nFallback;
+      if (!name) return null;
+      return createEmptyPerson({
+        name,
+        nickname,
+        phone,
+        email,
+        address,
+        birthday,
+        website,
+        socials,
+        occupations,
+        notes,
+        dismissed72h: true
+      });
+    }
+
+    async function handleVcfImport(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      let added = 0;
+      let skipped = 0;
+
+      for (const file of files) {
+        try {
+          const text = await file.text();
+          const blocks = text.match(/BEGIN:VCARD[\s\S]*?END:VCARD/gi) || [];
+          blocks.forEach(block => {
+            const person = parseVCardBlock(block);
+            if (!person) return;
+            if (findPotentialDuplicates(person).length) {
+              skipped++;
+              return;
+            }
+            state.people.push(person);
+            added++;
+          });
+        } catch (err) {
+          console.warn('Could not read vCard file:', err);
+        }
+      }
+
+      event.target.value = '';
+      if (added > 0) {
+        state.settings.changesSinceBackup = (state.settings.changesSinceBackup || 0) + added;
+        saveState();
+        renderCurrentTab();
+        showToast(`Imported ${added} contact${added === 1 ? '' : 's'}${skipped ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : ''}`, 'contact');
+      } else if (skipped > 0) {
+        showToast(`${skipped} contact${skipped === 1 ? '' : 's'} already in Orbit`, 'alert');
+      } else {
+        showToast('No valid contacts found in .vcf file', 'alert');
+      }
     }
 
     function handleJsonImport(event) {
@@ -3607,6 +3939,10 @@
       updateVenueDatalist();
       buildAppleTouchIcon();
       switchTab('people');
+
+            if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(err => {
