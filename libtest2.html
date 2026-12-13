@@ -3452,12 +3452,13 @@ self.addEventListener('fetch', (event) => {
         });
       }
 
-      const allCollapsed = visibleGroups.every(g => !!state.collapsedJokeGroups[g.key]);
+            const isSingleFilter = state.activeStatusFilter !== 'All';
+      const allCollapsed = !isSingleFilter && visibleGroups.every(g => !!state.collapsedJokeGroups[g.key]);
       document.getElementById('toggleAllGroupsBtn').textContent = allCollapsed ? 'Expand All' : 'Collapse All';
 
       container.innerHTML = visibleGroups.map(group => {
         const meta = STATUS_META[group.status] || STATUS_META.Unsorted;
-        const isCollapsed = !!state.collapsedJokeGroups[group.key];
+        const isCollapsed = isSingleFilter ? false : !!state.collapsedJokeGroups[group.key];
         const groupSec = group.items.reduce((s, j) => s + getJokeTotalSeconds(j), 0);
         const nudgeLabel = group.items.length === 1 ? 'Hey, try this!' : 'Hey, try these!';
 
@@ -3786,16 +3787,20 @@ self.addEventListener('fetch', (event) => {
       renderJokesView();
     }
 
-        function toggleJokeGroup(groupKey) {
-      const nextCollapsed = !state.collapsedJokeGroups[groupKey];
-      state.collapsedJokeGroups[groupKey] = nextCollapsed;
-      saveState();
+            function toggleJokeGroup(groupKey) {
+      const bodyEl = document.getElementById(`jokeGroupBody_${groupKey}`);
+      const nextOpen = bodyEl ? !bodyEl.classList.contains('is-open') : !!state.collapsedJokeGroups[groupKey];
 
-      setAccordionState(`jokeGroupBody_${groupKey}`, `jokeGroupChev_${groupKey}`, !nextCollapsed);
+      if (state.activeStatusFilter === 'All') {
+        state.collapsedJokeGroups[groupKey] = !nextOpen;
+        saveState();
+      }
+
+      setAccordionState(`jokeGroupBody_${groupKey}`, `jokeGroupChev_${groupKey}`, nextOpen);
 
       const allKeys = ['Untested', 'Dusty90', 'Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired'];
-      const visible = allKeys.filter(k => document.getElementById(`jokeGroupBody_${k}`));
-      const allCollapsed = visible.length > 0 && visible.every(k => !!state.collapsedJokeGroups[k]);
+      const visibleEls = allKeys.map(k => document.getElementById(`jokeGroupBody_${k}`)).filter(Boolean);
+      const allCollapsed = visibleEls.length > 0 && visibleEls.every(el => !el.classList.contains('is-open'));
       const toggleBtn = document.getElementById('toggleAllGroupsBtn');
       if (toggleBtn) toggleBtn.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
     }
@@ -3803,12 +3808,14 @@ self.addEventListener('fetch', (event) => {
     function toggleAllJokeGroups() {
       const allKeys = ['Untested', 'Dusty90', 'Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired'];
       const visible = allKeys.filter(k => document.getElementById(`jokeGroupBody_${k}`));
-      const anyOpen = visible.some(k => !state.collapsedJokeGroups[k]);
+      const anyOpen = visible.some(k => document.getElementById(`jokeGroupBody_${k}`).classList.contains('is-open'));
       visible.forEach(k => {
-        state.collapsedJokeGroups[k] = anyOpen;
+        if (state.activeStatusFilter === 'All') {
+          state.collapsedJokeGroups[k] = anyOpen;
+        }
         setAccordionState(`jokeGroupBody_${k}`, `jokeGroupChev_${k}`, !anyOpen);
       });
-      saveState();
+      if (state.activeStatusFilter === 'All') saveState();
       const toggleBtn = document.getElementById('toggleAllGroupsBtn');
       if (toggleBtn) toggleBtn.textContent = anyOpen ? 'Expand All' : 'Collapse All';
     }
@@ -5874,17 +5881,75 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       renderSetBuilderItems();
       renderSetJokePicker();
 
-            // Start joke picker & set notes collapsed until tapped
+        // Start joke picker & set notes collapsed until tapped
       setAccordionState('sec-set-picker', 'chev-sec-set-picker', false);
       setAccordionState('sec-set-notes', 'chev-sec-set-notes', false);
 
+      state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
       openAnimatedModal('setModal');
-
     }
 
-    function closeSetModal() {
+    function getSetEditorDraftData() {
+      const vibe = document.getElementById('editSetVibe').value;
+      const targetMinutes = Math.max(1, parseInt(state.editingSetTargetMin, 10) || 5);
+      const title = document.getElementById('editSetTitle').value.trim();
+      const cuePhrase = (document.getElementById('editSetCue').value || '').trim();
+      const cleanSegues = {};
+      for (let i = 0; i < state.editingSetJokeIds.length - 1; i++) {
+        const key = `${state.editingSetJokeIds[i]}__${state.editingSetJokeIds[i + 1]}`;
+        const val = ((state.editingSetSegues || {})[key] || '').trim();
+        if (val) cleanSegues[key] = val;
+      }
+      const setNotes = (document.getElementById('editSetNotes')?.value || '').trim();
+      const pinSetNote = !!(document.getElementById('editSetPinNote')?.checked && setNotes);
+      return {
+        title,
+        targetMinutes,
+        vibe,
+        cuePhrase,
+        jokeIds: [...state.editingSetJokeIds],
+        segues: cleanSegues,
+        setNotes,
+        pinSetNote
+      };
+    }
+
+    function isSetEditorDirty() {
+      if (!state.editingSetInitialSnapshot) return false;
+      return JSON.stringify(getSetEditorDraftData()) !== state.editingSetInitialSnapshot;
+    }
+
+    function closeSetModal(force = false) {
+      const modalEl = document.getElementById('setModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+
+      if (!force && isSetEditorDirty()) {
+        showConfirmModal({
+          title: 'Unsaved Set Changes',
+          message: 'You have unsaved changes to this set. Save before closing or discard them?',
+          buttons: [
+            {
+              label: 'Keep Editing',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            },
+            {
+              label: 'Discard',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
+              onClick: () => closeSetModal(true)
+            },
+            {
+              label: 'Save',
+              className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-500 text-white',
+              onClick: () => saveSetFromModal(false)
+            }
+          ]
+        });
+        return;
+      }
+
       closeAnimatedModal('setModal', () => {
         state.editingSetId = null;
+        state.editingSetInitialSnapshot = null;
       });
     }
 
@@ -6431,8 +6496,9 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         if (!silent) showToast('Set created!', 'success');
       }
 
-      saveState();
-      if (!silent) closeSetModal();
+          state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
+    saveState();
+    if (!silent) closeSetModal(true);
       renderSetsView();
       if (state.activeTab === 'jokes') renderJokesView();
     }
@@ -6509,6 +6575,15 @@ let stageTargetSec = 300;
     let stageSetNotesDraft = '';
     let stagePinNoteDraft = false;
 
+      let stageInitialSetNotes = '';
+  let stageInitialPinNote = false;
+
+  function isStageSetNotesDirty() {
+    const curNotes = (stageSetNotesDraft || '').trim();
+    const curPin = !!(stagePinNoteDraft && curNotes);
+    return curNotes !== stageInitialSetNotes || curPin !== stageInitialPinNote;
+  }
+
     function generateSetCueInitials(targetInputId, jokeIds) {
       const jokes = (jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
       if (jokes.length === 0) {
@@ -6567,6 +6642,9 @@ let stageTargetSec = 300;
       stageAddBitOpen = false;
       stageSetNotesDraft = (setNotes || '').trim();
       stagePinNoteDraft = !!(pinSetNote && stageSetNotesDraft);
+
+          stageInitialSetNotes = stageSetNotesDraft;
+    stageInitialPinNote = stagePinNoteDraft;
 
       stageTargetSec = Math.max(60, stageActiveTargetMin * 60);
       stageAllExpanded = false;
@@ -7098,9 +7176,13 @@ let stageTargetSec = 300;
       stageCurrentCue = (document.getElementById('stageCueInlineInput').value || '').trim();
       // Sync with Set Builder input if open
       const setModalOpen = !document.getElementById('setModal').classList.contains('hidden');
-      if (setModalOpen) {
-        document.getElementById('editSetCue').value = stageCurrentCue;
+          if (setModalOpen) {
+      const wasClean = !isSetEditorDirty();
+      document.getElementById('editSetCue').value = stageCurrentCue;
+      if (wasClean && stageActiveSetId && stageActiveSetId === state.editingSetId) {
+        state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
       }
+    }
       // Persist directly to saved set if editing an existing set
             if (stageActiveSetId) {
         const s = state.sets.find(x => x.id === stageActiveSetId);
@@ -7319,15 +7401,19 @@ function toggleStageTimer() {
       }
 
       const setModalEl = document.getElementById('setModal');
-      if (setModalEl && !setModalEl.classList.contains('hidden')) {
-        const notesEl = document.getElementById('editSetNotes');
-        const pinEl = document.getElementById('editSetPinNote');
-        if (notesEl) notesEl.value = cleanSetNotes;
-        if (pinEl) pinEl.checked = cleanPin;
-        syncSetNotesBadge();
-        renderSetBuilderItems();
-        renderSetJokePicker();
+          if (setModalEl && !setModalEl.classList.contains('hidden')) {
+      const wasClean = !isSetEditorDirty();
+      const notesEl = document.getElementById('editSetNotes');
+      const pinEl = document.getElementById('editSetPinNote');
+      if (notesEl) notesEl.value = cleanSetNotes;
+      if (pinEl) pinEl.checked = cleanPin;
+      if (wasClean && stageActiveSetId && stageActiveSetId === state.editingSetId) {
+        state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
       }
+      syncSetNotesBadge();
+      renderSetBuilderItems();
+      renderSetJokePicker();
+    }
 
       saveState();
 
@@ -8374,17 +8460,25 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           return ' **[beat]** ';
         }
 
+                const wrapMd = (text, marker) => {
+          const trimmed = text.trim();
+          if (!trimmed) return text;
+          const lead = text.match(/^\s*/)[0];
+          const trail = text.match(/\s*$/)[0];
+          return `${lead}${marker}${trimmed}${marker}${trail}`;
+        };
+
         const inner = Array.from(node.childNodes).map(walk).join('');
         switch (tag) {
           case 'br': return '\n';
           case 'b':
-          case 'strong': return inner.trim() ? `**${inner.trim()}**` : '';
+          case 'strong': return wrapMd(inner, '**');
           case 'i':
-          case 'em': return inner.trim() ? `*${inner.trim()}*` : '';
+          case 'em': return wrapMd(inner, '*');
           case 's':
           case 'strike':
-          case 'del': return inner.trim() ? `~~${inner.trim()}~~` : '';
-          case 'u': return inner.trim() ? `__${inner.trim()}__` : '';
+          case 'del': return wrapMd(inner, '~~');
+          case 'u': return wrapMd(inner, '__');
           case 'li': return `- ${inner.trim()}\n`;
           case 'ul':
           case 'ol': return `\n${inner}\n`;
