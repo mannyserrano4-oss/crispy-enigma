@@ -1,5 +1,6 @@
-/* Joke Library PWA Service Worker — Final Offline Support (iPhone + Android) */
-const CACHE_NAME = 'joke-library-pwa-final-v2';
+/* Joke Library PWA Service Worker — Scoped Offline Support (iPhone + Android) */
+const CACHE_PREFIX = 'joke-library-pwa-';
+const CACHE_NAME = 'joke-library-pwa-final-v3';
 
 // Core local files in this app's GitHub Pages folder
 const LOCAL_ASSETS = [
@@ -21,6 +22,12 @@ const NOCORS_ASSETS = [
   'https://cdn.tailwindcss.com'
 ];
 
+function fetchWithTimeout(req, timeoutMs = 3000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(req, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -39,7 +46,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
+          .map((k) => caches.delete(k))
+      )
     ).then(() => self.clients.claim())
   );
 });
@@ -48,45 +59,76 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith('http')) return;
 
-  // Never cache live Gemini API calls (if a user ever adds an optional key)
-  if (req.url.includes('generativelanguage.googleapis.com')) return;
+  // Never cache live Gemini API calls or the service worker script itself
+  if (req.url.includes('generativelanguage.googleapis.com') || req.url.endsWith('/sw.js')) {
+    return;
+  }
 
-  // App page loads: Network-first when online (so updates appear), instant cache fallback offline
+  // App page loads: Network-first with 3s lie-fi timeout, scoped cache fallback offline
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetchWithTimeout(req, 3000)
         .then((res) => {
           if (res && res.status === 200) {
             const copy1 = res.clone();
             const copy2 = res.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('./index.html', copy1);
-              cache.put('./', copy2);
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) =>
+                Promise.all([
+                  cache.put('./index.html', copy1),
+                  cache.put('./', copy2)
+                ])
+              )
+            );
           }
           return res;
         })
         .catch(() =>
-          caches.match('./index.html').then((r) => r || caches.match('./'))
+          caches.open(CACHE_NAME).then((cache) =>
+            cache.match('./index.html').then((r) => r || cache.match('./') || Response.error())
+          )
         )
     );
     return;
   }
 
-  // Scripts, Tailwind, Google Fonts, QR library, Icons & Manifest: Cache-first + background refresh
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && (res.status === 200 || res.type === 'opaque')) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
+  // Immutable Google Font files: pure cache-first (no redundant background re-fetch)
+  if (req.url.startsWith('https://fonts.gstatic.com/')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && (res.status === 200 || res.type === 'opaque')) {
+              event.waitUntil(cache.put(req, res.clone()));
+            }
+            return res;
+          });
         })
-        .catch(() => cached);
+      )
+    );
+    return;
+  }
 
-      return cached || networkFetch;
-    })
+  // Scripts, Tailwind, Google Fonts CSS, QR library, Icons & Manifest: Cache-first + safe background refresh
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && (res.status === 200 || res.type === 'opaque')) {
+              cache.put(req, res.clone());
+            }
+            return res;
+          })
+          .catch(() => cached || Response.error());
+
+        if (cached) {
+          event.waitUntil(networkFetch);
+          return cached;
+        }
+        return networkFetch;
+      })
+    )
   );
 });
