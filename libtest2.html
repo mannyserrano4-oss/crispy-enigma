@@ -3276,6 +3276,13 @@ self.addEventListener('fetch', (event) => {
       document.getElementById('jokeSearchInput').value = '';
       renderJokesView();
     }
+    
+        function searchAcrossAllJokes() {
+      state.activeStatusFilter = 'All';
+      const tagSelect = document.getElementById('tagFilterSelect');
+      if (tagSelect) tagSelect.value = 'all';
+      renderJokesView();
+    }
 
     function dismissSetBanner() {
       state.showSetBanner = false;
@@ -3333,12 +3340,21 @@ self.addEventListener('fetch', (event) => {
       const filtered = getFilteredJokes();
       const container = document.getElementById('jokesListContainer');
 
-            if (filtered.length === 0) {
+              if (filtered.length === 0) {
+        const q = (document.getElementById('jokeSearchInput')?.value || '').trim();
+        const isFiltered = state.activeStatusFilter !== 'All' || (tagSelect && tagSelect.value !== 'all');
+        const showSearchAllBtn = q.length > 0 && isFiltered && state.jokes.length > 0;
+
         container.innerHTML = `
           <div class="bg-white dark:bg-brand-900 rounded-2xl p-8 text-center border border-slate-200/80 dark:border-slate-800">
             <div class="text-3xl mb-2">🎤</div>
             <p class="font-bold text-slate-800 dark:text-white text-sm">No jokes match this filter</p>
-            <p class="text-xs text-slate-400 mt-1">Tap "+ New" to write a bit or clear your search filter.</p>
+            <p class="text-xs text-slate-400 mt-1">${showSearchAllBtn ? `You're currently filtering by status or tag.` : `Tap "+ New" to write a bit or clear your search filter.`}</p>
+            ${showSearchAllBtn ? `
+              <button type="button" onclick="searchAcrossAllJokes()" class="mt-3.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
+                Search all ${state.jokes.length} jokes
+              </button>
+            ` : ''}
           </div>
         `;
         return;
@@ -4055,7 +4071,7 @@ self.addEventListener('fetch', (event) => {
       syncQuickMicFooterAndHeader();
     }
 
-    function addQuickMicItem(jokeId, outcome = null) {
+        function addQuickMicItem(jokeId, outcome = null) {
       if (!jokeId || quickMicItems.some(x => x.jokeId === jokeId)) return;
       quickMicItems.push({
         jokeId,
@@ -4064,6 +4080,8 @@ self.addEventListener('fetch', (event) => {
         note: '',
         puOpen: false
       });
+      const searchEl = document.getElementById('quickMicSearch');
+      if (searchEl && searchEl.value) searchEl.value = '';
       renderQuickMicSelected();
       renderQuickMicPicker();
     }
