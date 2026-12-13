@@ -1976,12 +1976,31 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         </div>
       </div>
 
-      <!-- Sticky Footer with +1 Set Run Toggle & Commit Button -->
+            <!-- Sticky Footer with +1 Set Run Toggle, Optional Save as Set & Commit Button -->
       <div class="px-4 sm:px-5 pt-3 sheet-footer-safe bg-slate-50 dark:bg-brand-950/80 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5 shrink-0">
-        <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-          <input id="quickMicCountSetCheck" type="checkbox" checked class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500" />
-          <span>Count this as <b>+1 Set Run</b> in Analytics</span>
-        </label>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input id="quickMicCountSetCheck" type="checkbox" checked class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500" />
+            <span>Count as <b>+1 Set Run</b></span>
+          </label>
+          <label class="flex items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300 cursor-pointer select-none">
+            <input id="quickMicSaveAsSetCheck" type="checkbox" onchange="toggleQuickMicSaveSetRow()" class="w-4 h-4 rounded text-brand-500 focus:ring-brand-500" />
+            <span>📋 <b>Save as Set</b></span>
+          </label>
+        </div>
+
+        <!-- Revealed only when "Save as Set" is checked -->
+        <div id="quickMicSaveSetRow" class="hidden flex items-center gap-2">
+          <input id="quickMicSetTitleInput" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}" placeholder="Set title (optional, e.g., Open Mic)..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          <select id="quickMicSetVibeSelect" class="shrink-0 px-2.5 py-2 rounded-xl bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+            <option value="Clean">🟢 Clean</option>
+            <option value="Club" selected>🔵 Club</option>
+            <option value="Dirty">🔴 Dirty</option>
+            <option value="Dark">🟣 Dark</option>
+            <option value="Experimental">🟡 Exp.</option>
+          </select>
+        </div>
+
         <div class="flex items-center justify-between gap-2">
           <button type="button" onclick="closeQuickMicModal()" class="px-4 py-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition active:scale-95">
             Cancel
@@ -1991,8 +2010,6 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           </button>
         </div>
       </div>
-    </div>
-  </div>
 
   <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
   <div id="toastContainer" class="fixed top-16 inset-x-0 z-[70] flex flex-col items-center gap-2 pointer-events-none px-4"></div>
@@ -3902,7 +3919,7 @@ self.addEventListener('fetch', (event) => {
       return (item.factors ? item.factors.length : 0) + ((item.note || '').trim() ? 1 : 0);
     }
 
-    function syncQuickMicFooterAndHeader() {
+        function syncQuickMicFooterAndHeader() {
       const count = quickMicItems.length;
       const rated = quickMicItems.filter(x => !!x.outcome).length;
       const notes = quickMicItems.filter(x => getQuickMicPunchUpCount(x) > 0).length;
@@ -3933,17 +3950,6 @@ self.addEventListener('fetch', (event) => {
           : saveAsSet
             ? `✓ Log ${count} & Save Set`
             : `✓ Log ${count} ${count === 1 ? 'Bit' : 'Bits'}`;
-        saveBtn.className = count === 0
-          ? 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500/40 text-white text-xs sm:text-sm font-bold transition'
-          : 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95';
-      }
-    }
-
-      const saveBtn = document.getElementById('quickMicSaveBtn');
-      if (saveBtn) {
-        saveBtn.textContent = count === 0
-          ? '✓ Log 0 Bits'
-          : `✓ Log ${count} ${count === 1 ? 'Bit' : 'Bits'}`;
         saveBtn.className = count === 0
           ? 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500/40 text-white text-xs sm:text-sm font-bold transition'
           : 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95';
