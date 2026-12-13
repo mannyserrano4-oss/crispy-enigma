@@ -732,9 +732,18 @@
               <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Premise to Rewrite</label>
               <button type="button" onclick="pullRandomPerspSituation()" class="text-[11px] font-bold text-brand-600 dark:text-brand-300 hover:underline">🎲 Random Situation</button>
             </div>
-            <select id="perspJokePicker" onchange="pickJokeForPerspective(this.value)" class="w-full mb-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-medium">
-              <option value="">Or pull an existing joke from your library...</option>
-            </select>
+                        <!-- Inline Search Picker for Existing Library Bits -->
+            <div class="mb-2 space-y-1.5">
+              <div id="perspSelectedChip" class="hidden flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-500/15 border border-purple-200 dark:border-purple-500/35">
+                <span id="perspSelectedChipTitle" class="text-xs font-bold text-purple-800 dark:text-purple-200 truncate"></span>
+                <button type="button" onclick="clearPerspectiveSelectedJoke()" title="Unlink bit" class="text-xs font-bold text-purple-500 hover:text-purple-700 dark:hover:text-purple-100 shrink-0 px-1">✕</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="perspJokeSearch" type="search" onfocus="renderPerspectiveJokeResults(true)" oninput="renderPerspectiveJokeResults(true)" placeholder="Search your library to pull a bit..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500/40" />
+                <button type="button" id="perspBrowseToggleBtn" onclick="togglePerspectiveJokeResults()" class="shrink-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95">Browse</button>
+              </div>
+              <div id="perspJokeResults" class="hidden space-y-1 max-h-44 overflow-y-auto p-1.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700"></div>
+            </div>
             <textarea id="perspPremiseInput" rows="2" placeholder="Type any premise or pick one of your bits above..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 resize-y"></textarea>
           </div>
 
@@ -1280,6 +1289,11 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           <button type="button" onclick="injectModalSpark()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white dark:bg-brand-900 border border-brand-200 dark:border-brand-500/40 text-xs font-semibold text-brand-600 dark:text-brand-300 shadow-sm hover:bg-brand-50 transition active:scale-95">
             ✦ Spark me
           </button>
+        </div>
+                <!-- Callback Jump-Back Bar (Shown when jumping here from a linked callback chip) -->
+        <div id="callbackReturnBar" class="hidden bg-indigo-50/90 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/35 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span id="callbackReturnLabel" class="text-xs font-semibold text-indigo-800 dark:text-indigo-200 truncate">Jumped from linked bit</span>
+          <button type="button" onclick="returnFromCallbackJump()" class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold shadow-sm transition active:scale-95">← Back</button>
         </div>
 
         <!-- Title -->
@@ -3842,7 +3856,7 @@ self.addEventListener('fetch', (event) => {
     let quickMicStatusFilter = 'All';
     let quickMicTagFilter = 'all';
 
-    function openQuickMicModal() {
+        function openQuickMicModal() {
       quickMicItems = [];
       quickMicStatusFilter = 'All';
       quickMicTagFilter = 'all';
@@ -3850,10 +3864,25 @@ self.addEventListener('fetch', (event) => {
       if (searchEl) searchEl.value = '';
       const countSetEl = document.getElementById('quickMicCountSetCheck');
       if (countSetEl) countSetEl.checked = true;
+      const saveAsSetEl = document.getElementById('quickMicSaveAsSetCheck');
+      if (saveAsSetEl) saveAsSetEl.checked = false;
+      const setTitleEl = document.getElementById('quickMicSetTitleInput');
+      if (setTitleEl) setTitleEl.value = '';
+      const setVibeEl = document.getElementById('quickMicSetVibeSelect');
+      if (setVibeEl) setVibeEl.value = 'Club';
+      const saveSetRow = document.getElementById('quickMicSaveSetRow');
+      if (saveSetRow) saveSetRow.classList.add('hidden');
 
       renderQuickMicSelected();
       renderQuickMicPicker();
       openAnimatedModal('quickMicModal');
+    }
+
+    function toggleQuickMicSaveSetRow() {
+      const checked = !!document.getElementById('quickMicSaveAsSetCheck')?.checked;
+      const row = document.getElementById('quickMicSaveSetRow');
+      if (row) row.classList.toggle('hidden', !checked);
+      syncQuickMicFooterAndHeader();
     }
 
     function closeQuickMicModal() {
@@ -3877,6 +3906,7 @@ self.addEventListener('fetch', (event) => {
       const count = quickMicItems.length;
       const rated = quickMicItems.filter(x => !!x.outcome).length;
       const notes = quickMicItems.filter(x => getQuickMicPunchUpCount(x) > 0).length;
+      const saveAsSet = !!document.getElementById('quickMicSaveAsSetCheck')?.checked;
 
       const countBadge = document.getElementById('quickMicCountBadge');
       if (countBadge) countBadge.textContent = count;
@@ -3895,6 +3925,19 @@ self.addEventListener('fetch', (event) => {
           metaEl.textContent = parts.join(' · ');
         }
       }
+
+      const saveBtn = document.getElementById('quickMicSaveBtn');
+      if (saveBtn) {
+        saveBtn.textContent = count === 0
+          ? '✓ Log 0 Bits'
+          : saveAsSet
+            ? `✓ Log ${count} & Save Set`
+            : `✓ Log ${count} ${count === 1 ? 'Bit' : 'Bits'}`;
+        saveBtn.className = count === 0
+          ? 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500/40 text-white text-xs sm:text-sm font-bold transition'
+          : 'ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95';
+      }
+    }
 
       const saveBtn = document.getElementById('quickMicSaveBtn');
       if (saveBtn) {
@@ -4201,7 +4244,7 @@ self.addEventListener('fetch', (event) => {
       }).join('');
     }
 
-    function saveQuickMicLog() {
+        function saveQuickMicLog() {
       const modalEl = document.getElementById('quickMicModal');
       if (modalEl && !modalEl.classList.contains('is-open')) return;
 
@@ -4211,10 +4254,15 @@ self.addEventListener('fetch', (event) => {
       }
 
       const countAsSet = !!document.getElementById('quickMicCountSetCheck')?.checked;
+      const saveAsSet = !!document.getElementById('quickMicSaveAsSetCheck')?.checked;
+      const customSetTitle = (document.getElementById('quickMicSetTitleInput')?.value || '').trim();
+      const setVibe = document.getElementById('quickMicSetVibeSelect')?.value || 'Club';
+
       const now = Date.now();
       const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const prevStageSetsRun = parseInt(state.stageSetsRun, 10) || 0;
       const undoRecords = [];
+      const loggedJokeIds = [];
       let punchUpsAdded = 0;
 
       quickMicItems.forEach(item => {
@@ -4239,6 +4287,7 @@ self.addEventListener('fetch', (event) => {
           prevUpdatedAt: joke.updatedAt ?? null,
           addedPuId: addedPu ? addedPu.id : null
         });
+        loggedJokeIds.push(joke.id);
 
         joke.stats[statKey] = (joke.stats[statKey] || 0) + 1;
         joke.lastTestedAt = now;
@@ -4255,15 +4304,43 @@ self.addEventListener('fetch', (event) => {
         state.stageSetsRun = prevStageSetsRun + 1;
       }
 
+      let createdSetId = null;
+      let createdSetTitle = '';
+      if (saveAsSet && loggedJokeIds.length > 0) {
+        const totalSec = loggedJokeIds.reduce((sum, id) => {
+          const j = state.jokes.find(x => x.id === id);
+          return sum + (j ? getJokeTotalSeconds(j) : 0);
+        }, 0);
+        const rawMin = Math.max(1, Math.ceil(totalSec / 60));
+        const targetMinutes = PRESET_SET_MINUTES.find(m => rawMin <= m) || rawMin;
+        createdSetTitle = customSetTitle || `Mic Set (${dateStr})`;
+        createdSetId = uid('s');
+
+        state.sets.unshift({
+          id: createdSetId,
+          title: createdSetTitle,
+          targetMinutes,
+          vibe: SET_VIBE_META[setVibe] ? setVibe : 'Club',
+          cuePhrase: '',
+          jokeIds: [...loggedJokeIds],
+          segues: {},
+          setNotes: '',
+          pinSetNote: false,
+          timesRun: countAsSet ? 1 : 0,
+          updatedAt: now
+        });
+      }
+
       const loggedCount = undoRecords.length;
       saveState();
       closeQuickMicModal();
       refreshViewsAfterJokeChange();
 
       const puPart = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
+      const setPart = createdSetId ? ` + saved "${createdSetTitle}"` : '';
       const msg = countAsSet
-        ? `Logged 1 set (${loggedCount} ${loggedCount === 1 ? 'bit' : 'bits'}${puPart})!`
-        : `Logged ${loggedCount} ${loggedCount === 1 ? 'bit' : 'bits'}${puPart}!`;
+        ? `Logged 1 set (${loggedCount} ${loggedCount === 1 ? 'bit' : 'bits'}${puPart})${setPart}!`
+        : `Logged ${loggedCount} ${loggedCount === 1 ? 'bit' : 'bits'}${puPart}${setPart}!`;
 
       const tc = document.getElementById('toastContainer');
       if (tc) tc.innerHTML = '';
@@ -4287,6 +4364,9 @@ self.addEventListener('fetch', (event) => {
           });
           if (countAsSet) {
             state.stageSetsRun = Math.max(0, (parseInt(state.stageSetsRun, 10) || 0) - 1);
+          }
+          if (createdSetId) {
+            state.sets = state.sets.filter(s => s.id !== createdSetId);
           }
           saveState();
           refreshViewsAfterJokeChange();
@@ -4427,6 +4507,8 @@ self.addEventListener('fetch', (event) => {
 
       updateWordCountEstimate();
       updateJokeNavButtons();
+            state.callbackJumpReturnId = null;
+      syncCallbackReturnBar();
 
       // Snapshot initial state so browsing with ← / → doesn't mutate untouched jokes
       state.editingJokeInitialSnapshot = isNew ? null : JSON.stringify(getJokeEditorDraftData());
@@ -4439,11 +4521,13 @@ self.addEventListener('fetch', (event) => {
       updateRichToolbarState();
     }
 
-    function closeJokeModal() {
+        function closeJokeModal() {
       stopJokeTimer(false);
       closeAnimatedModal('jokeModal', () => {
         state.editingJokeId = null;
         state.editingJokeInitialSnapshot = null;
+        state.callbackJumpReturnId = null;
+        syncCallbackReturnBar();
         lastEditorRange = null;
       });
     }
@@ -5407,7 +5491,7 @@ self.addEventListener('fetch', (event) => {
       }).join('');
     }
 
-    function renderEditingJokeCallbacks() {
+        function renderEditingJokeCallbacks() {
       const listEl = document.getElementById('editJokeCallbacksList');
       const badge = document.getElementById('callbackCountBadge');
       if (!listEl) return;
@@ -5418,14 +5502,55 @@ self.addEventListener('fetch', (event) => {
         const target = state.jokes.find(j => j.id === cid);
         if (!target) return '';
         return `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 text-xs font-bold">
-            <span>🔗 ${escapeHtml(target.title)}</span>
-            <button type="button" onclick="removeCallbackFromEditingJoke('${cid}')" class="hover:opacity-70 font-bold">×</button>
+          <span class="inline-flex items-center rounded-lg bg-indigo-100 dark:bg-indigo-500/20 border border-indigo-200/80 dark:border-indigo-500/30 text-indigo-800 dark:text-indigo-200 text-xs font-bold overflow-hidden">
+            <button type="button" onclick="jumpToCallbackJoke('${cid}')" title="Auto-save & open this setup bit" class="inline-flex items-center gap-1 px-2.5 py-1 hover:bg-indigo-200/70 dark:hover:bg-indigo-500/30 transition active:scale-95">
+              <span>🔗 ${escapeHtml(target.title)}</span>
+              <span class="text-[10px] opacity-70">↗</span>
+            </button>
+            <button type="button" onclick="removeCallbackFromEditingJoke('${cid}')" title="Unlink callback" aria-label="Unlink callback" class="px-2 py-1 border-l border-indigo-200/80 dark:border-indigo-500/30 hover:bg-rose-500/20 hover:text-rose-600 dark:hover:text-rose-300 font-bold transition">×</button>
           </span>
         `;
       }).join('') || `<span class="text-xs text-slate-400 italic">No callbacks linked yet</span>`;
 
       renderCallbackJokePicker();
+    }
+
+    function syncCallbackReturnBar() {
+      const bar = document.getElementById('callbackReturnBar');
+      const lbl = document.getElementById('callbackReturnLabel');
+      if (!bar || !lbl) return;
+      const prevJoke = state.callbackJumpReturnId
+        ? state.jokes.find(j => j.id === state.callbackJumpReturnId)
+        : null;
+      if (prevJoke && prevJoke.id !== state.editingJokeId) {
+        lbl.textContent = `Jumped from "${prevJoke.title}"`;
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function jumpToCallbackJoke(targetJokeId) {
+      const target = state.jokes.find(j => j.id === targetJokeId);
+      if (!target) {
+        showToast('Linked joke was not found', 'warn');
+        return;
+      }
+      saveJokeFromModal(true);
+      const fromId = state.editingJokeId;
+      const scrollBody = document.getElementById('jokeModalScrollBody');
+      if (scrollBody) scrollBody.style.opacity = '0.35';
+      setTimeout(() => {
+        openJokeModal(targetJokeId);
+        state.callbackJumpReturnId = fromId;
+        syncCallbackReturnBar();
+        if (scrollBody) scrollBody.style.opacity = '1';
+      }, 90);
+    }
+
+    function returnFromCallbackJump() {
+      if (!state.callbackJumpReturnId) return;
+      jumpToCallbackJoke(state.callbackJumpReturnId);
     }
 
     function addCallbackToEditingJoke(jokeId) {
@@ -5466,11 +5591,12 @@ self.addEventListener('fetch', (event) => {
         updatedAt: (existingJoke && !hasChanges) ? (existingJoke.updatedAt || Date.now()) : Date.now()
       };
 
-      if (existingJoke) {
+            if (existingJoke) {
         state.jokes[existingIdx] = payload;
         if (!silent) showToast('Joke updated!', 'success');
       } else {
         state.jokes.unshift(payload);
+        state.editingJokeId = payload.id;
         if (!silent) showToast('New joke added to library!', 'success');
       }
 
@@ -6519,7 +6645,7 @@ let stageTargetSec = 300;
                 </div>
               </div>
 
-              <!-- Inline Swap Bit Picker (Session Only — Preserves Saved Set) -->
+                            <!-- Inline Swap Bit Search Picker (Session Only — Preserves Saved Set) -->
               ${isSwapOpen ? `
                 <div class="px-4 py-3 bg-brand-950/90 border-t border-brand-400/30 space-y-2">
                   <div class="flex items-center justify-between">
@@ -6528,10 +6654,10 @@ let stageTargetSec = 300;
                   </div>
                   ${swapCandidates.length === 0
                     ? `<p class="text-xs text-slate-400 italic">No other active bits available to swap in.</p>`
-                    : `<select onchange="applyStageSwapBit(${i}, this.value)" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50">
-                        <option value="">Pick the bit you did instead...</option>
-                        ${swapCandidates.map(c => `<option value="${c.id}">${escapeHtml(c.title)} (${c.status} · ${formatDuration(getJokeTotalSeconds(c))})</option>`).join('')}
-                      </select>`
+                    : `<input id="stageSwapSearch_${i}" type="search" oninput="filterStageSwapList(${i})" placeholder="Search bits to swap in..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+                       <div id="stageSwapList_${i}" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+                         ${buildStageCandidateRowsHTML(swapCandidates, 'applyStageSwapBit', `${i}, `, 'Swap')}
+                       </div>`
                   }
                 </div>
               ` : ''}
@@ -6571,7 +6697,7 @@ let stageTargetSec = 300;
           `;
         }).join('');
 
-      // Extra bit adder (if you threw in an unscheduled bit on stage)
+            // Extra bit adder (if you threw in an unscheduled bit on stage)
       const addCandidates = stageAddBitOpen
         ? state.jokes.filter(c => !stageActiveJokeIds.includes(c.id) && c.status !== 'Retired')
         : [];
@@ -6589,10 +6715,10 @@ let stageTargetSec = 300;
               </div>
               ${addCandidates.length === 0
                 ? `<p class="text-xs text-slate-400 italic">All active jokes are already in tonight's list.</p>`
-                : `<select onchange="addStageExtraBit(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50">
-                    <option value="">Pick a bit from your library...</option>
-                    ${addCandidates.map(c => `<option value="${c.id}">${escapeHtml(c.title)} (${c.status} · ${formatDuration(getJokeTotalSeconds(c))})</option>`).join('')}
-                  </select>`
+                : `<input id="stageAddSearch" type="search" oninput="filterStageAddList()" placeholder="Search bits to add tonight..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+                   <div id="stageAddList" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+                     ${buildStageCandidateRowsHTML(addCandidates, 'addStageExtraBit', '', '+ Add')}
+                   </div>`
               }
             </div>
           `}
@@ -6680,6 +6806,60 @@ let stageTargetSec = 300;
       updateStageFooterUI();
       const added = state.jokes.find(j => j.id === jokeId);
       if (added) showToast(`Added "${added.title}" to tonight's show`, 'info');
+    }
+    
+        function buildStageCandidateRowsHTML(candidates, fnName, argPrefix, btnLabel) {
+      if (!candidates || candidates.length === 0) {
+        return `<p class="text-xs text-slate-400 italic text-center py-2">No matching bits found.</p>`;
+      }
+      return candidates.map(c => {
+        const meta = STATUS_META[c.status] || STATUS_META.Unsorted;
+        const st = getJokeStats(c);
+        const heat = st.total > 0
+          ? `${st.hitRate >= 70 ? '🔥' : st.hitRate >= 40 ? '😐' : '💀'} ${st.hitRate}%`
+          : (st.unrated > 0 || c.lastTestedAt ? '🎤 Tried' : '🆕 New');
+
+        return `
+          <button type="button" onclick="${fnName}(${argPrefix}'${c.id}')" class="w-full px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-left flex items-center justify-between gap-2 transition active:scale-[0.99]">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(c.title)}</p>
+              <div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
+                <span class="w-1.5 h-1.5 rounded-full ${meta.dot} shrink-0"></span>
+                <span>${c.status} · ${formatDuration(getJokeTotalSeconds(c))}</span>
+                <span class="text-slate-300 font-semibold">${heat}</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-brand-500/30 border border-brand-400/40 text-brand-200 text-[11px] font-bold shrink-0">${btnLabel}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function filterStageSwapList(idx) {
+      const listEl = document.getElementById(`stageSwapList_${idx}`);
+      if (!listEl) return;
+      const q = (document.getElementById(`stageSwapSearch_${idx}`)?.value || '').trim().toLowerCase();
+      const currentId = stageActiveJokeIds[idx];
+      const candidates = state.jokes.filter(c => {
+        if (c.id === currentId || stageActiveJokeIds.includes(c.id) || c.status === 'Retired') return false;
+        if (!q) return true;
+        const tagNames = (c.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
+        return `${c.title} ${c.premise || ''} ${tagNames}`.toLowerCase().includes(q);
+      });
+      listEl.innerHTML = buildStageCandidateRowsHTML(candidates, 'applyStageSwapBit', `${idx}, `, 'Swap');
+    }
+
+    function filterStageAddList() {
+      const listEl = document.getElementById('stageAddList');
+      if (!listEl) return;
+      const q = (document.getElementById('stageAddSearch')?.value || '').trim().toLowerCase();
+      const candidates = state.jokes.filter(c => {
+        if (stageActiveJokeIds.includes(c.id) || c.status === 'Retired') return false;
+        if (!q) return true;
+        const tagNames = (c.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
+        return `${c.title} ${c.premise || ''} ${tagNames}`.toLowerCase().includes(q);
+      });
+      listEl.innerHTML = buildStageCandidateRowsHTML(candidates, 'addStageExtraBit', '', '+ Add');
     }
 
     function syncStagePunchUpBtn(jokeId) {
@@ -7418,33 +7598,126 @@ function toggleStageTimer() {
 
     }
 
-    function populatePerspectiveJokePicker() {
-      const picker = document.getElementById('perspJokePicker');
-      if (!picker) return;
-      const prevVal = picker.value || '';
-      picker.innerHTML = `<option value="">Or pull an existing joke from your library...</option>` +
-        state.jokes.filter(j => j.status !== 'Retired').map(j => `<option value="${j.id}">${escapeHtml(j.title)} (${j.status})</option>`).join('');
-      picker.value = state.jokes.some(j => j.id === prevVal) ? prevVal : '';
+        let activePerspJokeId = '';
+
+    function syncPerspectiveSelectedUI() {
+      const chip = document.getElementById('perspSelectedChip');
+      const chipTitle = document.getElementById('perspSelectedChipTitle');
       const altBtn = document.getElementById('perspSaveAltBtn');
-      if (altBtn) altBtn.classList.toggle('hidden', !picker.value);
+      const joke = activePerspJokeId ? state.jokes.find(x => x.id === activePerspJokeId) : null;
+
+      if (!joke) {
+        activePerspJokeId = '';
+        if (chip) chip.classList.add('hidden');
+        if (altBtn) altBtn.classList.add('hidden');
+        return;
+      }
+      if (chipTitle) chipTitle.textContent = `🔗 Linked: ${joke.title}`;
+      if (chip) chip.classList.remove('hidden');
+      if (altBtn) altBtn.classList.remove('hidden');
+    }
+
+    function populatePerspectiveJokePicker() {
+      syncPerspectiveSelectedUI();
+      const resultsEl = document.getElementById('perspJokeResults');
+      if (resultsEl && !resultsEl.classList.contains('hidden')) {
+        renderPerspectiveJokeResults(true);
+      }
+    }
+
+    function togglePerspectiveJokeResults() {
+      const resultsEl = document.getElementById('perspJokeResults');
+      const btn = document.getElementById('perspBrowseToggleBtn');
+      if (!resultsEl) return;
+      const opening = resultsEl.classList.contains('hidden');
+      if (opening) {
+        renderPerspectiveJokeResults(true);
+      } else {
+        resultsEl.classList.add('hidden');
+        if (btn) btn.textContent = 'Browse';
+      }
+    }
+
+    function renderPerspectiveJokeResults(forceOpen = false) {
+      const resultsEl = document.getElementById('perspJokeResults');
+      const btn = document.getElementById('perspBrowseToggleBtn');
+      if (!resultsEl) return;
+      if (forceOpen) {
+        resultsEl.classList.remove('hidden');
+        if (btn) btn.textContent = 'Close';
+      }
+
+      const q = (document.getElementById('perspJokeSearch')?.value || '').trim().toLowerCase();
+      const candidates = state.jokes.filter(j => {
+        if (j.status === 'Retired') return false;
+        if (!q) return true;
+        const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
+        return `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase().includes(q);
+      });
+
+      if (candidates.length === 0) {
+        resultsEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">No matching bits found.</p>`;
+        return;
+      }
+
+      resultsEl.innerHTML = candidates.map(j => {
+        const meta = STATUS_META[j.status] || STATUS_META.Unsorted;
+        const isPicked = j.id === activePerspJokeId;
+        return `
+          <button type="button" onclick="pickJokeForPerspective('${j.id}')" class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition active:scale-[0.99] ${
+            isPicked
+              ? 'bg-purple-100 dark:bg-purple-500/25 border border-purple-300 dark:border-purple-500/40'
+              : 'bg-white dark:bg-brand-900 hover:bg-purple-50 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700'
+          }">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(j.title)}</p>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full ${meta.dot} shrink-0"></span>
+                <span class="text-[10px] text-slate-400">${j.status}</span>
+              </div>
+            </div>
+            <span class="px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 text-[10px] font-bold shrink-0">${isPicked ? 'Selected' : 'Pull'}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     function pickJokeForPerspective(jokeId) {
-      const altBtn = document.getElementById('perspSaveAltBtn');
-      if (altBtn) altBtn.classList.toggle('hidden', !jokeId);
-      if (!jokeId) return;
+      if (!jokeId) {
+        clearPerspectiveSelectedJoke();
+        return;
+      }
       const j = state.jokes.find(x => x.id === jokeId);
       if (!j) return;
+      activePerspJokeId = j.id;
       const premiseEl = document.getElementById('perspPremiseInput');
       if (premiseEl) premiseEl.value = j.premise || j.title || '';
+
+      const searchEl = document.getElementById('perspJokeSearch');
+      if (searchEl) searchEl.value = '';
+      const resultsEl = document.getElementById('perspJokeResults');
+      if (resultsEl) resultsEl.classList.add('hidden');
+      const btn = document.getElementById('perspBrowseToggleBtn');
+      if (btn) btn.textContent = 'Browse';
+
+      syncPerspectiveSelectedUI();
+    }
+
+    function clearPerspectiveSelectedJoke() {
+      activePerspJokeId = '';
+      syncPerspectiveSelectedUI();
     }
 
     function pullRandomPerspSituation() {
-      const picker = document.getElementById('perspJokePicker');
-      if (picker) picker.value = '';
-      const altBtn = document.getElementById('perspSaveAltBtn');
-      if (altBtn) altBtn.classList.add('hidden');
-            const premiseEl = document.getElementById('perspPremiseInput');
+      clearPerspectiveSelectedJoke();
+      const searchEl = document.getElementById('perspJokeSearch');
+      if (searchEl) searchEl.value = '';
+      const resultsEl = document.getElementById('perspJokeResults');
+      if (resultsEl) resultsEl.classList.add('hidden');
+      const btn = document.getElementById('perspBrowseToggleBtn');
+      if (btn) btn.textContent = 'Browse';
+
+      const premiseEl = document.getElementById('perspPremiseInput');
       const prompt = drawFromShuffleBag('spark', SPARK_PROMPTS, (premiseEl?.value || '').trim());
       if (premiseEl) premiseEl.value = prompt;
     }
@@ -7459,7 +7732,7 @@ function toggleStageTimer() {
       }
 
       const narratorLabel = `${activePerspNarrator.emoji} ${activePerspNarrator.role}`;
-      const selectedJokeId = document.getElementById('perspJokePicker')?.value || '';
+      const selectedJokeId = activePerspJokeId || '';
 
       if (mode === 'alt' && selectedJokeId) {
         const joke = state.jokes.find(j => j.id === selectedJokeId);
