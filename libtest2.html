@@ -11,9 +11,10 @@
   <meta name="apple-mobile-web-app-title" content="Joke Library" />
   <meta name="theme-color" content="#F5F4FA" id="themeColorMeta" />
 
-  <!-- Real App Icon for iPhone Home Screen -->
+    <!-- Real App Icon & PWA Manifest for iPhone Home Screen -->
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=3" />
+  <link rel="manifest" href="./manifest.json" />
 
 
   <!-- Fonts: Inter & Space Grotesk -->
@@ -495,7 +496,7 @@
       </div>
 
 
-          <!-- 14-Day Backup Reminder Banner -->
+       <!-- 5-Day Backup Reminder Banner -->
       <div id="backupNudgeBanner" class="hidden bg-amber-50 dark:bg-amber-500/10 rounded-2xl p-3.5 border border-amber-200/80 dark:border-amber-500/30 shadow-sm flex items-center justify-between gap-2.5">
         <div class="flex items-start gap-2.5 min-w-0">
           <span class="text-base leading-none mt-0.5 shrink-0">🛡️</span>
@@ -2064,134 +2065,28 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       return JSON.stringify(manifest, null, 2);
     }
 
-    function getServiceWorkerCode() {
-      return `/* Joke Library PWA Service Worker — Full Offline Support for GitHub Pages */
-const CACHE_NAME = 'joke-library-pwa-v3';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './manifest.json',
-  './apple-touch-icon.png?v=3',
-  'https://cdn.tailwindcss.com',
-  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
-        APP_SHELL.map((url) =>
-          cache.add(new Request(url, { mode: url.startsWith('http') ? 'no-cors' : 'same-origin' }))
-        )
-      );
-    }).then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET' || !req.url.startsWith('http')) return;
-
-  // Never cache live Gemini API requests
-  if (req.url.includes('generativelanguage.googleapis.com')) return;
-
-  // Navigation requests: Network-first with instant offline cache fallback
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
-    );
-    return;
-  }
-
-  // Assets (Tailwind, Fonts, QRCode.js, Icons, manifest): Cache-first, refresh in background
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && (res.status === 200 || res.type === 'opaque')) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
-  );
-});
-`;
-    }
-
-    function downloadOfflineFile(kind) {
-      const isSw = kind === 'sw';
-      const filename = isSw ? 'sw.js' : 'manifest.json';
-      const mime = isSw ? 'application/javascript' : 'application/manifest+json';
-      const content = isSw ? getServiceWorkerCode() : getManifestJsonCode();
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Downloaded ${filename} — place next to index.html on GitHub Pages!`, 'success');
-    }
-
-    function updateSwStatusUI(text, tone = 'neutral') {
-      const el = document.getElementById('pwaSwStatus');
-      if (!el) return;
-      const styles = {
-        active: 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
-        warn: 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300',
-        neutral: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-      };
-      el.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold ${styles[tone] || styles.neutral}`;
-      el.textContent = text;
-    }
-
-    (function setupPWAAndServiceWorker() {
+        (function setupPWAAndServiceWorker() {
       const isHostedHttp =
         window.location.protocol.startsWith('http') &&
         window.location.origin !== 'null' &&
         !window.location.href.includes('srcdoc');
 
-      // 1. Attach manifest.json on hosted origins (GitHub Pages), or inline blob manifest in preview
-      try {
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        if (isHostedHttp) {
-          link.href = './manifest.json';
-        } else {
+      // 1. In local/srcdoc preview, swap the static manifest link to an inline blob manifest
+      if (!isHostedHttp) {
+        try {
+          const existing = document.querySelector('link[rel="manifest"]');
+          const link = existing || document.createElement('link');
+          link.rel = 'manifest';
           const blob = new Blob([getManifestJsonCode()], { type: 'application/json' });
           link.href = URL.createObjectURL(blob);
-        }
-        document.head.appendChild(link);
-      } catch (e) {}
+          if (!existing) document.head.appendChild(link);
+        } catch (e) {}
+      }
 
       // 2. Register sw.js strictly scoped to this app's subfolder
       if (isHostedHttp && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js', { scope: './' })
-            .then(() => updateSwStatusUI('Active (Offline Ready)', 'active'))
-            .catch(() => updateSwStatusUI('Upload sw.js to enable', 'warn'));
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
         });
       }
     })();
@@ -5806,7 +5701,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
                 <div class="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                   ${groupSets.map(set => {
                     const vibeMeta = SET_VIBE_META[set.vibe] || SET_VIBE_META.Club;
-                                        const jokes = set.jokeIds.map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
+const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
                     const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), set.segues);
                     const actualSec = jokes.reduce((acc, j) => acc + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
                     const targetMin = parseInt(set.targetMinutes, 10) || 5;
@@ -7927,10 +7822,11 @@ function toggleStageTimer() {
         }
       }
 
-      const firstWords = rewrite.split(/\s+/).slice(0, 5).join(' ');
-      state.jokes.unshift({
-        id: uid('j'),
-        title: `POV: ${activePerspNarrator.role.split(' ').slice(0, 4).join(' ')}` || firstWords,
+         const roleShort = (activePerspNarrator?.role || '').trim().split(/\s+/).slice(0, 4).join(' ');
+   const firstWords = rewrite.split(/\s+/).slice(0, 5).join(' ');
+   state.jokes.unshift({
+     id: uid('j'),
+     title: roleShort ? `POV: ${roleShort}` : (firstWords || 'Perspective Flip'),
         status: 'Development',
         minutes: 0,
         seconds: 45,
@@ -9046,12 +8942,35 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       renderAnalyticsDashboard();
     }
 
+        let qrUpdateTimer = null;
+    let businessCardSaveTimer = null;
+
     function updateBusinessCard() {
-      state.businessCard.name = document.getElementById('qrNameInput').value;
-      state.businessCard.tagline = document.getElementById('qrTaglineInput').value;
-      state.businessCard.url = document.getElementById('qrUrlInput').value;
-      saveState();
-      renderQRPreview('qrCanvasBox', 164);
+      const nextName = document.getElementById('qrNameInput').value;
+      const nextTagline = document.getElementById('qrTaglineInput').value;
+      const nextUrl = document.getElementById('qrUrlInput').value;
+      const urlChanged = nextUrl !== state.businessCard.url;
+
+      state.businessCard.name = nextName;
+      state.businessCard.tagline = nextTagline;
+      state.businessCard.url = nextUrl;
+
+      const previewName = document.getElementById('qrPreviewName');
+      const previewTagline = document.getElementById('qrPreviewTagline');
+      if (previewName) previewName.textContent = nextName || 'Your Stage Name';
+      if (previewTagline) previewTagline.textContent = nextTagline || '';
+
+      clearTimeout(businessCardSaveTimer);
+      businessCardSaveTimer = setTimeout(() => {
+        saveState();
+      }, 250);
+
+      if (urlChanged) {
+        clearTimeout(qrUpdateTimer);
+        qrUpdateTimer = setTimeout(() => {
+          renderQRPreview('qrCanvasBox', 164);
+        }, 280);
+      }
     }
 
     function renderQRPreview(elementId, size) {
