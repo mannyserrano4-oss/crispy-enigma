@@ -57,9 +57,13 @@
 
   <style>
     /* Safe area & mobile scroll optimization */
-    :root {
+        :root {
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    .hidden {
+      display: none !important;
     }
 
     html, body {
@@ -1048,7 +1052,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
                   </button>
                 </div>
                                 <p class="text-[11px] text-slate-400">
-                  <b>↗ Share to Notes</b> creates a formatted Apple Note automatically (or shares the <code>.md</code> file on Android), <b>📋 Copy for Notes</b> pastes clean formatted text into Notes or Google Docs, and <b>⬇ Download .md</b> saves a raw Markdown file for Obsidian, Notion, or Docs import.
+                  <b>📋 Copy for Notes</b> copies formatted rich text you can paste straight into Apple Notes or Google Docs, <b>↗ Share to Notes</b> opens your Share Sheet with a <code>.md</code> file attachment, and <b>⬇ Download .md</b> saves a raw Markdown file for Obsidian, Notion, or Docs import.
                 </p>
               </div>
             </div>
@@ -3748,7 +3752,26 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       }, 160);
     }
 
-    function closeQuickThoughtModal() {
+        function closeQuickThoughtModal(force = false) {
+      const modalEl = document.getElementById('quickThoughtModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+
+      const hasDraft = !!(
+        (document.getElementById('quickThoughtText')?.value || '').trim() ||
+        (document.getElementById('quickThoughtTitle')?.value || '').trim()
+      );
+      if (!force && hasDraft) {
+        showConfirmModal({
+          title: 'Discard Quick Thought?',
+          message: 'You have an unsaved thought. Save it to Thoughts or discard it?',
+          buttons: [
+            { label: 'Keep Writing', className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' },
+            { label: 'Discard', className: 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white', onClick: () => closeQuickThoughtModal(true) },
+            { label: 'Save', className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-500 text-white', onClick: () => saveQuickThought(false) }
+          ]
+        });
+        return;
+      }
       closeAnimatedModal('quickThoughtModal');
     }
 
@@ -3792,8 +3815,8 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         titleEl.value = '';
         textEl.focus();
         showToast('💭 Saved! Ready for the next thought.', 'success');
-      } else {
-        closeQuickThoughtModal();
+            } else {
+        closeQuickThoughtModal(true);
         showToast('💭 Dropped into Thoughts!', 'success');
       }
     }
@@ -3845,7 +3868,23 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       syncQuickMicFooterAndHeader();
     }
 
-    function closeQuickMicModal() {
+        function closeQuickMicModal(force = false) {
+      const modalEl = document.getElementById('quickMicModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+
+      if (!force && quickMicItems.length > 0) {
+        showConfirmModal({
+          title: 'Discard Mic Log?',
+          message: `You have ${quickMicItems.length} ${quickMicItems.length === 1 ? 'bit' : 'bits'} queued to log. Save them or discard?`,
+          buttons: [
+            { label: 'Keep Logging', className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' },
+            { label: 'Discard', className: 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white', onClick: () => closeQuickMicModal(true) },
+            { label: 'Log Now', className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white', onClick: () => saveQuickMicLog() }
+          ]
+        });
+        return;
+      }
+
       closeAnimatedModal('quickMicModal', () => {
         quickMicItems = [];
       });
@@ -4161,7 +4200,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         if (tagFilter !== 'all' && !(j.tags || []).includes(tagFilter)) return false;
         if (q) {
           const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
-          const haystack = `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase();
+          const haystack = `${j.title} ${j.premise || ''} ${stripHtml(j.body || '')} ${tagNames}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -4282,9 +4321,9 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         });
       }
 
-      const loggedCount = undoRecords.length;
+            const loggedCount = undoRecords.length;
       saveState();
-      closeQuickMicModal();
+      closeQuickMicModal(true);
       refreshViewsAfterJokeChange();
 
       const puPart = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
@@ -5452,7 +5491,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         if (tagFilter !== 'all' && !(j.tags || []).includes(tagFilter)) return false;
         if (q) {
           const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
-          const haystack = `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase();
+          const haystack = `${j.title} ${j.premise || ''} ${stripHtml(j.body || '')} ${tagNames}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -5840,9 +5879,33 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
       return JSON.stringify(getSetEditorDraftData()) !== state.editingSetInitialSnapshot;
     }
 
-    function closeSetModal(force = false) {
+        function closeSetModal(force = false) {
       const modalEl = document.getElementById('setModal');
       if (!modalEl || modalEl.classList.contains('hidden')) return;
+
+      if (setDragSettleTimer) {
+        clearTimeout(setDragSettleTimer);
+        setDragSettleTimer = null;
+      }
+      if (activeSetDrag) {
+        const sess = activeSetDrag;
+        activeSetDrag = null;
+        if (sess.rafId) cancelAnimationFrame(sess.rafId);
+        window.removeEventListener('pointermove', onSetItemDragMove);
+        window.removeEventListener('pointerup', onSetItemDragEnd);
+        window.removeEventListener('pointercancel', onSetItemDragEnd);
+        window.removeEventListener('touchmove', preventTouchScrollDuringSetDrag);
+        document.body.style.userSelect = '';
+      }
+      document.querySelectorAll('.drag-ghost').forEach(el => el.remove());
+      const builderList = document.getElementById('setBuilderItems');
+      if (builderList) {
+        builderList.classList.remove('is-reordering');
+        builderList.querySelectorAll('.set-drag-row').forEach(r => {
+          r.classList.remove('is-dragging-source');
+          r.style.transform = '';
+        });
+      }
 
       if (!force && isSetEditorDirty()) {
         showConfirmModal({
@@ -6122,7 +6185,7 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
         if (tagFilter !== 'all' && !(j.tags || []).includes(tagFilter)) return false;
         if (q) {
           const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
-          const haystack = `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase();
+          const haystack = `${j.title} ${j.premise || ''} ${stripHtml(j.body || '')} ${tagNames}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -6353,12 +6416,12 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
       window.removeEventListener('touchmove', preventTouchScrollDuringSetDrag);
       document.body.style.userSelect = '';
 
-      // Smoothly glide the floating card right into the dashed landing slot
-      const destRect = sess.rowEl.getBoundingClientRect();
+            // Smoothly glide the floating card right into the dashed landing slot
+      const destTop = sess.landingTops[sess.targetIdx] - (sess.scrollEl ? sess.scrollEl.scrollTop : 0);
       sess.ghost.classList.remove('is-lifted');
       sess.ghost.classList.add('is-settling');
-      sess.ghost.style.top = `${destRect.top}px`;
-      sess.ghost.style.left = `${destRect.left}px`;
+      sess.ghost.style.top = `${destTop}px`;
+      sess.ghost.style.left = `${sess.initialLeft}px`;
 
       setDragSettleTimer = setTimeout(() => {
         setDragSettleTimer = null;
@@ -6903,7 +6966,7 @@ let stageTargetSec = 300;
         if (c.id === currentId || stageActiveJokeIds.includes(c.id) || c.status === 'Retired') return false;
         if (!q) return true;
         const tagNames = (c.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
-        return `${c.title} ${c.premise || ''} ${tagNames}`.toLowerCase().includes(q);
+        return `${c.title} ${c.premise || ''} ${stripHtml(c.body || '')} ${tagNames}`.toLowerCase().includes(q);
       });
       listEl.innerHTML = buildStageCandidateRowsHTML(candidates, 'applyStageSwapBit', `${idx}, `, 'Swap');
     }
@@ -6916,7 +6979,7 @@ let stageTargetSec = 300;
         if (stageActiveJokeIds.includes(c.id) || c.status === 'Retired') return false;
         if (!q) return true;
         const tagNames = (c.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
-        return `${c.title} ${c.premise || ''} ${tagNames}`.toLowerCase().includes(q);
+        return `${c.title} ${c.premise || ''} ${stripHtml(c.body || '')} ${tagNames}`.toLowerCase().includes(q);
       });
       listEl.innerHTML = buildStageCandidateRowsHTML(candidates, 'addStageExtraBit', '', '+ Add');
     }
@@ -7283,7 +7346,8 @@ function toggleStageTimer() {
           joke.stats.unrated = (joke.stats.unrated || 0) + 1;
           unratedCount++;
         }
-        joke.lastTestedAt = now;
+                joke.lastTestedAt = now;
+        joke.updatedAt = now;
 
         // Save any inline Stage View punch-up pills & note straight into this joke's history
         const pu = stageSessionPunchUps[jokeId];
@@ -7719,7 +7783,7 @@ function toggleStageTimer() {
         if (j.status === 'Retired') return false;
         if (!q) return true;
         const tagNames = (j.tags || []).map(tid => state.tags.find(t => t.id === tid)?.name || '').join(' ');
-        return `${j.title} ${j.premise || ''} ${tagNames}`.toLowerCase().includes(q);
+        return `${j.title} ${j.premise || ''} ${stripHtml(j.body || '')} ${tagNames}`.toLowerCase().includes(q);
       });
 
       if (candidates.length === 0) {
@@ -8197,7 +8261,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         }
 
         const firstLine = (bodyLines[0] || '').replace(/^[-*•\d.)\s]+/, '').trim();
-        const inlineMatch = firstLine.match(/^([^:–—]{2,40})(?:\s*:\s*|\s+[–—-]\s+)(.+)$/);
+const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+)(.+)$/);
 
         if (bodyLines.length > 1 && firstLine.length <= 48 && !/[.!?]$/.test(firstLine)) {
           // Case 1: Clean short title on Line 1, transcript on Lines 2+
@@ -8315,12 +8379,16 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           return found.id;
         }).filter(Boolean);
 
+                const rawMin = Math.max(0, parseInt(item.minutes, 10) || 0);
+        const rawSec = Math.max(0, parseInt(item.seconds, 10) || 0);
+        const totalSec = rawMin * 60 + rawSec;
+
         state.jokes.unshift({
           id: uid('j'),
           title: item.title || 'Imported Bit',
           status: item.status || 'Unsorted',
-          minutes: item.minutes || 0,
-          seconds: item.seconds || 30,
+          minutes: Math.floor(totalSec / 60),
+          seconds: totalSec % 60,
           tags: tagIds,
           premise: item.premise || '',
           body: escapeHtml(item.transcript || '').replace(/\n/g, '<br>'),
@@ -8546,7 +8614,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
       showToast(`Downloaded ${filename}!`, 'success');
 
     }
@@ -8862,7 +8930,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">Hit Rate</div>
           </div>
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-center">
-            <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-7">🔥${totalWorked} 😐${totalKinda} 💀${totalBombed}</div>
+            <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-7">🔥${totalWorked} 😐${totalKinda} 💀${totalBombed}${totalUnrated > 0 ? ` 🎤${totalUnrated}` : ''}</div>
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Breakdown</div>
           </div>
         </div>
@@ -9168,7 +9236,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
 
       const daysLabel = BACKUP_NUDGE_DAYS === 1 ? '1 day' : `${BACKUP_NUDGE_DAYS} days`;
       state.lastBackupAt = Date.now();
