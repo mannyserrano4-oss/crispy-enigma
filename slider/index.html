@@ -275,11 +275,18 @@
     .input-surface::placeholder {
       color: var(--text-muted);
     }
-    .input-surface:focus {
+        .input-surface:focus {
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
+    /* Prevent iOS Safari auto-zoom on focus (requires >= 16px font size) */
+    input:not([type="checkbox"]):not([type="color"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+
 
     /* Buttons */
     .btn-accent {
@@ -2120,16 +2127,16 @@
         });
       }
 
-      function toggleTakenOut(id) {
+            function toggleTakenOut(id) {
         const item = state.items.find(i => i.id === id);
         if (!item) return;
         item.takenOut = !item.takenOut;
         item.takenOutAt = item.takenOut ? Date.now() : null;
-        item.updatedAt = Date.now();
         saveState();
         renderAll();
         showToast(item.takenOut ? `Marked "${item.name}" as Taken Out` : `Put "${item.name}" back!`);
       }
+
 
       /* -----------------------------------------------------------------------
          CHIPS & HIERARCHY MANAGER (Places > Areas > Zones + Expandable Picker)
@@ -2939,8 +2946,31 @@
           }
         });
 
-        // Item Form Interactions
+                // Item Form Interactions
         $('item-form').addEventListener('submit', handleSaveItem);
+
+        // Label iOS keyboard Return key & move cleanly between fields instead of closing modal
+        ['item-name', 'item-qty', 'item-spot'].forEach(id => $(id).setAttribute('enterkeyhint', 'next'));
+        ['quick-area-input', 'quick-zone-input'].forEach(id => $(id).setAttribute('enterkeyhint', 'done'));
+
+        $('item-form').addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA') return;
+          e.preventDefault();
+
+          if (e.target.id === 'quick-area-input') {
+            $('btn-quick-area-save').click();
+          } else if (e.target.id === 'quick-zone-input') {
+            $('btn-quick-zone-save').click();
+          } else if (e.target.id === 'item-name') {
+            $('item-qty').focus();
+            try { $('item-qty').select(); } catch {}
+          } else if (e.target.id === 'item-qty') {
+            $('item-spot').focus();
+          } else if (e.target.id === 'item-spot') {
+            $('item-notes').focus();
+          }
+        });
+
         $('qty-minus').addEventListener('click', () => {
           const el = $('item-qty');
           el.value = Math.max(1, (parseInt(el.value, 10) || 1) - 1);
