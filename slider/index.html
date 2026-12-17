@@ -8,9 +8,10 @@
   <meta name="apple-mobile-web-app-title" content="Whr" />
   <title>Whr — Where Did I Put It?</title>
 
-    <!-- Browser Favicon (SVG) & iOS Home Screen Icon (PNG Required by Apple) -->
+      <!-- Browser Favicon (SVG) & iOS Home Screen Icon (Matches Orbit Setup) -->
   <link id="favicon-link" rel="icon" type="image/svg+xml" href="./whr-icon.svg" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="./whr-icon.svg" />
+
 
 
   <!-- Tailwind CSS -->
@@ -2775,7 +2776,8 @@
       <stop offset="100%" stop-color="#88131e"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#whrBg)"/>
+  <rect width="512" height="512" fill="url(#whrBg)"/>
+
   <g fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="224" cy="224" r="106"/>
     <line x1="302" y1="302" x2="390" y2="390"/>
@@ -3276,13 +3278,50 @@
         });
       }
 
+            function initAppleTouchIcon() {
+        const link = $('apple-touch-icon-link');
+        if (!link) return;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(180 / 512, 180 / 512);
+
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#09090b');
+          grad.addColorStop(0.52, '#2e070c');
+          grad.addColorStop(1, '#88131e');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 38;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.arc(224, 224, 106, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(302, 302);
+          ctx.lineTo(390, 390);
+          ctx.stroke();
+
+          link.href = canvas.toDataURL('image/png');
+        } catch (err) {
+          console.warn('Apple touch icon fallback:', err);
+        }
+      }
+
       /* -----------------------------------------------------------------------
          BOOTSTRAP
          ----------------------------------------------------------------------- */
+      initAppleTouchIcon();
       loadState();
       applyTheme();
       bindEvents();
       renderAll();
+
     })();
   </script>
 </body>
