@@ -1,0 +1,3396 @@
+ <!DOCTYPE html>
+<html lang="en" data-theme="blush" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Whr" />
+  <meta id="meta-theme-color" name="theme-color" content="#fdf4f6" />
+  <title>Whr — Where Did I Put It?</title>
+
+
+      <!-- Browser Favicon (SVG) & iOS Home Screen Icon (Matches Orbit Setup) -->
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="./whr-icon.svg" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="./whr-icon.svg" />
+
+
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. BASE DESIGN TOKENS & 6 PASTEL THEMES (LIGHT + DARK = 12 PALETTES)
+       Every combination is engineered for crisp legibility and glass depth.
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+      --radius-card: 22px;
+      --radius-pill: 9999px;
+    }
+
+    /* ---------- LIGHT MODE SHARED CONTRAST TOKENS ---------- */
+    [data-mode="light"] {
+      --text-primary: #18181f;
+      --text-secondary: #4e4e5e;
+      --text-muted: #707082;
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg-strong: rgba(255, 255, 255, 0.88);
+      --glass-bg-subtle: rgba(255, 255, 255, 0.52);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-hairline: rgba(24, 24, 31, 0.08);
+      --glass-shadow: 0 10px 30px -10px rgba(20, 20, 35, 0.09), 0 1px 2px rgba(20, 20, 35, 0.04);
+      --glass-shadow-lg: 0 24px 54px -16px rgba(20, 20, 35, 0.18), 0 2px 6px rgba(20, 20, 35, 0.06);
+      --input-bg: rgba(255, 255, 255, 0.82);
+      --overlay-bg: rgba(15, 15, 24, 0.34);
+      --taken-bg: rgba(254, 243, 199, 0.88);
+      --taken-text: #92400e;
+      --taken-border: rgba(217, 119, 6, 0.28);
+      --danger-bg: rgba(254, 226, 226, 0.9);
+      --danger-text: #b91c1c;
+      --danger-border: rgba(220, 38, 38, 0.24);
+    }
+
+    /* ---------- DARK MODE SHARED CONTRAST TOKENS ---------- */
+    [data-mode="dark"] {
+      --text-primary: #f5f5f8;
+      --text-secondary: #b9bac8;
+      --text-muted: #8b8d9e;
+      --glass-bg: rgba(26, 26, 35, 0.68);
+      --glass-bg-strong: rgba(28, 28, 38, 0.90);
+      --glass-bg-subtle: rgba(34, 34, 46, 0.52);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-hairline: rgba(255, 255, 255, 0.09);
+      --glass-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.3);
+      --glass-shadow-lg: 0 28px 64px -14px rgba(0, 0, 0, 0.72), 0 2px 8px rgba(0, 0, 0, 0.4);
+      --input-bg: rgba(18, 18, 26, 0.72);
+      --overlay-bg: rgba(0, 0, 0, 0.64);
+      --taken-bg: rgba(180, 83, 9, 0.25);
+      --taken-text: #fcd34d;
+      --taken-border: rgba(251, 191, 36, 0.34);
+      --danger-bg: rgba(185, 28, 28, 0.26);
+      --danger-text: #fca5a5;
+      --danger-border: rgba(248, 113, 113, 0.34);
+    }
+
+    /* ---------- THEME 1: BLUSH ROSE ---------- */
+    [data-theme="blush"][data-mode="light"] {
+      --bg-base: #fdf4f6;
+      --bg-mesh: radial-gradient(at 10% 8%, #ffdce5 0px, transparent 52%),
+                 radial-gradient(at 88% 12%, #f5e1ff 0px, transparent 48%),
+                 radial-gradient(at 52% 92%, #ffe8d9 0px, transparent 55%);
+      --accent: #c94b6d;
+      --accent-hover: #b33b5b;
+      --accent-soft: rgba(201, 75, 109, 0.13);
+      --accent-text: #9d294a;
+      --accent-contrast: #ffffff;
+    }
+    [data-theme="blush"][data-mode="dark"] {
+      --bg-base: #130e12;
+      --bg-mesh: radial-gradient(at 12% 10%, rgba(168, 56, 90, 0.26) 0px, transparent 50%),
+                 radial-gradient(at 86% 18%, rgba(116, 62, 138, 0.22) 0px, transparent 48%),
+                 radial-gradient(at 50% 90%, rgba(138, 58, 72, 0.16) 0px, transparent 55%);
+      --accent: #f28ba6;
+      --accent-hover: #f7a4ba;
+      --accent-soft: rgba(242, 139, 166, 0.16);
+      --accent-text: #fbc2d1;
+      --accent-contrast: #1f0a11;
+    }
+
+    /* ---------- THEME 2: SAGE MIST ---------- */
+    [data-theme="sage"][data-mode="light"] {
+      --bg-base: #f2f7f4;
+      --bg-mesh: radial-gradient(at 8% 10%, #d4eedc 0px, transparent 52%),
+                 radial-gradient(at 90% 14%, #dcf2f1 0px, transparent 48%),
+                 radial-gradient(at 45% 90%, #eef2d9 0px, transparent 55%);
+      --accent: #3d7d63;
+      --accent-hover: #2f6850;
+      --accent-soft: rgba(61, 125, 99, 0.13);
+      --accent-text: #245742;
+      --accent-contrast: #ffffff;
+    }
+    [data-theme="sage"][data-mode="dark"] {
+      --bg-base: #0d1411;
+      --bg-mesh: radial-gradient(at 14% 8%, rgba(56, 128, 96, 0.25) 0px, transparent 50%),
+                 radial-gradient(at 88% 20%, rgba(45, 114, 118, 0.20) 0px, transparent 48%),
+                 radial-gradient(at 50% 92%, rgba(78, 108, 72, 0.16) 0px, transparent 55%);
+      --accent: #7fd4ae;
+      --accent-hover: #9be2c2;
+      --accent-soft: rgba(127, 212, 174, 0.16);
+      --accent-text: #bcefd7;
+      --accent-contrast: #081c14;
+    }
+
+    /* ---------- THEME 3: PERIWINKLE ---------- */
+    [data-theme="periwinkle"][data-mode="light"] {
+      --bg-base: #f3f4fc;
+      --bg-mesh: radial-gradient(at 10% 8%, #dde0ff 0px, transparent 52%),
+                 radial-gradient(at 90% 12%, #ebdfff 0px, transparent 48%),
+                 radial-gradient(at 50% 90%, #d9edff 0px, transparent 55%);
+      --accent: #5b5fc7;
+      --accent-hover: #494db3;
+      --accent-soft: rgba(91, 95, 199, 0.13);
+      --accent-text: #3f439e;
+      --accent-contrast: #ffffff;
+    }
+    [data-theme="periwinkle"][data-mode="dark"] {
+      --bg-base: #0f101a;
+      --bg-mesh: radial-gradient(at 12% 10%, rgba(92, 96, 196, 0.26) 0px, transparent 50%),
+                 radial-gradient(at 88% 16%, rgba(128, 86, 194, 0.22) 0px, transparent 48%),
+                 radial-gradient(at 50% 90%, rgba(62, 102, 172, 0.16) 0px, transparent 55%);
+      --accent: #a5a8ff;
+      --accent-hover: #bcc0ff;
+      --accent-soft: rgba(165, 168, 255, 0.17);
+      --accent-text: #d0d2ff;
+      --accent-contrast: #0e1029;
+    }
+
+    /* ---------- THEME 4: PEACH CREAM ---------- */
+    [data-theme="peach"][data-mode="light"] {
+      --bg-base: #fdf6f0;
+      --bg-mesh: radial-gradient(at 12% 10%, #ffe1cb 0px, transparent 52%),
+                 radial-gradient(at 88% 12%, #fff0c9 0px, transparent 48%),
+                 radial-gradient(at 52% 92%, #ffdbe0 0px, transparent 55%);
+      --accent: #c4623b;
+      --accent-hover: #ab512d;
+      --accent-soft: rgba(196, 98, 59, 0.13);
+      --accent-text: #944322;
+      --accent-contrast: #ffffff;
+    }
+    [data-theme="peach"][data-mode="dark"] {
+      --bg-base: #16110e;
+      --bg-mesh: radial-gradient(at 12% 10%, rgba(186, 98, 58, 0.24) 0px, transparent 50%),
+                 radial-gradient(at 88% 18%, rgba(168, 120, 56, 0.19) 0px, transparent 48%),
+                 radial-gradient(at 48% 92%, rgba(146, 68, 68, 0.16) 0px, transparent 55%);
+      --accent: #f7ad86;
+      --accent-hover: #fac1a2;
+      --accent-soft: rgba(247, 173, 134, 0.17);
+      --accent-text: #fdd3bc;
+      --accent-contrast: #241006;
+    }
+
+    /* ---------- THEME 5: SKY CLOUD ---------- */
+    [data-theme="sky"][data-mode="light"] {
+      --bg-base: #f1f7fc;
+      --bg-mesh: radial-gradient(at 10% 8%, #d2ebff 0px, transparent 52%),
+                 radial-gradient(at 88% 14%, #d6f5f2 0px, transparent 48%),
+                 radial-gradient(at 52% 92%, #e2e4ff 0px, transparent 55%);
+      --accent: #2b77b5;
+      --accent-hover: #216399;
+      --accent-soft: rgba(43, 119, 181, 0.13);
+      --accent-text: #1c5687;
+      --accent-contrast: #ffffff;
+    }
+    [data-theme="sky"][data-mode="dark"] {
+      --bg-base: #0c1219;
+      --bg-mesh: radial-gradient(at 12% 10%, rgba(44, 122, 188, 0.25) 0px, transparent 50%),
+                 radial-gradient(at 88% 16%, rgba(42, 138, 146, 0.20) 0px, transparent 48%),
+                 radial-gradient(at 50% 92%, rgba(68, 86, 168, 0.16) 0px, transparent 55%);
+      --accent: #7dc5f8;
+      --accent-hover: #9bd4fb;
+      --accent-soft: rgba(125, 197, 248, 0.17);
+      --accent-text: #c2e5fd;
+      --accent-contrast: #061826;
+    }
+
+    /* ---------- THEME 6: CRIMSON VELVET (Matches Whr Icon) ---------- */
+    [data-theme="velvet"][data-mode="light"] {
+      --bg-base: #faf3f4;
+      --bg-mesh: radial-gradient(at 10% 8%, #f8d4d9 0px, transparent 50%),
+                 radial-gradient(at 88% 14%, #ece6ec 0px, transparent 50%),
+                 radial-gradient(at 52% 92%, #f4dfe2 0px, transparent 55%);
+      --accent: #9b1c2c;
+      --accent-hover: #801523;
+      --accent-soft: rgba(155, 28, 44, 0.12);
+      --accent-text: #7d1422;
+      --accent-contrast: #ffffff;
+    }
+    [data-theme="velvet"][data-mode="dark"] {
+      --bg-base: #0d0a0b;
+      --bg-mesh: radial-gradient(at 14% 8%, rgba(155, 28, 44, 0.30) 0px, transparent 52%),
+                 radial-gradient(at 86% 18%, rgba(86, 20, 32, 0.24) 0px, transparent 48%),
+                 radial-gradient(at 50% 92%, rgba(112, 24, 38, 0.18) 0px, transparent 55%);
+      --accent: #ef7987;
+      --accent-hover: #f595a0;
+      --accent-soft: rgba(239, 121, 135, 0.17);
+      --accent-text: #f9bac2;
+      --accent-contrast: #21060a;
+    }
+
+    /* =========================================================================
+       2. LAYOUT, GLASS SURFACES & SMOOTH ANIMATIONS
+       (Chip colors are computed dynamically via HSL for 18 presets + unlimited
+        custom colors, guaranteeing high readability across all 12 palettes.)
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      background-image: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      transition: background-color 0.35s var(--ease-smooth), color 0.25s var(--ease-smooth);
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow-lg);
+    }
+
+    .glass-subtle {
+      background: var(--glass-bg-subtle);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1px solid var(--glass-hairline);
+    }
+
+    .input-surface {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-hairline);
+      color: var(--text-primary);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .input-surface::placeholder {
+      color: var(--text-muted);
+    }
+        .input-surface:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    /* Prevent iOS Safari auto-zoom on focus (requires >= 16px font size) */
+    input:not([type="checkbox"]):not([type="color"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+
+
+    /* Buttons */
+    .btn-accent {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      transition: background-color 0.2s ease, transform 0.16s var(--ease-spring), box-shadow 0.2s ease;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-accent:active { transform: scale(0.97); }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      transition: background-color 0.2s ease, transform 0.16s var(--ease-spring);
+    }
+    .btn-soft:hover { filter: brightness(0.97); }
+    .btn-soft:active { transform: scale(0.97); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s var(--ease-spring);
+    }
+    .btn-ghost:hover {
+      background: var(--glass-hairline);
+      color: var(--text-primary);
+    }
+    .btn-ghost:active { transform: scale(0.95); }
+
+    /* Item Card Micro-Interactions & Smooth Accordion Expansion */
+    .stash-card {
+      border-radius: var(--radius-card);
+      transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease, border-color 0.22s ease;
+      animation: cardIn 0.32s var(--ease-spring) both;
+      overflow: hidden;
+    }
+    .stash-card:hover {
+      transform: translateY(-1px);
+    }
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .accordion-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      visibility: hidden;
+      transition: grid-template-rows 0.28s var(--ease-spring), opacity 0.2s var(--ease-smooth), visibility 0.28s;
+    }
+    .accordion-drawer.expanded {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+    }
+    .accordion-inner {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .chevron-icon {
+      transition: transform 0.26s var(--ease-spring);
+    }
+    .chevron-icon.rotated {
+      transform: rotate(180deg);
+    }
+
+    /* Color Swatch Dot for Inline Expandable Picker */
+    .swatch-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      transition: transform 0.16s var(--ease-spring), box-shadow 0.18s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .swatch-dot:hover { transform: scale(1.12); }
+    .swatch-dot:active { transform: scale(0.92); }
+    .swatch-dot.active {
+      box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent);
+      transform: scale(1.06);
+    }
+
+    /* Modal Backdrop & Spring Sheet Animations */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      background: var(--overlay-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s var(--ease-smooth);
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 1.25rem;
+      }
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      border-radius: 28px 28px 0 0;
+      transform: translateY(28px) scale(0.97);
+      opacity: 0;
+      transition: transform 0.34s var(--ease-spring), opacity 0.24s var(--ease-smooth);
+    }
+    @media (min-width: 640px) {
+      .modal-panel {
+        border-radius: 28px;
+        transform: translateY(16px) scale(0.95);
+      }
+    }
+    .modal-backdrop.open .modal-panel {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Confirmation Dialog (Always centered, higher z-index) */
+    .confirm-backdrop {
+      z-index: 70;
+      align-items: center !important;
+      padding: 1.25rem !important;
+    }
+    .confirm-panel {
+      max-width: 390px !important;
+      border-radius: 26px !important;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: calc(1.25rem + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.32s var(--ease-spring), opacity 0.24s ease;
+    }
+    .toast-container.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Hide Scrollbars Cleanly on Horizontal Chip Strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Apple Notes Rich Preview Paper */
+    .notes-paper {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-hairline);
+      border-radius: 18px;
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .notes-paper h1 { font-size: 16px; font-weight: 800; margin: 0 0 2px; }
+    .notes-paper h2 { font-size: 14px; font-weight: 800; margin: 12px 0 4px; color: var(--accent-text); }
+    .notes-paper h3 { font-size: 13px; font-weight: 700; margin: 8px 0 3px; }
+    .notes-paper ul { margin: 0 0 6px; padding-left: 18px; list-style: disc; }
+    .notes-paper li { margin-bottom: 4px; }
+
+    /* Adaptive Uniform Pill Chips (Consistent Rounding & Heights Everywhere) */
+    .color-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      height: 32px;
+      padding: 0 13px;
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      transition: transform 0.15s var(--ease-spring), box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .color-chip.chip-sm {
+      height: 25px;
+      padding: 0 10px;
+      font-size: 11px;
+    }
+    .color-chip:active { transform: scale(0.95); }
+    .color-chip.selected-ring,
+    .filter-pill.selected-ring {
+      box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent);
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      height: 34px;
+      padding: 0 14px;
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      border-radius: 9999px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: transform 0.15s var(--ease-spring), box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .filter-pill:active { transform: scale(0.95); }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-300/30">
+
+  <!-- =========================================================================
+       TOP STICKY GLASS HEADER
+       ========================================================================= -->
+  <header class="sticky top-0 z-30 px-4 pt-3 pb-2">
+    <div class="max-w-3xl mx-auto glass rounded-3xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand + Custom Whr SVG Icon -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-icon-preview" type="button" title="View & download Whr icon" class="shrink-0 w-10 h-10 rounded-[13px] overflow-hidden shadow-md active:scale-95 transition-transform focus:outline-none">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-full h-full block">
+            <defs>
+              <linearGradient id="whrHeaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#09090b"/>
+                <stop offset="52%" stop-color="#2e070c"/>
+                <stop offset="100%" stop-color="#88131e"/>
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" fill="url(#whrHeaderGrad)"/>
+            <g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="224" cy="224" r="104"/>
+              <line x1="302" y1="302" x2="388" y2="388"/>
+            </g>
+          </svg>
+        </button>
+        <div class="leading-tight min-w-0">
+          <h1 class="text-lg font-extrabold tracking-tight truncate">Whr</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium truncate" style="color: var(--text-muted);">Offline stash tracker</p>
+        </div>
+      </div>
+
+      <!-- Header Utility Actions -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <!-- Quick Light / Dark Mode Toggle -->
+        <button id="btn-toggle-mode" type="button" aria-label="Toggle light and dark mode" title="Toggle Light / Dark Mode"
+          class="btn-ghost w-10 h-10 rounded-2xl flex items-center justify-center">
+          <span id="mode-icon"></span>
+        </button>
+
+        <!-- Theme Picker Button -->
+        <button id="btn-open-themes" type="button" aria-label="Theme Picker" title="Themes (6 Pastel Palettes)"
+          class="btn-ghost w-10 h-10 rounded-2xl flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 21 7.5 4.5 4.5 0 0 0 16.5 3H12z"/>
+            <circle cx="7.5" cy="10.5" r="1" fill="currentColor"/>
+            <circle cx="10.5" cy="7.5" r="1" fill="currentColor"/>
+            <circle cx="15" cy="7.5" r="1" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <!-- Chips & Places Manager -->
+        <button id="btn-open-chips" type="button" aria-label="Manage Places and Rooms" title="Manage Places & Room Chips"
+          class="btn-ghost w-10 h-10 rounded-2xl flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 0 1 0 2.828l-7 7a2 2 0 0 1-2.828 0l-7-7A2 2 0 0 1 3 12V7a4 4 0 0 1 4-4z"/>
+          </svg>
+        </button>
+
+        <!-- Export (Apple Notes & JSON Backup) -->
+        <button id="btn-open-export" type="button" aria-label="Export and Backup" title="Apple Notes Export & JSON Backup"
+          class="btn-soft px-3 h-10 rounded-2xl flex items-center gap-1.5 text-xs font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 3v12m0-12 4 4m-4-4-4 4"/>
+          </svg>
+          <span class="hidden sm:inline">Export</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN SEARCH-FIRST WORKSPACE
+       ========================================================================= -->
+  <main class="max-w-3xl mx-auto px-4 pt-3 pb-28">
+
+    <!-- Search Bar + Quick Add CTA -->
+    <section class="flex flex-col sm:flex-row gap-2.5 mb-4">
+      <div class="relative flex-1">
+        <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--text-muted);" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7.5"/>
+          <path stroke-linecap="round" d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="search-input" type="search" autocomplete="off"
+          placeholder="Search safe keys, batteries, drawer, car..."
+          class="input-surface w-full h-12 pl-11 pr-10 rounded-full text-[15px] font-medium shadow-sm" />
+        <button id="btn-clear-search" type="button" aria-label="Clear search"
+          class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full btn-ghost flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="btn-add-item" type="button"
+        class="btn-accent h-12 px-5 rounded-full font-bold text-[15px] shadow-md flex items-center justify-center gap-2 shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M12 5v14M5 12h14"/>
+        </svg>
+        <span>Stash Item</span>
+      </button>
+    </section>
+
+    <!-- Status + Place Filter Strip -->
+    <section class="mb-2.5">
+      <div id="place-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Dynamic Area Filter Strip (only shown when a specific Place is selected) -->
+    <section id="area-filter-wrap" class="hidden mb-2">
+      <div id="area-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Dynamic Zone Filter Strip (only shown when a specific Area with Zones is selected) -->
+    <section id="zone-filter-wrap" class="hidden mb-3.5">
+      <div id="zone-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Demo Banner (dismissible or clearable if demo data is still present) -->
+    <div id="demo-banner" class="hidden glass-subtle rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3">
+      <div class="text-xs sm:text-[13px] leading-snug" style="color: var(--text-secondary);">
+        <strong style="color: var(--text-primary);">Sample items loaded</strong> — tap any card to expand its exact hiding spot, or pick a Place above to see dynamic Areas & Zones.
+      </div>
+      <button id="btn-clear-demo" type="button"
+        class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold btn-soft">
+        Clear Demo
+      </button>
+    </div>
+
+    <!-- Results Meta, Expand/Collapse All & Sort Toggle -->
+    <div class="flex items-center justify-between gap-2 mb-3 px-1">
+      <p id="results-count" class="text-xs font-semibold tracking-wide uppercase" style="color: var(--text-muted);">
+        0 Items
+      </p>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-toggle-expand-all" type="button"
+          class="glass-subtle px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+          style="color: var(--text-secondary);">
+          <span id="expand-all-label">Expand All</span>
+        </button>
+        <button id="btn-toggle-group" type="button"
+          class="glass-subtle px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+          style="color: var(--text-secondary);">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14"/>
+          </svg>
+          <span id="group-mode-label">Recent</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Items Container -->
+    <section id="items-list" class="space-y-2.5">
+      <!-- Rendered dynamically -->
+    </section>
+
+    <!-- Empty State -->
+    <section id="empty-state" class="hidden glass rounded-3xl p-8 sm:p-10 text-center mt-2">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center" style="background: var(--accent-soft); color: var(--accent-text);">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7.5"/>
+          <path stroke-linecap="round" d="m20 20-3.5-3.5"/>
+        </svg>
+      </div>
+      <h2 id="empty-title" class="text-lg font-bold mb-1">Nothing stashed here yet</h2>
+      <p id="empty-desc" class="text-sm mb-5 max-w-sm mx-auto" style="color: var(--text-secondary);">
+        Log safe keys, spare batteries, or anything you tuck away so you can find it in seconds.
+      </p>
+      <button id="btn-empty-action" type="button" class="btn-accent px-5 py-3 rounded-2xl text-sm font-bold shadow-sm">
+        + Stash Your First Item
+      </button>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       MODAL 1: ADD / EDIT STASH ITEM
+       ========================================================================= -->
+  <div id="modal-item" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal-panel glass-strong p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <h2 id="modal-item-title" class="text-xl font-extrabold tracking-tight">Stash Something</h2>
+        <button type="button" data-close-modal="modal-item" class="btn-ghost w-9 h-9 rounded-2xl flex items-center justify-center" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="item-form" class="space-y-4">
+        <input type="hidden" id="item-id" />
+
+        <!-- Item Name & Quantity Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-8">
+            <label for="item-name" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">What is it?</label>
+            <input id="item-name" type="text" required placeholder="e.g., Safe keys, AA batteries..."
+              class="input-surface w-full px-4 py-3 rounded-2xl text-[15px] font-medium" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Quantity</label>
+            <div class="input-surface rounded-2xl h-[48px] px-2 flex items-center justify-between">
+              <button type="button" id="qty-minus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">−</button>
+              <input id="item-qty" type="number" min="1" max="999" value="1"
+                class="w-12 text-center bg-transparent font-bold text-[15px] focus:outline-none" />
+              <button type="button" id="qty-plus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 1: Place Picker (Home, Car, Mom's House...) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">1. Place</label>
+            <button type="button" id="btn-inline-manage-places" class="text-xs font-semibold" style="color: var(--accent-text);">Manage Places</button>
+          </div>
+          <div id="form-place-chips" class="flex flex-wrap gap-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Step 2: Dynamic Area Picker (Filtered strictly to selected Place) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label id="form-area-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">2. Area</label>
+            <button type="button" id="btn-inline-manage-areas" class="text-xs font-semibold" style="color: var(--accent-text);">Manage Areas</button>
+          </div>
+          <div id="form-area-chips" class="flex flex-wrap gap-2">
+            <!-- Rendered dynamically -->
+          </div>
+          <!-- Quick Inline Add Area -->
+          <div id="quick-add-area-box" class="hidden mt-2 flex items-center gap-2">
+            <input id="quick-area-input" type="text" placeholder="New area name..."
+              class="input-surface flex-1 px-3 py-2 rounded-xl text-xs font-medium" />
+            <button type="button" id="btn-quick-area-save" class="btn-accent px-3 py-2 rounded-xl text-xs font-bold">Add</button>
+            <button type="button" id="btn-quick-area-cancel" class="btn-ghost px-2 py-2 rounded-xl text-xs font-semibold">✕</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Dynamic Zone Picker (Filtered strictly to selected Area — Optional) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label id="form-zone-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">3. Zone <span class="font-normal opacity-70">(Desk, Cabinet, etc.)</span></label>
+            <button type="button" id="btn-inline-manage-zones" class="text-xs font-semibold" style="color: var(--accent-text);">Manage Zones</button>
+          </div>
+          <div id="form-zone-chips" class="flex flex-wrap gap-2">
+            <!-- Rendered dynamically -->
+          </div>
+          <!-- Quick Inline Add Zone -->
+          <div id="quick-add-zone-box" class="hidden mt-2 flex items-center gap-2">
+            <input id="quick-zone-input" type="text" placeholder="New zone name..."
+              class="input-surface flex-1 px-3 py-2 rounded-xl text-xs font-medium" />
+            <button type="button" id="btn-quick-zone-save" class="btn-accent px-3 py-2 rounded-xl text-xs font-bold">Add</button>
+            <button type="button" id="btn-quick-zone-cancel" class="btn-ghost px-2 py-2 rounded-xl text-xs font-semibold">✕</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Exact Spot -->
+        <div>
+          <label for="item-spot" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">4. Exact Spot <span class="font-normal opacity-70">(Optional if Zone is enough)</span></label>
+          <input id="item-spot" type="text" placeholder="e.g., Top drawer, back-left corner under dividers"
+            class="input-surface w-full px-4 py-3 rounded-2xl text-[15px] font-medium" />
+        </div>
+
+        <!-- Optional Notes -->
+        <div>
+          <label for="item-notes" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Notes <span class="font-normal opacity-70">(Optional)</span></label>
+          <textarea id="item-notes" rows="2" placeholder="Extra clue, brand, expiration, or which lock it opens..."
+            class="input-surface w-full px-4 py-2.5 rounded-2xl text-sm resize-none"></textarea>
+        </div>
+
+        <!-- Taken Out Toggle -->
+        <label class="glass-subtle rounded-2xl px-4 py-3 flex items-center justify-between gap-3 cursor-pointer select-none">
+          <div>
+            <div class="text-sm font-bold">Currently Taken Out</div>
+            <div class="text-xs" style="color: var(--text-muted);">Flag if you grabbed it so you remember where it returns</div>
+          </div>
+          <div class="relative inline-flex items-center">
+            <input id="item-taken-out" type="checkbox" class="sr-only peer" />
+            <div class="w-12 h-7 rounded-full transition-colors duration-200 peer-checked:bg-amber-500" style="background-color: var(--glass-hairline);"></div>
+            <div class="absolute left-1 top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 peer-checked:translate-x-5"></div>
+          </div>
+        </label>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="btn-delete-item"
+            class="hidden px-4 py-3 rounded-2xl text-sm font-bold transition-transform active:scale-95"
+            style="background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border);">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="modal-item"
+              class="btn-ghost px-4 py-3 rounded-2xl text-sm font-semibold">
+              Cancel
+            </button>
+            <button type="submit" id="btn-save-item"
+              class="btn-accent px-6 py-3 rounded-2xl text-sm font-bold shadow-md">
+              Save Stash
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: MANAGE HIERARCHY (Places > Areas > Zones + Expandable Color Picker)
+       ========================================================================= -->
+  <div id="modal-chips" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-chips-title">
+    <div class="modal-panel glass-strong p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 id="modal-chips-title" class="text-xl font-extrabold tracking-tight">Places, Areas & Zones</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Dynamic hierarchy • Tap any tag’s Color button to pick</p>
+        </div>
+        <button type="button" data-close-modal="modal-chips" class="btn-ghost w-9 h-9 rounded-2xl flex items-center justify-center" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3-Level Segmented Tabs -->
+      <div class="glass-subtle p-1 rounded-2xl grid grid-cols-3 gap-1 mb-4">
+        <button type="button" id="tab-places" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">1. Places</button>
+        <button type="button" id="tab-areas" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">2. Areas</button>
+        <button type="button" id="tab-zones" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">3. Zones</button>
+      </div>
+
+      <!-- Context Parent Selector (Visible for Areas & Zones) -->
+      <div id="chips-parent-bar" class="hidden glass-subtle rounded-2xl p-3 mb-4 space-y-2.5">
+        <div id="chips-parent-place-wrap">
+          <label for="manage-parent-place" class="block text-[11px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Inside Place</label>
+          <select id="manage-parent-place" class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold"></select>
+        </div>
+        <div id="chips-parent-area-wrap" class="hidden">
+          <label for="manage-parent-area" class="block text-[11px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Inside Area</label>
+          <select id="manage-parent-area" class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold"></select>
+        </div>
+      </div>
+
+      <!-- Add New Chip Form -->
+      <form id="chip-create-form" class="glass-subtle rounded-2xl p-4 mb-4 space-y-3">
+        <div class="flex items-center gap-2">
+          <input id="new-chip-name" type="text" required placeholder="New name..."
+            class="input-surface flex-1 px-3.5 py-2.5 rounded-xl text-sm font-medium" />
+          <button type="submit" class="btn-accent px-4 py-2.5 rounded-xl text-sm font-bold shrink-0">Add</button>
+        </div>
+
+        <!-- 18 Preset Swatches + Unlimited Custom Hex Color Picker -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Tag Color (18 Presets + Custom)</p>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer" style="color: var(--accent-text);">
+              <span>Custom</span>
+              <input id="new-chip-custom-color" type="color" value="#8b5cf6" class="w-6 h-6 rounded-full cursor-pointer border-0 bg-transparent p-0" />
+            </label>
+          </div>
+          <div id="chip-color-picker" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Live Chip Preview -->
+        <div class="flex items-center gap-2 pt-1">
+          <span class="text-xs font-medium" style="color: var(--text-muted);">Preview:</span>
+          <span id="new-chip-preview" class="color-chip">Sample</span>
+        </div>
+      </form>
+
+      <!-- Existing Chips List (Each row has an expandable color picker!) -->
+      <div>
+        <p id="chips-list-heading" class="text-xs font-bold uppercase tracking-wider mb-2.5" style="color: var(--text-muted);">Existing</p>
+        <div id="manage-chips-list" class="space-y-2 max-h-[34vh] overflow-y-auto pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: THEME PICKER (6 Pastel Themes x Light & Dark Mode)
+       ========================================================================= -->
+  <div id="modal-themes" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-themes-title">
+    <div class="modal-panel glass-strong p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 id="modal-themes-title" class="text-xl font-extrabold tracking-tight">Appearance & Themes</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">6 pastel palettes — tuned for readability in Light & Dark</p>
+        </div>
+        <button type="button" data-close-modal="modal-themes" class="btn-ghost w-9 h-9 rounded-2xl flex items-center justify-center" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Light / Dark Segmented Control -->
+      <div class="glass-subtle p-1 rounded-2xl grid grid-cols-2 gap-1 mb-5">
+        <button type="button" id="mode-btn-light" class="py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
+          </svg>
+          Light Mode
+        </button>
+        <button type="button" id="mode-btn-dark" class="py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          Dark Mode
+        </button>
+      </div>
+
+      <!-- 6 Pastel Themes Grid -->
+      <div id="theme-cards-grid" class="grid grid-cols-2 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: EXPORT TO APPLE NOTES + JSON BACKUP & IMPORT + APP ICON SVG
+       ========================================================================= -->
+  <div id="modal-export" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-export-title">
+    <div class="modal-panel glass-strong p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 id="modal-export-title" class="text-xl font-extrabold tracking-tight">Export & Backup</h2>
+        <button type="button" data-close-modal="modal-export" class="btn-ghost w-9 h-9 rounded-2xl flex items-center justify-center" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Export Tabs -->
+      <div class="glass-subtle p-1 rounded-2xl grid grid-cols-3 gap-1 mb-5">
+        <button type="button" id="export-tab-notes" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">Apple Notes</button>
+        <button type="button" id="export-tab-json" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">JSON Backup</button>
+        <button type="button" id="export-tab-icon" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">App Icon</button>
+      </div>
+
+      <!-- TAB A: APPLE NOTES RICH EXPORT -->
+      <div id="export-pane-notes" class="space-y-4">
+        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+          Copies real <strong>Rich Text</strong> (headers, <strong>bold</strong> names, <em>italic</em> spots, and clean line breaks) grouped by <strong>Place &rsaquo; Area &rsaquo; Zone</strong> so pasting directly into Apple Notes stays perfectly organized.
+        </p>
+
+        <!-- Export Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="notes-place-filter" class="input-surface px-3 py-2 rounded-xl text-xs font-semibold">
+            <option value="ALL">All Places</option>
+          </select>
+          <label class="glass-subtle px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="notes-include-notes" type="checkbox" checked class="accent-current" />
+            Include Notes
+          </label>
+          <label class="glass-subtle px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="notes-include-dates" type="checkbox" checked class="accent-current" />
+            Include Dates
+          </label>
+        </div>
+
+        <!-- Live Formatted Preview -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Apple Notes Live Preview</p>
+          <div id="apple-notes-preview" class="notes-paper p-4 max-h-[34vh] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Copy Actions -->
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button type="button" id="btn-copy-apple-notes" class="btn-accent flex-1 py-3 px-4 rounded-2xl text-sm font-bold shadow-md flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Copy Formatted for Apple Notes
+          </button>
+          <button type="button" id="btn-copy-plain-notes" class="btn-soft py-3 px-4 rounded-2xl text-sm font-bold">
+            Plain Text
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB B: OFFLINE JSON BACKUP & IMPORT -->
+      <div id="export-pane-json" class="hidden space-y-4">
+        <div class="glass-subtle rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold">Offline Local Vault</p>
+            <p id="backup-meta-text" class="text-xs mt-0.5" style="color: var(--text-muted);">0 items • Last backup: Never</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold" style="background: var(--accent-soft); color: var(--accent-text);">Offline Ready</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" id="btn-download-json" class="btn-accent py-3 px-4 rounded-2xl text-sm font-bold shadow-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v12m0 0 4-4m-4 4-4-4"/>
+            </svg>
+            Download JSON File
+          </button>
+          <button type="button" id="btn-copy-json" class="btn-soft py-3 px-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2">
+            Copy Raw JSON
+          </button>
+        </div>
+
+        <div class="border-t pt-4" style="border-color: var(--glass-hairline);">
+          <p class="text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">Import Backup</p>
+          <label class="glass-subtle rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity text-center mb-3">
+            <svg class="w-6 h-6" style="color: var(--accent-text);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 12V4m0 0 4 4m-4-4-4 4"/>
+            </svg>
+            <span class="text-sm font-bold">Choose a .json backup file</span>
+            <span class="text-xs" style="color: var(--text-muted);">You’ll get a confirmation dialog before anything changes</span>
+            <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <textarea id="paste-import-json" rows="3" placeholder="Or paste a Whr JSON backup here..."
+            class="input-surface w-full px-3.5 py-2.5 rounded-2xl text-xs font-mono resize-none mb-2"></textarea>
+          <button type="button" id="btn-import-pasted" class="btn-soft w-full py-2.5 rounded-2xl text-xs font-bold">
+            Import Pasted JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB C: CUSTOM WHR SVG ICON DOWNLOAD -->
+      <div id="export-pane-icon" class="hidden space-y-4 text-center py-2">
+        <div class="w-32 h-32 mx-auto rounded-[30px] overflow-hidden shadow-xl">
+          <svg id="whr-export-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-full h-full block">
+            <defs>
+              <linearGradient id="whrIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#09090b"/>
+                <stop offset="52%" stop-color="#2e070c"/>
+                <stop offset="100%" stop-color="#88131e"/>
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="112" fill="url(#whrIconGrad)"/>
+            <g fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="224" cy="224" r="106"/>
+              <line x1="302" y1="302" x2="390" y2="390"/>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold">Whr App Icon (SVG)</h3>
+          <p class="text-xs mt-1 max-w-xs mx-auto" style="color: var(--text-secondary);">
+            Black-to-dark-red gradient with crisp white magnifying glass. Ready for your PWA manifest & GitHub Pages repo.
+          </p>
+        </div>
+                <div class="flex flex-col sm:flex-row gap-2 justify-center">
+          <button type="button" id="btn-download-png" class="btn-accent px-5 py-3 rounded-2xl text-sm font-bold shadow-md">
+            Download iOS PNG
+          </button>
+          <button type="button" id="btn-download-svg" class="btn-soft px-5 py-3 rounded-2xl text-sm font-bold">
+            Download SVG
+          </button>
+          <button type="button" id="btn-copy-svg" class="btn-ghost px-4 py-3 rounded-2xl text-sm font-bold">
+            Copy SVG
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 5: UNIVERSAL CONFIRMATION MODAL (No native alert() / confirm())
+       ========================================================================= -->
+  <div id="modal-confirm" class="modal-backdrop confirm-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-panel confirm-panel glass-strong p-6 text-center">
+      <div id="confirm-icon-wrap" class="w-12 h-12 mx-auto mb-3.5 rounded-2xl flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text);">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        </svg>
+      </div>
+      <h3 id="confirm-title" class="text-lg font-extrabold mb-1.5">Are you sure?</h3>
+      <p id="confirm-message" class="text-sm leading-relaxed mb-5" style="color: var(--text-secondary);">
+        This action cannot be undone.
+      </p>
+      <div id="confirm-buttons" class="flex flex-col sm:flex-row gap-2 justify-center">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TOAST FEEDBACK BAR
+       ========================================================================= -->
+  <div id="toast" class="toast-container" role="status" aria-live="polite">
+    <div class="glass-strong rounded-full px-4 py-2.5 flex items-center gap-2 shadow-xl">
+      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--accent);"></span>
+      <span id="toast-text" class="text-xs sm:text-sm font-semibold whitespace-nowrap">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Hidden container used strictly for Rich HTML Clipboard Copy (Apple Notes) -->
+  <div id="rich-copy-staging" contenteditable="true" aria-hidden="true"
+    style="position: fixed; left: -9999px; top: 0; opacity: 0.01; pointer-events: none; background: #ffffff; color: #000000; font-family: -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;">
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION LOGIC
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         CONSTANTS: STORAGE KEYS, 6 PASTEL THEMES, 18 PRESET + CUSTOM COLORS
+         ----------------------------------------------------------------------- */
+      const STORAGE_KEY_V2 = 'whr_vault_v2';
+      const STORAGE_KEY_V1 = 'whr_vault_v1';
+
+      const THEMES = [
+        { id: 'blush',      name: 'Blush Rose',     lightSwatch: ['#ffdce5', '#c94b6d'], darkSwatch: ['#2c1520', '#f28ba6'] },
+        { id: 'sage',       name: 'Sage Mist',      lightSwatch: ['#d4eedc', '#3d7d63'], darkSwatch: ['#14261e', '#7fd4ae'] },
+        { id: 'periwinkle', name: 'Periwinkle',     lightSwatch: ['#dde0ff', '#5b5fc7'], darkSwatch: ['#181a33', '#a5a8ff'] },
+        { id: 'peach',      name: 'Peach Cream',    lightSwatch: ['#ffe1cb', '#c4623b'], darkSwatch: ['#2b1b14', '#f7ad86'] },
+        { id: 'sky',        name: 'Sky Cloud',      lightSwatch: ['#d2ebff', '#2b77b5'], darkSwatch: ['#112233', '#7dc5f8'] },
+        { id: 'velvet',     name: 'Crimson Velvet', lightSwatch: ['#f8d4d9', '#9b1c2c'], darkSwatch: ['#260a0e', '#ef7987'] }
+      ];
+
+      // 18 distinct curated base colors (plus any user-picked custom hex color!)
+      const PRESET_COLORS = [
+        { id: 'rose',      label: 'Rose',      hex: '#e11d6b' },
+        { id: 'crimson',   label: 'Crimson',   hex: '#dc2626' },
+        { id: 'coral',     label: 'Coral',     hex: '#ea580c' },
+        { id: 'peach',     label: 'Peach',     hex: '#f97316' },
+        { id: 'amber',     label: 'Amber',     hex: '#d97706' },
+        { id: 'gold',      label: 'Gold',      hex: '#ca8a04' },
+        { id: 'lime',      label: 'Lime',      hex: '#65a30d' },
+        { id: 'mint',      label: 'Mint',      hex: '#16a34a' },
+        { id: 'emerald',   label: 'Emerald',   hex: '#059669' },
+        { id: 'teal',      label: 'Teal',      hex: '#0d9488' },
+        { id: 'cyan',      label: 'Cyan',      hex: '#0891b2' },
+        { id: 'sky',       label: 'Sky',       hex: '#0284c7' },
+        { id: 'cobalt',    label: 'Cobalt',    hex: '#2563eb' },
+        { id: 'indigo',    label: 'Indigo',    hex: '#4f46e5' },
+        { id: 'violet',    label: 'Violet',    hex: '#7c3aed' },
+        { id: 'lavender',  label: 'Lavender',  hex: '#9333ea' },
+        { id: 'magenta',   label: 'Magenta',   hex: '#c026d3' },
+        { id: 'slate',     label: 'Slate',     hex: '#64748b' }
+      ];
+
+      const DEFAULT_PLACES = [
+        { id: 'place_home',    name: 'Home',        color: '#e11d6b' },
+        { id: 'place_car',     name: 'Car',         color: '#0284c7' },
+        { id: 'place_moms',    name: "Mom's House", color: '#059669' },
+        { id: 'place_office',  name: 'Office',      color: '#4f46e5' }
+      ];
+
+      // Dynamic Areas scoped strictly to their parent Place
+      const DEFAULT_AREAS = [
+        // Home areas
+        { id: 'area_home_bedroom',  placeId: 'place_home',   name: 'Bedroom',        color: '#9333ea' },
+        { id: 'area_home_kitchen',  placeId: 'place_home',   name: 'Kitchen',        color: '#d97706' },
+        { id: 'area_home_closet',   placeId: 'place_home',   name: 'Closet',         color: '#e11d6b' },
+        { id: 'area_home_living',   placeId: 'place_home',   name: 'Living Room',    color: '#0d9488' },
+        { id: 'area_home_garage',   placeId: 'place_home',   name: 'Garage',         color: '#ea580c' },
+        { id: 'area_home_bathroom', placeId: 'place_home',   name: 'Bathroom',       color: '#0891b2' },
+        // Car areas
+        { id: 'area_car_glovebox',  placeId: 'place_car',    name: 'Glovebox',       color: '#64748b' },
+        { id: 'area_car_console',   placeId: 'place_car',    name: 'Center Console', color: '#2563eb' },
+        { id: 'area_car_trunk',     placeId: 'place_car',    name: 'Trunk',          color: '#dc2626' },
+        // Mom's House areas
+        { id: 'area_moms_guest',    placeId: 'place_moms',   name: 'Guest Room',     color: '#7c3aed' },
+        { id: 'area_moms_kitchen',  placeId: 'place_moms',   name: 'Kitchen',        color: '#ca8a04' },
+        { id: 'area_moms_garage',   placeId: 'place_moms',   name: 'Garage',         color: '#f97316' },
+        // Office areas
+        { id: 'area_office_work',   placeId: 'place_office', name: 'Workspace',      color: '#4f46e5' },
+        { id: 'area_office_supply', placeId: 'place_office', name: 'Supply Closet',  color: '#0d9488' }
+      ];
+
+      // Dynamic Zones scoped strictly to their parent Area
+      const DEFAULT_ZONES = [
+        // Home > Bedroom
+        { id: 'zone_bed_dresser',    areaId: 'area_home_bedroom',  name: 'Dresser',          color: '#c026d3' },
+        { id: 'zone_bed_nightstand', areaId: 'area_home_bedroom',  name: 'Nightstand',       color: '#7c3aed' },
+        { id: 'zone_bed_desk',       areaId: 'area_home_bedroom',  name: 'Desk',             color: '#2563eb' },
+        // Home > Kitchen
+        { id: 'zone_kit_junk',       areaId: 'area_home_kitchen',  name: 'Junk Drawer',      color: '#ea580c' },
+        { id: 'zone_kit_cabinet',    areaId: 'area_home_kitchen',  name: 'Upper Cabinet',    color: '#ca8a04' },
+        { id: 'zone_kit_pantry',     areaId: 'area_home_kitchen',  name: 'Pantry',           color: '#65a30d' },
+        // Home > Closet
+        { id: 'zone_clo_topshelf',   areaId: 'area_home_closet',   name: 'Top Shelf',        color: '#e11d6b' },
+        { id: 'zone_clo_bin',        areaId: 'area_home_closet',   name: 'Storage Bin',      color: '#64748b' },
+        // Home > Garage
+        { id: 'zone_gar_toolbox',    areaId: 'area_home_garage',   name: 'Red Toolbox',      color: '#dc2626' },
+        { id: 'zone_gar_rack',       areaId: 'area_home_garage',   name: 'Metal Shelf',      color: '#0891b2' },
+        // Car > Glovebox
+        { id: 'zone_car_manual',     areaId: 'area_car_glovebox',  name: 'Manual Sleeve',    color: '#0284c7' },
+        // Car > Trunk
+        { id: 'zone_car_sparewell',  areaId: 'area_car_trunk',     name: 'Spare Tire Well',  color: '#64748b' },
+        // Office > Workspace
+        { id: 'zone_off_desk',       areaId: 'area_office_work',   name: 'Desk Drawer',      color: '#4f46e5' }
+      ];
+
+      function buildDemoItems() {
+        const now = Date.now();
+        return [
+          {
+            id: 'demo_1',
+            name: 'Safe Keys',
+            placeId: 'place_home',
+            areaId: 'area_home_bedroom',
+            zoneId: 'zone_bed_dresser',
+            spot: 'Top drawer, tucked under the left sock divider',
+            qty: 2,
+            takenOut: false,
+            takenOutAt: null,
+            notes: 'Main + backup silver key for the fireproof safe',
+            isDemo: true,
+            createdAt: now - 86400000 * 4,
+            updatedAt: now - 86400000 * 2
+          },
+          {
+            id: 'demo_2',
+            name: 'CR2032 Coin Batteries',
+            placeId: 'place_home',
+            areaId: 'area_home_kitchen',
+            zoneId: 'zone_kit_junk',
+            spot: 'Small zip bag in the back-right corner',
+            qty: 4,
+            takenOut: false,
+            takenOutAt: null,
+            notes: 'For AirTags and car key fob — expires 2030',
+            isDemo: true,
+            createdAt: now - 86400000 * 3,
+            updatedAt: now - 86400000 * 3
+          },
+          {
+            id: 'demo_3',
+            name: 'Spare Key Fob',
+            placeId: 'place_home',
+            areaId: 'area_home_closet',
+            zoneId: 'zone_clo_topshelf',
+            spot: 'Inside the black zippered tech pouch',
+            qty: 1,
+            takenOut: true,
+            takenOutAt: now - 3600000 * 5,
+            notes: 'Grabbed before heading out this morning',
+            isDemo: true,
+            createdAt: now - 86400000 * 6,
+            updatedAt: now - 3600000 * 5
+          },
+          {
+            id: 'demo_4',
+            name: 'USB-C Fast Charger & Cable',
+            placeId: 'place_car',
+            areaId: 'area_car_glovebox',
+            zoneId: 'zone_car_manual',
+            spot: 'Grey zippered case tucked behind the owner’s manual',
+            qty: 1,
+            takenOut: false,
+            takenOutAt: null,
+            notes: '65W brick + 6ft braided cord',
+            isDemo: true,
+            createdAt: now - 86400000 * 2,
+            updatedAt: now - 86400000 * 1
+          },
+          {
+            id: 'demo_5',
+            name: 'Passport & Social Security Card',
+            placeId: 'place_home',
+            areaId: 'area_home_bedroom',
+            zoneId: 'zone_bed_nightstand',
+            spot: 'Fireproof sleeve behind books on bottom shelf',
+            qty: 1,
+            takenOut: false,
+            takenOutAt: null,
+            notes: '',
+            isDemo: true,
+            createdAt: now - 86400000 * 9,
+            updatedAt: now - 86400000 * 5
+          },
+          {
+            id: 'demo_6',
+            name: 'Metric Allen Wrench Set',
+            placeId: 'place_home',
+            areaId: 'area_home_garage',
+            zoneId: 'zone_gar_toolbox',
+            spot: 'Bottom tray under the yellow tape measure',
+            qty: 1,
+            takenOut: false,
+            takenOutAt: null,
+            notes: 'Blue folding handle',
+            isDemo: true,
+            createdAt: now - 86400000 * 1,
+            updatedAt: now - 86400000 * 1
+          }
+        ];
+      }
+
+      /* -----------------------------------------------------------------------
+         APPLICATION STATE
+         ----------------------------------------------------------------------- */
+      let state = {
+        theme: 'blush',
+        mode: 'light',
+        places: [],
+        areas: [],
+        zones: [],
+        items: [],
+        lastBackupAt: null
+      };
+
+      // Transient UI state
+      let ui = {
+        search: '',
+        filterPlace: 'ALL',         // 'ALL' | 'TAKEN_OUT' | placeId
+        filterArea: 'ALL',          // 'ALL' | areaId
+        filterZone: 'ALL',          // 'ALL' | zoneId
+        groupByPlace: false,
+        expandedItems: new Set(),   // Tracks which item cards are expanded
+        formPlaceId: null,
+        formAreaId: null,
+        formZoneId: null,           // nullable (Zone is optional)
+        chipsTab: 'areas',          // 'places' | 'areas' | 'zones'
+        managePlaceId: null,        // Parent Place selected in Manage modal
+        manageAreaId: null,         // Parent Area selected in Manage modal
+        newChipColor: '#9333ea',    // Hex color for newly created tag
+        editingColorId: null,       // ID of existing tag with expanded color picker
+        exportTab: 'notes',         // 'notes' | 'json' | 'icon'
+        toastTimer: null
+      };
+
+      /* -----------------------------------------------------------------------
+         ADAPTIVE HSL COLOR ENGINE (Works for 18 Presets + ANY Custom Hex!)
+         Guarantees crisp text contrast & tinted glass feel in Light & Dark Mode
+         ----------------------------------------------------------------------- */
+      function resolveHex(colorVal) {
+        if (!colorVal) return '#64748b';
+        if (/^#[0-9a-fA-F]{6}$/.test(colorVal)) return colorVal;
+        const found = PRESET_COLORS.find(c => c.id === colorVal);
+        return found ? found.hex : '#64748b';
+      }
+
+      function hexToHsl(hex) {
+        const clean = resolveHex(hex).slice(1);
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        let h = 0, s = 0;
+        const l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+          else if (max === g) h = ((b - r) / d + 2) / 6;
+          else h = ((r - g) / d + 4) / 6;
+        }
+        return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+
+      function chipStyle(colorVal) {
+        const { h, s } = hexToHsl(colorVal);
+        const sat = s < 14 ? s : Math.min(Math.max(s, 55), 82);
+        if (state.mode === 'dark') {
+          return `background: hsla(${h}, ${sat}%, 58%, 0.20); color: hsl(${h}, ${Math.min(sat + 10, 92)}%, 85%); border-color: hsla(${h}, ${sat}%, 68%, 0.38);`;
+        }
+        return `background: hsl(${h}, ${sat}%, 93%); color: hsl(${h}, ${Math.min(sat + 6, 86)}%, 27%); border-color: hsl(${h}, ${Math.max(sat - 8, 12)}%, 81%);`;
+      }
+
+      function swatchDotColor(colorVal) {
+        const { h, s } = hexToHsl(colorVal);
+        const sat = s < 14 ? s : Math.min(Math.max(s, 62), 88);
+        return state.mode === 'dark' ? `hsl(${h}, ${sat}%, 64%)` : `hsl(${h}, ${sat}%, 50%)`;
+      }
+
+      /* -----------------------------------------------------------------------
+         DOM HELPERS & PERSISTENCE (With automatic V1 -> V2 Migration)
+         ----------------------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatShortDate(ts) {
+        if (!ts) return '';
+        try {
+          return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        } catch {
+          return '';
+        }
+      }
+
+      function loadState() {
+        try {
+          const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+          if (rawV2) {
+            const parsed = JSON.parse(rawV2);
+            state.theme = THEMES.some(t => t.id === parsed.theme) ? parsed.theme : 'blush';
+            state.mode = parsed.mode === 'dark' ? 'dark' : 'light';
+            state.places = Array.isArray(parsed.places) && parsed.places.length ? parsed.places : structuredClone(DEFAULT_PLACES);
+            state.areas = Array.isArray(parsed.areas) ? parsed.areas : structuredClone(DEFAULT_AREAS);
+            state.zones = Array.isArray(parsed.zones) ? parsed.zones : structuredClone(DEFAULT_ZONES);
+            state.items = Array.isArray(parsed.items) ? parsed.items : [];
+            state.lastBackupAt = parsed.lastBackupAt || null;
+            return;
+          }
+
+          // Migrate any non-demo user items from V1 cleanly
+          const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+          if (rawV1) {
+            const v1 = JSON.parse(rawV1);
+            const userItems = (v1.items || []).filter(i => !i.isDemo);
+            if (userItems.length > 0) {
+              state.theme = THEMES.some(t => t.id === v1.theme) ? v1.theme : 'blush';
+              state.mode = v1.mode === 'dark' ? 'dark' : 'light';
+              state.places = (v1.places || DEFAULT_PLACES).map(p => ({ ...p, color: resolveHex(p.color) }));
+              state.areas = [];
+              state.zones = [];
+              const areaMap = new Map();
+              userItems.forEach(item => {
+                const room = (v1.rooms || []).find(r => r.id === item.roomId);
+                const key = `${item.placeId}::${room ? room.name : 'General'}`;
+                let areaId = areaMap.get(key);
+                if (!areaId) {
+                  areaId = uid('area');
+                  areaMap.set(key, areaId);
+                  state.areas.push({
+                    id: areaId,
+                    placeId: item.placeId,
+                    name: room ? room.name : 'General',
+                    color: resolveHex(room ? room.color : 'slate')
+                  });
+                }
+                state.items.push({ ...item, areaId, zoneId: null });
+              });
+              state.lastBackupAt = v1.lastBackupAt || null;
+              saveState();
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Whr storage load fallback:', err);
+        }
+
+        // Fresh launch with dynamic Place > Area > Zone presets & demo items
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        state = {
+          theme: 'blush',
+          mode: prefersDark ? 'dark' : 'light',
+          places: structuredClone(DEFAULT_PLACES),
+          areas: structuredClone(DEFAULT_AREAS),
+          zones: structuredClone(DEFAULT_ZONES),
+          items: buildDemoItems(),
+          lastBackupAt: null
+        };
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to persist Whr state:', err);
+          showToast('Storage full — export a JSON backup!');
+        }
+      }
+
+            function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.documentElement.setAttribute('data-mode', state.mode);
+
+        const bgBase = getComputedStyle(document.documentElement).getPropertyValue('--bg-base').trim();
+        const themeMeta = $('meta-theme-color');
+        if (themeMeta && bgBase) themeMeta.setAttribute('content', bgBase);
+
+        $('mode-icon').innerHTML = state.mode === 'dark'
+          ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`
+          : `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+      }
+
+
+      function showToast(message) {
+        $('toast-text').textContent = message;
+        const el = $('toast');
+        el.classList.add('show');
+        clearTimeout(ui.toastTimer);
+        ui.toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      }
+
+      /* -----------------------------------------------------------------------
+         SMOOTH MODAL & CONFIRMATION DIALOG SYSTEM
+         ----------------------------------------------------------------------- */
+      function openModal(id) {
+        const el = $(id);
+        if (!el) return;
+        el.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal(id) {
+        const el = $(id);
+        if (!el) return;
+        el.classList.remove('open');
+        const anyOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
+        if (!anyOpen) document.body.style.overflow = '';
+      }
+
+      function showConfirm({ title, message, tone = 'danger', actions = [] }) {
+        $('confirm-title').textContent = title;
+        $('confirm-message').textContent = message;
+
+        const iconWrap = $('confirm-icon-wrap');
+        if (tone === 'danger') {
+          iconWrap.style.background = 'var(--danger-bg)';
+          iconWrap.style.color = 'var(--danger-text)';
+          iconWrap.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`;
+        } else {
+          iconWrap.style.background = 'var(--accent-soft)';
+          iconWrap.style.color = 'var(--accent-text)';
+          iconWrap.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>`;
+        }
+
+        const btnWrap = $('confirm-buttons');
+        btnWrap.innerHTML = '';
+
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = act.label;
+          btn.className = 'px-4 py-2.5 rounded-2xl text-sm font-bold transition-transform active:scale-95 flex-1';
+
+          if (act.style === 'danger') {
+            btn.style.background = 'var(--danger-bg)';
+            btn.style.color = 'var(--danger-text)';
+            btn.style.border = '1px solid var(--danger-border)';
+          } else if (act.style === 'accent') {
+            btn.classList.add('btn-accent');
+          } else if (act.style === 'soft') {
+            btn.classList.add('btn-soft');
+          } else {
+            btn.classList.add('btn-ghost');
+          }
+
+          btn.addEventListener('click', () => {
+            closeModal('modal-confirm');
+            if (typeof act.onClick === 'function') act.onClick();
+          });
+          btnWrap.appendChild(btn);
+        });
+
+        openModal('modal-confirm');
+      }
+
+      /* -----------------------------------------------------------------------
+         DYNAMIC HIERARCHY LOOKUP HELPERS (Place > Area > Zone)
+         ----------------------------------------------------------------------- */
+      function getPlace(id) {
+        return state.places.find(p => p.id === id) || { id: 'unknown', name: 'Unassigned', color: '#64748b' };
+      }
+
+      function getArea(id) {
+        return state.areas.find(a => a.id === id) || null;
+      }
+
+      function getZone(id) {
+        return state.zones.find(z => z.id === id) || null;
+      }
+
+      function getAreasForPlace(placeId) {
+        return state.areas.filter(a => a.placeId === placeId);
+      }
+
+      function getZonesForArea(areaId) {
+        return state.zones.filter(z => z.areaId === areaId);
+      }
+
+      function getFilteredItems() {
+        const q = ui.search.trim().toLowerCase();
+
+        return state.items
+          .filter(item => {
+            if (ui.filterPlace === 'TAKEN_OUT') {
+              if (!item.takenOut) return false;
+            } else if (ui.filterPlace !== 'ALL') {
+              if (item.placeId !== ui.filterPlace) return false;
+            }
+
+            if (ui.filterArea !== 'ALL' && item.areaId !== ui.filterArea) return false;
+            if (ui.filterZone !== 'ALL' && item.zoneId !== ui.filterZone) return false;
+
+            if (q) {
+              const place = getPlace(item.placeId).name;
+              const area = getArea(item.areaId)?.name || '';
+              const zone = getZone(item.zoneId)?.name || '';
+              const hay = `${item.name} ${item.spot || ''} ${item.notes || ''} ${place} ${area} ${zone}`.toLowerCase();
+              return hay.includes(q);
+            }
+            return true;
+          })
+          .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+      }
+
+      /* -----------------------------------------------------------------------
+         MAIN RENDER PIPELINE
+         ----------------------------------------------------------------------- */
+      function renderAll() {
+        renderHeaderSubtitle();
+        renderFilterStrips();
+        renderDemoBanner();
+        renderItems();
+      }
+
+      function renderHeaderSubtitle() {
+        const total = state.items.length;
+        const outCount = state.items.filter(i => i.takenOut).length;
+        $('header-subtitle').textContent = outCount > 0
+          ? `${total} stashed • ${outCount} taken out`
+          : `${total} ${total === 1 ? 'item' : 'items'} stashed offline`;
+      }
+
+      function renderDemoBanner() {
+        const hasDemo = state.items.some(i => i.isDemo);
+        $('demo-banner').classList.toggle('hidden', !hasDemo);
+      }
+
+      function renderFilterStrips() {
+        const placeStrip = $('place-filter-strip');
+        const takenCount = state.items.filter(i => i.takenOut).length;
+
+        let placeHtml = `
+          <button type="button" data-filter-place="ALL"
+            class="filter-pill ${ui.filterPlace === 'ALL' ? 'btn-accent shadow-sm' : 'glass-subtle'}"
+            style="${ui.filterPlace === 'ALL' ? '' : 'color: var(--text-secondary);'}">
+            All (${state.items.length})
+          </button>
+          <button type="button" data-filter-place="TAKEN_OUT"
+            class="filter-pill"
+            style="${ui.filterPlace === 'TAKEN_OUT'
+              ? 'background: var(--taken-bg); color: var(--taken-text); border: 1px solid var(--taken-border); box-shadow: 0 0 0 2px var(--taken-border);'
+              : 'background: var(--glass-bg-subtle); color: var(--text-secondary); border: 1px solid var(--glass-hairline);'}">
+            <span class="w-2 h-2 rounded-full" style="background: ${takenCount > 0 ? '#f59e0b' : 'var(--text-muted)'};"></span>
+            Taken Out (${takenCount})
+          </button>
+        `;
+
+        state.places.forEach(p => {
+          const count = state.items.filter(i => i.placeId === p.id).length;
+          const active = ui.filterPlace === p.id;
+          placeHtml += `
+            <button type="button" data-filter-place="${escapeHtml(p.id)}"
+              class="filter-pill ${active ? 'selected-ring' : ''}"
+              style="${active ? chipStyle(p.color) : 'background: var(--glass-bg-subtle); color: var(--text-secondary); border: 1px solid var(--glass-hairline);'}">
+              ${escapeHtml(p.name)} <span class="opacity-70">${count}</span>
+            </button>
+          `;
+        });
+        placeStrip.innerHTML = placeHtml;
+
+        // Dynamic Area Strip: ONLY shown when a specific Place is selected!
+        const areaWrap = $('area-filter-wrap');
+        const zoneWrap = $('zone-filter-wrap');
+
+        if (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') {
+          const placeAreas = getAreasForPlace(ui.filterPlace);
+          if (placeAreas.length > 0) {
+            areaWrap.classList.remove('hidden');
+            let areaHtml = `
+              <button type="button" data-filter-area="ALL"
+                class="color-chip shrink-0 ${ui.filterArea === 'ALL' ? 'selected-ring' : ''}"
+                style="background: var(--glass-bg-subtle); color: var(--text-secondary); border-color: var(--glass-hairline);">
+                All ${escapeHtml(getPlace(ui.filterPlace).name)} Areas
+              </button>
+            `;
+            placeAreas.forEach(a => {
+              const active = ui.filterArea === a.id;
+              areaHtml += `
+                <button type="button" data-filter-area="${escapeHtml(a.id)}"
+                  class="color-chip shrink-0 ${active ? 'selected-ring' : ''}"
+                  style="${chipStyle(a.color)} ${active ? '' : 'opacity: 0.88;'}">
+                  ${escapeHtml(a.name)}
+                </button>
+              `;
+            });
+            $('area-filter-strip').innerHTML = areaHtml;
+          } else {
+            areaWrap.classList.add('hidden');
+          }
+        } else {
+          areaWrap.classList.add('hidden');
+        }
+
+        // Dynamic Zone Strip: ONLY shown when a specific Area with Zones is selected!
+        if (ui.filterArea !== 'ALL') {
+          const areaZones = getZonesForArea(ui.filterArea);
+          if (areaZones.length > 0) {
+            zoneWrap.classList.remove('hidden');
+            let zoneHtml = `
+              <button type="button" data-filter-zone="ALL"
+                class="color-chip shrink-0 ${ui.filterZone === 'ALL' ? 'selected-ring' : ''}"
+                style="background: var(--glass-bg-subtle); color: var(--text-secondary); border-color: var(--glass-hairline);">
+                All Zones
+              </button>
+            `;
+            areaZones.forEach(z => {
+              const active = ui.filterZone === z.id;
+              zoneHtml += `
+                <button type="button" data-filter-zone="${escapeHtml(z.id)}"
+                  class="color-chip shrink-0 ${active ? 'selected-ring' : ''}"
+                  style="${chipStyle(z.color)} ${active ? '' : 'opacity: 0.88;'}">
+                  ${escapeHtml(z.name)}
+                </button>
+              `;
+            });
+            $('zone-filter-strip').innerHTML = zoneHtml;
+          } else {
+            zoneWrap.classList.add('hidden');
+          }
+        } else {
+          zoneWrap.classList.add('hidden');
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         COMPACT EXPANDABLE ITEM CARD (Zero Wall of Text!)
+         Default: Item Name + Qty + Out badge + Take Out/Put Back + Edit Icon
+         Tap card -> Smoothly opens Place › Area › Zone, Exact Spot & Notes
+         ----------------------------------------------------------------------- */
+      function renderItemCard(item) {
+        const place = getPlace(item.placeId);
+        const area = getArea(item.areaId);
+        const zone = getZone(item.zoneId);
+        const isExpanded = ui.expandedItems.has(item.id);
+        const dotColor = swatchDotColor(zone?.color || area?.color || place.color);
+
+        const qtyBadge = item.qty > 1
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background: var(--accent-soft); color: var(--accent-text);">×${item.qty}</span>`
+          : '';
+
+        const outPill = item.takenOut
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 flex items-center gap-1" style="background: var(--taken-bg); color: var(--taken-text); border: 1px solid var(--taken-border);">
+               <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Out
+             </span>`
+          : '';
+
+                // Full uniform rounded tappable breadcrumb inside expanded drawer
+        const safePlaceId = place.id === 'unknown' ? 'ALL' : place.id;
+        const breadcrumbParts = [
+          `<button type="button" data-action="jump-filter" data-place="${escapeHtml(safePlaceId)}" data-area="ALL" data-zone="ALL"
+             title="Show everything in ${escapeHtml(place.name)}"
+             class="color-chip chip-sm cursor-pointer" style="${chipStyle(place.color)}">${escapeHtml(place.name)}</button>`
+        ];
+        if (area) {
+          breadcrumbParts.push(`<span class="text-xs font-bold opacity-40">›</span>`);
+          breadcrumbParts.push(
+            `<button type="button" data-action="jump-filter" data-place="${escapeHtml(safePlaceId)}" data-area="${escapeHtml(area.id)}" data-zone="ALL"
+               title="Show everything in ${escapeHtml(area.name)}"
+               class="color-chip chip-sm cursor-pointer" style="${chipStyle(area.color)}">${escapeHtml(area.name)}</button>`
+          );
+        }
+        if (zone) {
+          breadcrumbParts.push(`<span class="text-xs font-bold opacity-40">›</span>`);
+          breadcrumbParts.push(
+            `<button type="button" data-action="jump-filter" data-place="${escapeHtml(safePlaceId)}" data-area="${escapeHtml(area?.id || 'ALL')}" data-zone="${escapeHtml(zone.id)}"
+               title="Show everything in ${escapeHtml(zone.name)}"
+               class="color-chip chip-sm cursor-pointer" style="${chipStyle(zone.color)}">${escapeHtml(zone.name)}</button>`
+          );
+        }
+
+
+        const spotHtml = item.spot
+          ? `<div class="mt-2.5 flex items-start gap-2">
+               <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--accent-text);" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/>
+                 <circle cx="12" cy="11" r="2.2"/>
+               </svg>
+               <p class="text-sm font-medium leading-snug" style="color: var(--text-primary);">${escapeHtml(item.spot)}</p>
+             </div>`
+          : '';
+
+        const notesHtml = item.notes
+          ? `<p class="text-xs mt-2 leading-relaxed" style="color: var(--text-secondary);">${escapeHtml(item.notes)}</p>`
+          : '';
+
+        const returnDest = [area?.name, zone?.name].filter(Boolean).join(' › ') || place.name;
+        const takenBanner = item.takenOut
+          ? `<div class="mt-2.5 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 flex-wrap"
+               style="background: var(--taken-bg); color: var(--taken-text); border: 1px solid var(--taken-border);">
+               <span>Taken out ${item.takenOutAt ? '• ' + formatShortDate(item.takenOutAt) : ''}</span>
+               <span class="text-[11px] opacity-90">Returns to: ${escapeHtml(returnDest)}</span>
+             </div>`
+          : '';
+
+        return `
+          <article class="stash-card glass" data-item-id="${escapeHtml(item.id)}">
+            <!-- Compact Header Row (Always visible) -->
+            <div class="px-4 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
+                 data-action="toggle-expand" data-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-expanded="${isExpanded}">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style="background: ${dotColor};"></span>
+                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  <h3 class="text-[15px] font-bold tracking-tight truncate">${escapeHtml(item.name)}</h3>
+                  ${qtyBadge}
+                  ${outPill}
+                </div>
+              </div>
+
+              <!-- Right Quick Controls (Take Out/Put Back + Edit + Chevron) -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="toggle-out" data-id="${escapeHtml(item.id)}"
+                  class="h-8 px-3 rounded-full text-[11px] font-bold transition-transform active:scale-95"
+                  style="${item.takenOut
+                    ? 'background: var(--accent); color: var(--accent-contrast);'
+                    : 'background: var(--glass-bg-subtle); color: var(--text-secondary); border: 1px solid var(--glass-hairline);'}">
+                  ${item.takenOut ? 'Put Back' : 'Take Out'}
+                </button>
+                <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="Edit item"
+                  class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487a2.25 2.25 0 1 1 3.182 3.182L7.5 20.213 3 21l.787-4.5L16.862 4.487z"/>
+                  </svg>
+                </button>
+                <span class="w-6 h-6 flex items-center justify-center chevron-icon ${isExpanded ? 'rotated' : ''}" style="color: var(--text-muted);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <!-- Smoothly Expanded Details Drawer -->
+            <div class="accordion-drawer ${isExpanded ? 'expanded' : ''}">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-3 border-t" style="border-color: var(--glass-hairline);">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${breadcrumbParts.join('')}
+                  </div>
+                  ${spotHtml}
+                  ${notesHtml}
+                  ${takenBanner}
+                                    <div class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2 text-[11px]" style="border-color: var(--glass-hairline); color: var(--text-muted);">
+                    <span>Updated ${escapeHtml(formatShortDate(item.updatedAt || item.createdAt))}</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-semibold mr-0.5">Qty</span>
+                      <button type="button" data-action="qty-dec" data-id="${escapeHtml(item.id)}" aria-label="Decrease quantity"
+                        class="w-6 h-6 rounded-full glass-subtle flex items-center justify-center font-bold text-xs active:scale-90 transition-transform ${(item.qty || 1) <= 1 ? 'opacity-40' : ''}"
+                        style="color: var(--text-primary);">−</button>
+                      <span class="min-w-[18px] text-center font-bold text-xs" style="color: var(--text-primary);">${item.qty || 1}</span>
+                      <button type="button" data-action="qty-inc" data-id="${escapeHtml(item.id)}" aria-label="Increase quantity"
+                        class="w-6 h-6 rounded-full glass-subtle flex items-center justify-center font-bold text-xs active:scale-90 transition-transform"
+                        style="color: var(--text-primary);">+</button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderItems() {
+        const items = getFilteredItems();
+        const listEl = $('items-list');
+        const emptyEl = $('empty-state');
+
+        $('results-count').textContent = `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`;
+        $('group-mode-label').textContent = ui.groupByPlace ? 'Grouped' : 'Recent';
+
+        const allExpanded = items.length > 0 && items.every(i => ui.expandedItems.has(i.id));
+        $('expand-all-label').textContent = allExpanded ? 'Collapse All' : 'Expand All';
+        $('btn-toggle-expand-all').classList.toggle('hidden', items.length === 0);
+
+        if (!items.length) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+
+          const isFiltering = ui.search.trim() || ui.filterPlace !== 'ALL' || ui.filterArea !== 'ALL' || ui.filterZone !== 'ALL';
+          $('empty-title').textContent = isFiltering ? 'No matching items found' : 'Nothing stashed yet';
+          $('empty-desc').textContent = isFiltering
+            ? 'Try clearing your search or switching place/area filters.'
+            : 'Log safe keys, spare batteries, or anything you tuck away so you always find it.';
+          $('btn-empty-action').textContent = isFiltering ? 'Reset Filters' : '+ Stash Your First Item';
+          $('btn-empty-action').dataset.mode = isFiltering ? 'reset' : 'add';
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+
+        if (!ui.groupByPlace) {
+          listEl.innerHTML = items.map(renderItemCard).join('');
+          return;
+        }
+
+        const byPlace = new Map();
+        items.forEach(item => {
+          const p = getPlace(item.placeId);
+          if (!byPlace.has(p.id)) byPlace.set(p.id, { place: p, items: [] });
+          byPlace.get(p.id).items.push(item);
+        });
+
+        let html = '';
+        byPlace.forEach(({ place, items: groupItems }) => {
+          html += `
+            <div class="pt-1 pb-2">
+              <div class="flex items-center gap-2 mb-2 px-1">
+                <span class="color-chip" style="${chipStyle(place.color)}">${escapeHtml(place.name)}</span>
+                <span class="text-xs font-semibold" style="color: var(--text-muted);">${groupItems.length}</span>
+              </div>
+              <div class="space-y-2.5">
+                ${groupItems.map(renderItemCard).join('')}
+              </div>
+            </div>
+          `;
+        });
+        listEl.innerHTML = html;
+      }
+
+      /* -----------------------------------------------------------------------
+         ITEM ADD / EDIT MODAL (Dynamic Place > Area > Zone Cascading Pickers)
+         ----------------------------------------------------------------------- */
+      function renderFormPickers() {
+        // 1. Validate Place
+        if (!state.places.some(p => p.id === ui.formPlaceId)) {
+          ui.formPlaceId = state.places[0]?.id || null;
+        }
+        const currentPlace = getPlace(ui.formPlaceId);
+
+        // 2. Validate Area belongs to selected Place
+        const validAreas = getAreasForPlace(ui.formPlaceId);
+        if (!validAreas.some(a => a.id === ui.formAreaId)) {
+          ui.formAreaId = validAreas[0]?.id || null;
+        }
+        const currentArea = getArea(ui.formAreaId);
+
+        // 3. Validate Zone belongs to selected Area (optional -> null allowed)
+        const validZones = ui.formAreaId ? getZonesForArea(ui.formAreaId) : [];
+        if (ui.formZoneId && !validZones.some(z => z.id === ui.formZoneId)) {
+          ui.formZoneId = null;
+        }
+
+        // Render Uniform Rounded Place Chips
+        $('form-place-chips').innerHTML = state.places.map(p => {
+          const selected = p.id === ui.formPlaceId;
+          return `
+            <button type="button" data-pick-place="${escapeHtml(p.id)}"
+              class="color-chip ${selected ? 'selected-ring' : ''}"
+              style="${chipStyle(p.color)} ${selected ? '' : 'opacity: 0.72;'}">
+              ${escapeHtml(p.name)}
+            </button>
+          `;
+        }).join('');
+
+        // Render Dynamic Area Chips for selected Place + Quick Add button
+        $('form-area-label').innerHTML = `2. Area in <span style="color: var(--accent-text);">${escapeHtml(currentPlace.name)}</span>`;
+        $('form-area-chips').innerHTML = validAreas.map(a => {
+          const selected = a.id === ui.formAreaId;
+          return `
+            <button type="button" data-pick-area="${escapeHtml(a.id)}"
+              class="color-chip ${selected ? 'selected-ring' : ''}"
+              style="${chipStyle(a.color)} ${selected ? '' : 'opacity: 0.72;'}">
+              ${escapeHtml(a.name)}
+            </button>
+          `;
+        }).join('') + `
+          <button type="button" id="btn-show-quick-area"
+            class="color-chip border-dashed"
+            style="background: transparent; color: var(--accent-text); border-color: var(--accent);">
+            + New Area
+          </button>
+        `;
+
+        // Render Dynamic Zone Chips for selected Area + (None) + Quick Add button
+        $('form-zone-label').innerHTML = currentArea
+          ? `3. Zone in <span style="color: var(--accent-text);">${escapeHtml(currentArea.name)}</span> <span class="font-normal opacity-70">(Optional)</span>`
+          : `3. Zone <span class="font-normal opacity-70">(Add an Area first)</span>`;
+
+        if (!currentArea) {
+          $('form-zone-chips').innerHTML = `<span class="text-xs" style="color: var(--text-muted);">Create an area above to add zones inside it.</span>`;
+        } else {
+          const noneSelected = !ui.formZoneId;
+          $('form-zone-chips').innerHTML = `
+            <button type="button" data-pick-zone="NONE"
+              class="color-chip ${noneSelected ? 'selected-ring' : ''}"
+              style="background: var(--glass-bg-subtle); color: var(--text-secondary); border-color: var(--glass-hairline);">
+              None
+            </button>
+          ` + validZones.map(z => {
+            const selected = z.id === ui.formZoneId;
+            return `
+              <button type="button" data-pick-zone="${escapeHtml(z.id)}"
+                class="color-chip ${selected ? 'selected-ring' : ''}"
+                style="${chipStyle(z.color)} ${selected ? '' : 'opacity: 0.72;'}">
+                ${escapeHtml(z.name)}
+              </button>
+            `;
+          }).join('') + `
+            <button type="button" id="btn-show-quick-zone"
+              class="color-chip border-dashed"
+              style="background: transparent; color: var(--accent-text); border-color: var(--accent);">
+              + New Zone
+            </button>
+          `;
+        }
+      }
+
+      function openItemModal(editId = null) {
+        const form = $('item-form');
+        form.reset();
+        $('quick-add-area-box').classList.add('hidden');
+        $('quick-add-zone-box').classList.add('hidden');
+
+        if (editId) {
+          const item = state.items.find(i => i.id === editId);
+          if (!item) return;
+          $('modal-item-title').textContent = 'Edit Stashed Item';
+          $('item-id').value = item.id;
+          $('item-name').value = item.name;
+          $('item-qty').value = item.qty || 1;
+          $('item-spot').value = item.spot || '';
+          $('item-notes').value = item.notes || '';
+          $('item-taken-out').checked = !!item.takenOut;
+          $('btn-save-item').textContent = 'Update Stash';
+          $('btn-delete-item').classList.remove('hidden');
+          ui.formPlaceId = item.placeId;
+          ui.formAreaId = item.areaId;
+          ui.formZoneId = item.zoneId || null;
+        } else {
+          $('modal-item-title').textContent = 'Stash Something';
+          $('item-id').value = '';
+          $('item-qty').value = 1;
+          $('item-taken-out').checked = false;
+          $('btn-save-item').textContent = 'Save Stash';
+          $('btn-delete-item').classList.add('hidden');
+          ui.formPlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') ? ui.filterPlace : (state.places[0]?.id || null);
+          ui.formAreaId = ui.filterArea !== 'ALL' ? ui.filterArea : null;
+          ui.formZoneId = ui.filterZone !== 'ALL' ? ui.filterZone : null;
+        }
+
+        renderFormPickers();
+        openModal('modal-item');
+        setTimeout(() => $('item-name').focus(), 220);
+      }
+
+      function handleSaveItem(e) {
+        e.preventDefault();
+        const id = $('item-id').value.trim();
+        const name = $('item-name').value.trim();
+        const spot = $('item-spot').value.trim();
+        const notes = $('item-notes').value.trim();
+        const qty = Math.max(1, parseInt($('item-qty').value, 10) || 1);
+        const takenOut = $('item-taken-out').checked;
+
+        if (!name) return;
+        if (!spot && !ui.formZoneId) {
+          showToast('Pick a Zone or type an Exact Spot so you can find it!');
+          $('item-spot').focus();
+          return;
+        }
+
+        const now = Date.now();
+        if (id) {
+          const idx = state.items.findIndex(i => i.id === id);
+          if (idx !== -1) {
+            const prev = state.items[idx];
+            state.items[idx] = {
+              ...prev,
+              name,
+              placeId: ui.formPlaceId,
+              areaId: ui.formAreaId,
+              zoneId: ui.formZoneId || null,
+              spot,
+              qty,
+              notes,
+              takenOut,
+              takenOutAt: takenOut ? (prev.takenOutAt || now) : null,
+              isDemo: false,
+              updatedAt: now
+            };
+          }
+          showToast(`Updated "${name}"`);
+        } else {
+          const newId = uid('item');
+          state.items.unshift({
+            id: newId,
+            name,
+            placeId: ui.formPlaceId,
+            areaId: ui.formAreaId,
+            zoneId: ui.formZoneId || null,
+            spot,
+            qty,
+            notes,
+            takenOut,
+            takenOutAt: takenOut ? now : null,
+            isDemo: false,
+            createdAt: now,
+            updatedAt: now
+          });
+          showToast(`Stashed "${name}"`);
+        }
+
+        saveState();
+        closeModal('modal-item');
+        renderAll();
+      }
+
+      function requestDeleteItem(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        showConfirm({
+          title: `Delete "${item.name}"?`,
+          message: `This removes "${item.name}" and its saved location from Whr.`,
+          tone: 'danger',
+          actions: [
+            { label: 'Cancel', style: 'ghost' },
+            {
+              label: 'Delete Item',
+              style: 'danger',
+              onClick: () => {
+                state.items = state.items.filter(i => i.id !== id);
+                ui.expandedItems.delete(id);
+                saveState();
+                closeModal('modal-item');
+                renderAll();
+                showToast(`Deleted "${item.name}"`);
+              }
+            }
+          ]
+        });
+      }
+
+            function toggleTakenOut(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        item.takenOut = !item.takenOut;
+        item.takenOutAt = item.takenOut ? Date.now() : null;
+        saveState();
+        renderAll();
+        showToast(item.takenOut ? `Marked "${item.name}" as Taken Out` : `Put "${item.name}" back!`);
+      }
+
+
+      /* -----------------------------------------------------------------------
+         CHIPS & HIERARCHY MANAGER (Places > Areas > Zones + Expandable Picker)
+         ----------------------------------------------------------------------- */
+      function pickUnusedColor(siblings) {
+        const used = new Set(siblings.map(s => resolveHex(s.color).toLowerCase()));
+        const unused = PRESET_COLORS.find(c => !used.has(c.hex.toLowerCase()));
+        return unused ? unused.hex : PRESET_COLORS[siblings.length % PRESET_COLORS.length].hex;
+      }
+
+      function renderColorDotsMarkup(selectedHex, dataAttr, targetId = '') {
+        const normSel = resolveHex(selectedHex).toLowerCase();
+        return PRESET_COLORS.map(c => {
+          const isActive = normSel === c.hex.toLowerCase();
+          return `
+            <button type="button" ${dataAttr}="${c.hex}" ${targetId ? `data-target-id="${escapeHtml(targetId)}"` : ''}
+              title="${c.label}" aria-label="${c.label}"
+              class="swatch-dot ${isActive ? 'active' : ''}"
+              style="background: ${swatchDotColor(c.hex)};">
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderChipsManager() {
+        const tab = ui.chipsTab; // 'places' | 'areas' | 'zones'
+
+        ['places', 'areas', 'zones'].forEach(t => {
+          const active = tab === t;
+          $(`tab-${t}`).className = `py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${active ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
+        });
+
+        // Validate parent selections for Areas & Zones tabs
+        if (!state.places.some(p => p.id === ui.managePlaceId)) {
+          ui.managePlaceId = state.places[0]?.id || null;
+        }
+        const placeAreas = getAreasForPlace(ui.managePlaceId);
+        if (!placeAreas.some(a => a.id === ui.manageAreaId)) {
+          ui.manageAreaId = placeAreas[0]?.id || null;
+        }
+
+        // Toggle parent context dropdowns
+        const parentBar = $('chips-parent-bar');
+        const areaWrap = $('chips-parent-area-wrap');
+        if (tab === 'places') {
+          parentBar.classList.add('hidden');
+        } else {
+          parentBar.classList.remove('hidden');
+          $('manage-parent-place').innerHTML = state.places.map(p =>
+            `<option value="${escapeHtml(p.id)}" ${p.id === ui.managePlaceId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+          ).join('');
+
+          if (tab === 'zones') {
+            areaWrap.classList.remove('hidden');
+            $('manage-parent-area').innerHTML = placeAreas.length
+              ? placeAreas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === ui.manageAreaId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')
+              : `<option value="">No areas in this place yet</option>`;
+          } else {
+            areaWrap.classList.add('hidden');
+          }
+        }
+
+        // Update Form Placeholder & Color Swatches
+        const placeName = getPlace(ui.managePlaceId).name;
+        const areaName = getArea(ui.manageAreaId)?.name || 'Area';
+
+        if (tab === 'places') {
+          $('new-chip-name').placeholder = 'New place (e.g., Storage Unit, Gym)...';
+          $('chips-list-heading').textContent = `Your Places (${state.places.length})`;
+        } else if (tab === 'areas') {
+          $('new-chip-name').placeholder = `New area inside ${placeName} (e.g., Attic, Trunk)...`;
+          $('chips-list-heading').textContent = `Areas in ${placeName} (${placeAreas.length})`;
+        } else {
+          const areaZones = ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [];
+          $('new-chip-name').placeholder = ui.manageAreaId
+            ? `New zone inside ${areaName} (e.g., Desk, Cabinet)...`
+            : 'Add an area first before adding zones';
+          $('chips-list-heading').textContent = `Zones in ${placeName} › ${areaName} (${areaZones.length})`;
+        }
+
+        $('chip-color-picker').innerHTML = renderColorDotsMarkup(ui.newChipColor, 'data-pick-new-color');
+        $('new-chip-custom-color').value = resolveHex(ui.newChipColor);
+        updateNewChipPreview();
+
+        // Render Existing Rows with Inline Expandable Color Pickers
+        let collection = [];
+        if (tab === 'places') collection = state.places;
+        else if (tab === 'areas') collection = placeAreas;
+        else collection = ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [];
+
+        const listEl = $('manage-chips-list');
+        if (!collection.length) {
+          listEl.innerHTML = `<div class="glass-subtle rounded-2xl p-4 text-center text-xs" style="color: var(--text-muted);">None created here yet. Add one above!</div>`;
+          return;
+        }
+
+        listEl.innerHTML = collection.map(entry => {
+          const usedCount = state.items.filter(i => {
+            if (tab === 'places') return i.placeId === entry.id;
+            if (tab === 'areas') return i.areaId === entry.id;
+            return i.zoneId === entry.id;
+          }).length;
+
+          const isColorOpen = ui.editingColorId === entry.id;
+          const entryHex = resolveHex(entry.color);
+
+          return `
+            <div class="glass-subtle rounded-2xl overflow-hidden">
+              <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="color-chip truncate max-w-[160px]" style="${chipStyle(entryHex)}">
+                    ${escapeHtml(entry.name)}
+                  </span>
+                  <span class="text-[11px] font-medium shrink-0" style="color: var(--text-muted);">
+                    ${usedCount} ${usedCount === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-toggle-color-drawer="${escapeHtml(entry.id)}"
+                    class="h-8 px-3 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 ${isColorOpen ? 'btn-soft' : 'btn-ghost'}">
+                    <span class="w-3 h-3 rounded-full border border-white/40" style="background: ${swatchDotColor(entryHex)};"></span>
+                    <span>Color</span>
+                  </button>
+                  <button type="button" data-delete-chip="${escapeHtml(entry.id)}" title="Remove"
+                    class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center" style="color: var(--danger-text);">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Expandable Inline Color Picker Drawer (No more cycling!) -->
+              <div class="accordion-drawer ${isColorOpen ? 'expanded' : ''}">
+                <div class="accordion-inner">
+                  <div class="px-3.5 pb-3 pt-2.5 border-t space-y-2.5" style="border-color: var(--glass-hairline);">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Pick a Color</span>
+                      <label class="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer" style="color: var(--accent-text);">
+                        <span>Custom Hex</span>
+                        <input type="color" value="${entryHex}" data-custom-edit-color="${escapeHtml(entry.id)}"
+                          class="w-6 h-6 rounded-full cursor-pointer border-0 bg-transparent p-0" />
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      ${renderColorDotsMarkup(entryHex, 'data-set-chip-color', entry.id)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function updateNewChipPreview() {
+        const val = $('new-chip-name').value.trim();
+        const prev = $('new-chip-preview');
+        const fallback = ui.chipsTab === 'places' ? 'Sample Place' : (ui.chipsTab === 'areas' ? 'Sample Area' : 'Sample Zone');
+        prev.textContent = val || fallback;
+        prev.setAttribute('style', chipStyle(ui.newChipColor));
+      }
+
+      function handleCreateChip(e) {
+        e.preventDefault();
+        const name = $('new-chip-name').value.trim();
+        if (!name) return;
+
+        const tab = ui.chipsTab;
+        if (tab === 'places') {
+          if (state.places.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+            showToast(`"${name}" already exists`); return;
+          }
+          const created = { id: uid('place'), name, color: resolveHex(ui.newChipColor) };
+          state.places.push(created);
+          ui.managePlaceId = created.id;
+          ui.formPlaceId = created.id;
+          ui.newChipColor = pickUnusedColor(state.places);
+        } else if (tab === 'areas') {
+          const siblings = getAreasForPlace(ui.managePlaceId);
+          if (siblings.some(a => a.name.toLowerCase() === name.toLowerCase())) {
+            showToast(`"${name}" already exists in this place`); return;
+          }
+          const created = { id: uid('area'), placeId: ui.managePlaceId, name, color: resolveHex(ui.newChipColor) };
+          state.areas.push(created);
+          ui.manageAreaId = created.id;
+          if (ui.formPlaceId === ui.managePlaceId) ui.formAreaId = created.id;
+          ui.newChipColor = pickUnusedColor(getAreasForPlace(ui.managePlaceId));
+        } else {
+          if (!ui.manageAreaId) {
+            showToast('Create an Area first'); return;
+          }
+          const siblings = getZonesForArea(ui.manageAreaId);
+          if (siblings.some(z => z.name.toLowerCase() === name.toLowerCase())) {
+            showToast(`"${name}" already exists in this area`); return;
+          }
+          const created = { id: uid('zone'), areaId: ui.manageAreaId, name, color: resolveHex(ui.newChipColor) };
+          state.zones.push(created);
+          if (ui.formAreaId === ui.manageAreaId) ui.formZoneId = created.id;
+          ui.newChipColor = pickUnusedColor(getZonesForArea(ui.manageAreaId));
+        }
+
+        $('new-chip-name').value = '';
+        saveState();
+        renderChipsManager();
+        renderFormPickers();
+        renderAll();
+        showToast(`Added "${name}"`);
+      }
+
+      function setExistingChipColor(id, hex) {
+        const cleanHex = resolveHex(hex);
+        const collection = ui.chipsTab === 'places' ? state.places : (ui.chipsTab === 'areas' ? state.areas : state.zones);
+        const entry = collection.find(c => c.id === id);
+        if (!entry) return;
+        entry.color = cleanHex;
+        saveState();
+        renderChipsManager();
+        renderFormPickers();
+        renderAll();
+      }
+
+      function requestDeleteChip(id) {
+        const tab = ui.chipsTab;
+        if (tab === 'places') {
+          if (state.places.length <= 1) { showToast('Keep at least one Place'); return; }
+          const entry = state.places.find(p => p.id === id);
+          if (!entry) return;
+          const fallback = state.places.find(p => p.id !== id);
+          const affected = state.items.filter(i => i.placeId === id).length;
+
+          showConfirm({
+            title: `Remove "${entry.name}"?`,
+            message: affected > 0
+              ? `${affected} stashed ${affected === 1 ? 'item' : 'items'} and all areas inside "${entry.name}" will be moved/reassigned to "${fallback.name}".`
+              : `This removes "${entry.name}" along with its areas and zones.`,
+            tone: 'danger',
+            actions: [
+              { label: 'Cancel', style: 'ghost' },
+              {
+                label: 'Remove',
+                style: 'danger',
+                onClick: () => {
+                  const deadAreas = new Set(state.areas.filter(a => a.placeId === id).map(a => a.id));
+                  state.places = state.places.filter(p => p.id !== id);
+                  state.areas = state.areas.filter(a => a.placeId !== id);
+                  state.zones = state.zones.filter(z => !deadAreas.has(z.areaId));
+                  const fallbackArea = getAreasForPlace(fallback.id)[0]?.id || null;
+                  state.items.forEach(i => {
+                    if (i.placeId === id) { i.placeId = fallback.id; i.areaId = fallbackArea; i.zoneId = null; }
+                  });
+                  if (ui.filterPlace === id) { ui.filterPlace = 'ALL'; ui.filterArea = 'ALL'; ui.filterZone = 'ALL'; }
+                  ui.editingColorId = null;
+                  saveState(); renderChipsManager(); renderFormPickers(); renderAll();
+                  showToast(`Removed "${entry.name}"`);
+                }
+              }
+            ]
+          });
+        } else if (tab === 'areas') {
+          const entry = state.areas.find(a => a.id === id);
+          if (!entry) return;
+          const siblings = getAreasForPlace(entry.placeId).filter(a => a.id !== id);
+          const fallbackArea = siblings[0] || null;
+          const affected = state.items.filter(i => i.areaId === id).length;
+
+          showConfirm({
+            title: `Remove area "${entry.name}"?`,
+            message: affected > 0
+              ? `${affected} ${affected === 1 ? 'item uses' : 'items use'} this area. They will be reassigned to ${fallbackArea ? `"${fallbackArea.name}"` : 'no area'}.`
+              : `This removes "${entry.name}" and any zones inside it.`,
+            tone: 'danger',
+            actions: [
+              { label: 'Cancel', style: 'ghost' },
+              {
+                label: 'Remove',
+                style: 'danger',
+                onClick: () => {
+                  state.areas = state.areas.filter(a => a.id !== id);
+                  state.zones = state.zones.filter(z => z.areaId !== id);
+                  state.items.forEach(i => {
+                    if (i.areaId === id) { i.areaId = fallbackArea?.id || null; i.zoneId = null; }
+                  });
+                  if (ui.filterArea === id) { ui.filterArea = 'ALL'; ui.filterZone = 'ALL'; }
+                  ui.editingColorId = null;
+                  saveState(); renderChipsManager(); renderFormPickers(); renderAll();
+                  showToast(`Removed "${entry.name}"`);
+                }
+              }
+            ]
+          });
+        } else {
+          const entry = state.zones.find(z => z.id === id);
+          if (!entry) return;
+          const affected = state.items.filter(i => i.zoneId === id).length;
+
+          showConfirm({
+            title: `Remove zone "${entry.name}"?`,
+            message: affected > 0
+              ? `${affected} ${affected === 1 ? 'item uses' : 'items use'} this zone. Their zone tag will be cleared (their Place, Area & Exact Spot stay intact).`
+              : `This removes the "${entry.name}" zone.`,
+            tone: 'danger',
+            actions: [
+              { label: 'Cancel', style: 'ghost' },
+              {
+                label: 'Remove',
+                style: 'danger',
+                onClick: () => {
+                  state.zones = state.zones.filter(z => z.id !== id);
+                  state.items.forEach(i => { if (i.zoneId === id) i.zoneId = null; });
+                  if (ui.filterZone === id) ui.filterZone = 'ALL';
+                  ui.editingColorId = null;
+                  saveState(); renderChipsManager(); renderFormPickers(); renderAll();
+                  showToast(`Removed "${entry.name}"`);
+                }
+              }
+            ]
+          });
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         THEME PICKER MODAL
+         ----------------------------------------------------------------------- */
+      function renderThemeModal() {
+        const isDark = state.mode === 'dark';
+        $('mode-btn-light').className = `py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${!isDark ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
+        $('mode-btn-dark').className = `py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${isDark ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
+
+        $('theme-cards-grid').innerHTML = THEMES.map(t => {
+          const active = state.theme === t.id;
+          const [bgSw, accSw] = isDark ? t.darkSwatch : t.lightSwatch;
+          return `
+            <button type="button" data-select-theme="${t.id}"
+              class="glass-subtle rounded-2xl p-3.5 text-left transition-all active:scale-95 flex items-center gap-3 ${active ? 'selected-ring' : ''}">
+              <span class="w-10 h-10 rounded-xl shrink-0 shadow-inner border border-white/25 relative overflow-hidden"
+                style="background: linear-gradient(135deg, ${bgSw} 0%, ${bgSw} 55%, ${accSw} 55%, ${accSw} 100%);">
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-bold truncate">${t.name}</div>
+                <div class="text-[11px] font-medium" style="color: var(--text-muted);">${active ? 'Active' : 'Tap to apply'}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      /* -----------------------------------------------------------------------
+         EXPORT MODAL: APPLE NOTES (RICH HTML), JSON BACKUP/IMPORT, SVG ICON
+         ----------------------------------------------------------------------- */
+      function renderExportModal() {
+        const tabs = ['notes', 'json', 'icon'];
+        tabs.forEach(t => {
+          const active = ui.exportTab === t;
+          $(`export-tab-${t}`).className = `py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${active ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
+          $(`export-pane-${t}`).classList.toggle('hidden', !active);
+        });
+
+        const sel = $('notes-place-filter');
+        const currentVal = sel.value || 'ALL';
+        sel.innerHTML = `<option value="ALL">All Places (${state.items.length})</option>` +
+          state.places.map(p => {
+            const c = state.items.filter(i => i.placeId === p.id).length;
+            return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${c})</option>`;
+          }).join('');
+        if ([...sel.options].some(o => o.value === currentVal)) sel.value = currentVal;
+
+        renderAppleNotesPreview();
+
+        const backupLabel = state.lastBackupAt ? formatShortDate(state.lastBackupAt) : 'Never';
+        $('backup-meta-text').textContent = `${state.items.length} items • ${state.places.length} places • ${state.areas.length} areas • ${state.zones.length} zones • Backup: ${backupLabel}`;
+      }
+
+      function buildAppleNotesOutput() {
+        const placeFilter = $('notes-place-filter').value;
+        const includeNotes = $('notes-include-notes').checked;
+        const includeDates = $('notes-include-dates').checked;
+
+        const filtered = state.items.filter(i => placeFilter === 'ALL' || i.placeId === placeFilter);
+
+        if (!filtered.length) {
+          return {
+            html: `<p><em>No items to export for this selection.</em></p>`,
+            plain: 'No items to export for this selection.'
+          };
+        }
+
+        // Group strictly by Place -> Area -> Items (with Zone highlighted)
+        const tree = new Map();
+        filtered.forEach(item => {
+          const p = getPlace(item.placeId);
+          const a = getArea(item.areaId) || { id: 'general', name: 'General' };
+          if (!tree.has(p.id)) tree.set(p.id, { place: p, areas: new Map() });
+          const placeNode = tree.get(p.id);
+          if (!placeNode.areas.has(a.id)) placeNode.areas.set(a.id, { area: a, items: [] });
+          placeNode.areas.get(a.id).items.push(item);
+        });
+
+        const exportDate = formatShortDate(Date.now());
+        let html = `<div><h1>Whr — Stash Inventory</h1><p><em>Exported ${escapeHtml(exportDate)} • ${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}</em></p><br/>`;
+        let plain = `WHR — STASH INVENTORY\nExported ${exportDate} • ${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}\n\n`;
+
+        tree.forEach(({ place, areas }) => {
+          html += `<h2>📍 ${escapeHtml(place.name)}</h2>`;
+          plain += `=== ${place.name.toUpperCase()} ===\n`;
+
+          areas.forEach(({ area, items }) => {
+            const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name));
+            html += `<h3>${escapeHtml(area.name)}</h3><ul>`;
+            plain += `\n[ ${area.name} ]\n`;
+
+            sorted.forEach(item => {
+              const zone = getZone(item.zoneId);
+              const qtyHtml = item.qty > 1 ? ` <strong>(×${item.qty})</strong>` : '';
+              const qtyPlain = item.qty > 1 ? ` (×${item.qty})` : '';
+              const outHtml = item.takenOut ? ` <strong>[TAKEN OUT]</strong>` : '';
+              const outPlain = item.takenOut ? ` [TAKEN OUT]` : '';
+
+              const locBitsHtml = [];
+              const locBitsPlain = [];
+              if (zone) {
+                locBitsHtml.push(`<strong>${escapeHtml(zone.name)}</strong>`);
+                locBitsPlain.push(zone.name);
+              }
+              if (item.spot) {
+                locBitsHtml.push(`<em>${escapeHtml(item.spot)}</em>`);
+                locBitsPlain.push(item.spot);
+              }
+
+              const locHtml = locBitsHtml.length ? ` — ${locBitsHtml.join(': ')}` : '';
+              const locPlain = locBitsPlain.length ? ` — ${locBitsPlain.join(': ')}` : '';
+
+              const noteHtml = includeNotes && item.notes ? `<br/>&nbsp;&nbsp;Note: <em>${escapeHtml(item.notes)}</em>` : '';
+              const notePlain = includeNotes && item.notes ? `\n    Note: ${item.notes}` : '';
+              const dateHtml = includeDates && item.updatedAt ? ` <span style="color:#666666;">(${escapeHtml(formatShortDate(item.updatedAt))})</span>` : '';
+              const datePlain = includeDates && item.updatedAt ? ` (${formatShortDate(item.updatedAt)})` : '';
+
+              html += `<li><strong>${escapeHtml(item.name)}</strong>${qtyHtml}${outHtml}${locHtml}${dateHtml}${noteHtml}</li>`;
+              plain += `• ${item.name}${qtyPlain}${outPlain}${locPlain}${datePlain}${notePlain}\n`;
+            });
+
+            html += `</ul>`;
+          });
+
+          html += `<br/>`;
+          plain += `\n`;
+        });
+
+        html += `</div>`;
+        return { html, plain: plain.trim() };
+      }
+
+      function renderAppleNotesPreview() {
+        const { html } = buildAppleNotesOutput();
+        $('apple-notes-preview').innerHTML = html;
+      }
+
+      function copyRichHtmlForAppleNotes() {
+        const { html } = buildAppleNotesOutput();
+        const staging = $('rich-copy-staging');
+        staging.innerHTML = html;
+
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(staging);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          const ok = document.execCommand('copy');
+          sel.removeAllRanges();
+          staging.innerHTML = '';
+
+          showToast(ok ? 'Copied Rich Text — paste straight into Apple Notes!' : 'Copy blocked — select text in preview');
+        } catch (err) {
+          console.error('Rich copy error:', err);
+          showToast('Could not copy automatically — select from preview');
+        }
+      }
+
+      function copyPlainText(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          console.error('Plain copy error:', err);
+          showToast('Copy failed');
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         JSON BACKUP EXPORT & IMPORT (V2 Schema + V1 Compatibility)
+         ----------------------------------------------------------------------- */
+      function buildBackupPayload() {
+        return {
+          app: 'Whr',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          theme: state.theme,
+          mode: state.mode,
+          places: state.places,
+          areas: state.areas,
+          zones: state.zones,
+          items: state.items
+        };
+      }
+
+      function downloadJsonBackup() {
+        const payload = buildBackupPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `whr-backup-${dateStamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        state.lastBackupAt = Date.now();
+        saveState();
+        renderExportModal();
+        showToast('Downloaded JSON backup!');
+      }
+
+      function validateAndPromptImport(rawText) {
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          showToast('Invalid JSON format');
+          return;
+        }
+
+        if (!parsed || !Array.isArray(parsed.items)) {
+          showToast('Not a valid Whr backup file');
+          return;
+        }
+
+        const count = parsed.items.length;
+        const pCount = Array.isArray(parsed.places) ? parsed.places.length : 0;
+        const aCount = Array.isArray(parsed.areas) ? parsed.areas.length : (Array.isArray(parsed.rooms) ? parsed.rooms.length : 0);
+        const zCount = Array.isArray(parsed.zones) ? parsed.zones.length : 0;
+
+        showConfirm({
+          title: 'Import Whr Backup?',
+          message: `Found ${count} items, ${pCount} places, ${aCount} areas, and ${zCount} zones. Merge with your current vault or replace everything?`,
+          tone: 'accent',
+          actions: [
+            { label: 'Cancel', style: 'ghost' },
+            { label: 'Merge', style: 'soft', onClick: () => applyImport(parsed, 'merge') },
+            { label: 'Replace All', style: 'accent', onClick: () => applyImport(parsed, 'replace') }
+          ]
+        });
+      }
+
+      function applyImport(parsed, strategy) {
+        // Normalize V1 backups if imported
+        let importedPlaces = Array.isArray(parsed.places) ? parsed.places.map(p => ({ ...p, color: resolveHex(p.color) })) : [];
+        let importedAreas = Array.isArray(parsed.areas) ? parsed.areas.map(a => ({ ...a, color: resolveHex(a.color) })) : [];
+        let importedZones = Array.isArray(parsed.zones) ? parsed.zones.map(z => ({ ...z, color: resolveHex(z.color) })) : [];
+        let importedItems = parsed.items || [];
+
+        if (!importedAreas.length && Array.isArray(parsed.rooms)) {
+          const areaMap = new Map();
+          importedItems = importedItems.map(item => {
+            const room = parsed.rooms.find(r => r.id === item.roomId);
+            const key = `${item.placeId}::${room ? room.name : 'General'}`;
+            let areaId = areaMap.get(key);
+            if (!areaId) {
+              areaId = uid('area');
+              areaMap.set(key, areaId);
+              importedAreas.push({ id: areaId, placeId: item.placeId, name: room ? room.name : 'General', color: resolveHex(room?.color) });
+            }
+            return { ...item, areaId, zoneId: null };
+          });
+        }
+
+        if (strategy === 'replace') {
+          state.places = importedPlaces.length ? importedPlaces : structuredClone(DEFAULT_PLACES);
+          state.areas = importedAreas;
+          state.zones = importedZones;
+          state.items = importedItems;
+          if (parsed.theme && THEMES.some(t => t.id === parsed.theme)) state.theme = parsed.theme;
+          if (parsed.mode === 'dark' || parsed.mode === 'light') state.mode = parsed.mode;
+        } else {
+          const existingP = new Set(state.places.map(p => p.id));
+          importedPlaces.forEach(p => { if (!existingP.has(p.id)) state.places.push(p); });
+
+          const existingA = new Set(state.areas.map(a => a.id));
+          importedAreas.forEach(a => { if (!existingA.has(a.id)) state.areas.push(a); });
+
+          const existingZ = new Set(state.zones.map(z => z.id));
+          importedZones.forEach(z => { if (!existingZ.has(z.id)) state.zones.push(z); });
+
+          const existingI = new Set(state.items.map(i => i.id));
+          importedItems.forEach(i => {
+            state.items.push(existingI.has(i.id) ? { ...i, id: uid('item') } : i);
+          });
+        }
+
+        ui.filterPlace = 'ALL';
+        ui.filterArea = 'ALL';
+        ui.filterZone = 'ALL';
+        saveState();
+        applyTheme();
+        renderAll();
+        renderExportModal();
+        $('paste-import-json').value = '';
+        showToast(strategy === 'replace' ? 'Vault replaced from backup!' : 'Backup merged into vault!');
+      }
+
+      /* -----------------------------------------------------------------------
+         SVG APP ICON EXPORT
+         ----------------------------------------------------------------------- */
+      function getStandaloneSvgMarkup() {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="whrBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090b"/>
+      <stop offset="52%" stop-color="#2e070c"/>
+      <stop offset="100%" stop-color="#88131e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#whrBg)"/>
+
+  <g fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="224" cy="224" r="106"/>
+    <line x1="302" y1="302" x2="390" y2="390"/>
+  </g>
+</svg>`;
+      }
+
+      /* -----------------------------------------------------------------------
+         EVENT WIRING
+         ----------------------------------------------------------------------- */
+      function bindEvents() {
+        // Search Input
+        $('search-input').addEventListener('input', (e) => {
+          ui.search = e.target.value;
+          $('btn-clear-search').classList.toggle('hidden', !ui.search);
+          renderItems();
+        });
+
+        $('btn-clear-search').addEventListener('click', () => {
+          ui.search = '';
+          $('search-input').value = '';
+          $('btn-clear-search').classList.add('hidden');
+          renderItems();
+          $('search-input').focus();
+        });
+
+        // Header Buttons
+        $('btn-toggle-mode').addEventListener('click', () => {
+          state.mode = state.mode === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+          renderAll();
+          renderThemeModal();
+          if ($('modal-chips').classList.contains('open')) renderChipsManager();
+          if ($('modal-item').classList.contains('open')) renderFormPickers();
+        });
+
+        $('btn-open-themes').addEventListener('click', () => {
+          renderThemeModal();
+          openModal('modal-themes');
+        });
+
+        $('btn-open-chips').addEventListener('click', () => {
+          ui.chipsTab = 'areas';
+          ui.editingColorId = null;
+          ui.managePlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') ? ui.filterPlace : (state.places[0]?.id || null);
+          renderChipsManager();
+          openModal('modal-chips');
+        });
+
+        $('btn-open-export').addEventListener('click', () => {
+          ui.exportTab = 'notes';
+          renderExportModal();
+          openModal('modal-export');
+        });
+
+        $('btn-icon-preview').addEventListener('click', () => {
+          ui.exportTab = 'icon';
+          renderExportModal();
+          openModal('modal-export');
+        });
+
+        // Add Item & Reset Empty State
+        $('btn-add-item').addEventListener('click', () => openItemModal(null));
+        $('btn-empty-action').addEventListener('click', (e) => {
+          if (e.currentTarget.dataset.mode === 'reset') {
+            ui.search = '';
+            ui.filterPlace = 'ALL';
+            ui.filterArea = 'ALL';
+            ui.filterZone = 'ALL';
+            $('search-input').value = '';
+            $('btn-clear-search').classList.add('hidden');
+            renderAll();
+          } else {
+            openItemModal(null);
+          }
+        });
+
+        // Clear Demo Data
+        $('btn-clear-demo').addEventListener('click', () => {
+          showConfirm({
+            title: 'Clear sample items?',
+            message: 'This removes the preloaded demo items while keeping any items and custom places/areas/zones you added.',
+            tone: 'accent',
+            actions: [
+              { label: 'Cancel', style: 'ghost' },
+              {
+                label: 'Clear Samples',
+                style: 'accent',
+                onClick: () => {
+                  state.items = state.items.filter(i => !i.isDemo);
+                  saveState();
+                  renderAll();
+                  showToast('Sample items cleared');
+                }
+              }
+            ]
+          });
+        });
+
+        // Expand All / Collapse All Toggle
+        $('btn-toggle-expand-all').addEventListener('click', () => {
+          const visible = getFilteredItems();
+          const allExpanded = visible.length > 0 && visible.every(i => ui.expandedItems.has(i.id));
+          if (allExpanded) {
+            visible.forEach(i => ui.expandedItems.delete(i.id));
+          } else {
+            visible.forEach(i => ui.expandedItems.add(i.id));
+          }
+          renderItems();
+        });
+
+        // Group Toggle
+        $('btn-toggle-group').addEventListener('click', () => {
+          ui.groupByPlace = !ui.groupByPlace;
+          renderItems();
+        });
+
+        // Cascading Filter Strips (Place -> Area -> Zone)
+        $('place-filter-strip').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-filter-place]');
+          if (!btn) return;
+          ui.filterPlace = btn.dataset.filterPlace;
+          ui.filterArea = 'ALL';
+          ui.filterZone = 'ALL';
+          renderFilterStrips();
+          renderItems();
+        });
+
+        $('area-filter-strip').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-filter-area]');
+          if (!btn) return;
+          ui.filterArea = btn.dataset.filterArea;
+          ui.filterZone = 'ALL';
+          renderFilterStrips();
+          renderItems();
+        });
+
+        $('zone-filter-strip').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-filter-zone]');
+          if (!btn) return;
+          ui.filterZone = btn.dataset.filterZone;
+          renderFilterStrips();
+          renderItems();
+        });
+
+        // Item Cards Delegation (Take Out / Edit / Expand-Collapse)
+        $('items-list').addEventListener('click', (e) => {
+                    // Check explicit action buttons first so they don't toggle expand
+          const btn = e.target.closest('button[data-action]');
+          if (btn) {
+            const id = btn.dataset.id;
+            if (btn.dataset.action === 'edit') { openItemModal(id); return; }
+            if (btn.dataset.action === 'toggle-out') { toggleTakenOut(id); return; }
+
+            if (btn.dataset.action === 'qty-dec' || btn.dataset.action === 'qty-inc') {
+              const item = state.items.find(i => i.id === id);
+              if (!item) return;
+              const delta = btn.dataset.action === 'qty-inc' ? 1 : -1;
+              const nextQty = Math.min(999, Math.max(1, (item.qty || 1) + delta));
+              if (nextQty === (item.qty || 1)) return;
+              item.qty = nextQty;
+              saveState();
+              // Re-render only this card in place for zero flicker
+              const card = btn.closest('.stash-card');
+              if (card) {
+                const temp = document.createElement('div');
+                temp.innerHTML = renderItemCard(item);
+                const nextCard = temp.firstElementChild;
+                nextCard.style.animation = 'none';
+                card.replaceWith(nextCard);
+              } else {
+                renderItems();
+              }
+              return;
+            }
+
+            if (btn.dataset.action === 'jump-filter') {
+              ui.filterPlace = btn.dataset.place || 'ALL';
+              ui.filterArea = btn.dataset.area || 'ALL';
+              ui.filterZone = btn.dataset.zone || 'ALL';
+              if (ui.search) {
+                ui.search = '';
+                $('search-input').value = '';
+                $('btn-clear-search').classList.add('hidden');
+              }
+              renderFilterStrips();
+              renderItems();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              showToast(`Filtered to ${btn.textContent.trim()}`);
+              return;
+            }
+          }
+
+
+          const row = e.target.closest('[data-action="toggle-expand"]');
+          if (row) {
+            const id = row.dataset.id;
+            if (ui.expandedItems.has(id)) ui.expandedItems.delete(id);
+            else ui.expandedItems.add(id);
+            // Smoothly toggle DOM classes in-place for zero flicker
+            const card = row.closest('.stash-card');
+            const drawer = card?.querySelector('.accordion-drawer');
+            const chev = card?.querySelector('.chevron-icon');
+            const nowOpen = ui.expandedItems.has(id);
+            if (drawer) drawer.classList.toggle('expanded', nowOpen);
+            if (chev) chev.classList.toggle('rotated', nowOpen);
+            row.setAttribute('aria-expanded', String(nowOpen));
+            // Keep Expand All label accurate
+            const visible = getFilteredItems();
+            const allOpen = visible.length > 0 && visible.every(i => ui.expandedItems.has(i.id));
+            $('expand-all-label').textContent = allOpen ? 'Collapse All' : 'Expand All';
+          }
+        });
+
+                // Item Form Interactions
+        $('item-form').addEventListener('submit', handleSaveItem);
+
+        // Label iOS keyboard Return key & move cleanly between fields instead of closing modal
+        ['item-name', 'item-qty', 'item-spot'].forEach(id => $(id).setAttribute('enterkeyhint', 'next'));
+        ['quick-area-input', 'quick-zone-input'].forEach(id => $(id).setAttribute('enterkeyhint', 'done'));
+
+        $('item-form').addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA') return;
+          e.preventDefault();
+
+          if (e.target.id === 'quick-area-input') {
+            $('btn-quick-area-save').click();
+          } else if (e.target.id === 'quick-zone-input') {
+            $('btn-quick-zone-save').click();
+          } else if (e.target.id === 'item-name') {
+            $('item-qty').focus();
+            try { $('item-qty').select(); } catch {}
+          } else if (e.target.id === 'item-qty') {
+            $('item-spot').focus();
+          } else if (e.target.id === 'item-spot') {
+            $('item-notes').focus();
+          }
+        });
+
+        $('qty-minus').addEventListener('click', () => {
+          const el = $('item-qty');
+          el.value = Math.max(1, (parseInt(el.value, 10) || 1) - 1);
+        });
+        $('qty-plus').addEventListener('click', () => {
+          const el = $('item-qty');
+          el.value = Math.min(999, (parseInt(el.value, 10) || 1) + 1);
+        });
+
+        $('form-place-chips').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-place]');
+          if (!btn) return;
+          ui.formPlaceId = btn.dataset.pickPlace;
+          ui.formAreaId = null;
+          ui.formZoneId = null;
+          $('quick-add-area-box').classList.add('hidden');
+          $('quick-add-zone-box').classList.add('hidden');
+          renderFormPickers();
+        });
+
+        $('form-area-chips').addEventListener('click', (e) => {
+          if (e.target.closest('#btn-show-quick-area')) {
+            $('quick-add-area-box').classList.remove('hidden');
+            $('quick-area-input').placeholder = `New area in ${getPlace(ui.formPlaceId).name}...`;
+            $('quick-area-input').focus();
+            return;
+          }
+          const btn = e.target.closest('[data-pick-area]');
+          if (!btn) return;
+          ui.formAreaId = btn.dataset.pickArea;
+          ui.formZoneId = null;
+          $('quick-add-zone-box').classList.add('hidden');
+          renderFormPickers();
+        });
+
+        $('form-zone-chips').addEventListener('click', (e) => {
+          if (e.target.closest('#btn-show-quick-zone')) {
+            $('quick-add-zone-box').classList.remove('hidden');
+            $('quick-zone-input').placeholder = `New zone in ${getArea(ui.formAreaId)?.name || 'Area'}...`;
+            $('quick-zone-input').focus();
+            return;
+          }
+          const btn = e.target.closest('[data-pick-zone]');
+          if (!btn) return;
+          ui.formZoneId = btn.dataset.pickZone === 'NONE' ? null : btn.dataset.pickZone;
+          renderFormPickers();
+        });
+
+        // Quick Inline Area / Zone Creation inside Add/Edit Modal
+        $('btn-quick-area-cancel').addEventListener('click', () => {
+          $('quick-area-input').value = '';
+          $('quick-add-area-box').classList.add('hidden');
+        });
+        $('btn-quick-area-save').addEventListener('click', () => {
+          const name = $('quick-area-input').value.trim();
+          if (!name || !ui.formPlaceId) return;
+          const siblings = getAreasForPlace(ui.formPlaceId);
+          const existing = siblings.find(a => a.name.toLowerCase() === name.toLowerCase());
+          if (existing) {
+            ui.formAreaId = existing.id;
+          } else {
+            const created = { id: uid('area'), placeId: ui.formPlaceId, name, color: pickUnusedColor(siblings) };
+            state.areas.push(created);
+            ui.formAreaId = created.id;
+            saveState();
+            renderFilterStrips();
+            showToast(`Added area "${name}"`);
+          }
+          ui.formZoneId = null;
+          $('quick-area-input').value = '';
+          $('quick-add-area-box').classList.add('hidden');
+          renderFormPickers();
+        });
+
+        $('btn-quick-zone-cancel').addEventListener('click', () => {
+          $('quick-zone-input').value = '';
+          $('quick-add-zone-box').classList.add('hidden');
+        });
+        $('btn-quick-zone-save').addEventListener('click', () => {
+          const name = $('quick-zone-input').value.trim();
+          if (!name || !ui.formAreaId) return;
+          const siblings = getZonesForArea(ui.formAreaId);
+          const existing = siblings.find(z => z.name.toLowerCase() === name.toLowerCase());
+          if (existing) {
+            ui.formZoneId = existing.id;
+          } else {
+            const created = { id: uid('zone'), areaId: ui.formAreaId, name, color: pickUnusedColor(siblings) };
+            state.zones.push(created);
+            ui.formZoneId = created.id;
+            saveState();
+            renderFilterStrips();
+            showToast(`Added zone "${name}"`);
+          }
+          $('quick-zone-input').value = '';
+          $('quick-add-zone-box').classList.add('hidden');
+          renderFormPickers();
+        });
+
+        // Manage Links inside Item Modal
+        $('btn-inline-manage-places').addEventListener('click', () => {
+          ui.chipsTab = 'places'; ui.editingColorId = null;
+          renderChipsManager(); openModal('modal-chips');
+        });
+        $('btn-inline-manage-areas').addEventListener('click', () => {
+          ui.chipsTab = 'areas'; ui.managePlaceId = ui.formPlaceId; ui.editingColorId = null;
+          renderChipsManager(); openModal('modal-chips');
+        });
+        $('btn-inline-manage-zones').addEventListener('click', () => {
+          ui.chipsTab = 'zones'; ui.managePlaceId = ui.formPlaceId; ui.manageAreaId = ui.formAreaId; ui.editingColorId = null;
+          renderChipsManager(); openModal('modal-chips');
+        });
+
+        $('btn-delete-item').addEventListener('click', () => {
+          const id = $('item-id').value;
+          if (id) requestDeleteItem(id);
+        });
+
+        // Hierarchy Manager Events (Places / Areas / Zones + Expandable Color Pickers)
+        $('tab-places').addEventListener('click', () => { ui.chipsTab = 'places'; ui.editingColorId = null; renderChipsManager(); });
+        $('tab-areas').addEventListener('click', () => { ui.chipsTab = 'areas'; ui.editingColorId = null; renderChipsManager(); });
+        $('tab-zones').addEventListener('click', () => { ui.chipsTab = 'zones'; ui.editingColorId = null; renderChipsManager(); });
+
+        $('manage-parent-place').addEventListener('change', (e) => {
+          ui.managePlaceId = e.target.value;
+          ui.manageAreaId = getAreasForPlace(ui.managePlaceId)[0]?.id || null;
+          ui.editingColorId = null;
+          renderChipsManager();
+        });
+        $('manage-parent-area').addEventListener('change', (e) => {
+          ui.manageAreaId = e.target.value;
+          ui.editingColorId = null;
+          renderChipsManager();
+        });
+
+        $('new-chip-name').addEventListener('input', updateNewChipPreview);
+        $('chip-create-form').addEventListener('submit', handleCreateChip);
+
+        $('chip-color-picker').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-new-color]');
+          if (!btn) return;
+          ui.newChipColor = btn.dataset.pickNewColor;
+          renderChipsManager();
+        });
+        $('new-chip-custom-color').addEventListener('input', (e) => {
+          ui.newChipColor = e.target.value;
+          updateNewChipPreview();
+        });
+
+        $('manage-chips-list').addEventListener('click', (e) => {
+          const toggleBtn = e.target.closest('[data-toggle-color-drawer]');
+          if (toggleBtn) {
+            const id = toggleBtn.dataset.toggleColorDrawer;
+            ui.editingColorId = ui.editingColorId === id ? null : id;
+            renderChipsManager();
+            return;
+          }
+          const colorDot = e.target.closest('[data-set-chip-color]');
+          if (colorDot) {
+            setExistingChipColor(colorDot.dataset.targetId, colorDot.dataset.setChipColor);
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-chip]');
+          if (delBtn) {
+            requestDeleteChip(delBtn.dataset.deleteChip);
+          }
+        });
+
+        $('manage-chips-list').addEventListener('input', (e) => {
+          const customInput = e.target.closest('[data-custom-edit-color]');
+          if (customInput) {
+            setExistingChipColor(customInput.dataset.customEditColor, customInput.value);
+          }
+        });
+
+        // Theme Picker Events
+        $('mode-btn-light').addEventListener('click', () => {
+          state.mode = 'light'; saveState(); applyTheme(); renderAll(); renderThemeModal();
+        });
+        $('mode-btn-dark').addEventListener('click', () => {
+          state.mode = 'dark'; saveState(); applyTheme(); renderAll(); renderThemeModal();
+        });
+        $('theme-cards-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-select-theme]');
+          if (!btn) return;
+          state.theme = btn.dataset.selectTheme; saveState(); applyTheme(); renderThemeModal();
+        });
+
+        // Export Modal Events
+        $('export-tab-notes').addEventListener('click', () => { ui.exportTab = 'notes'; renderExportModal(); });
+        $('export-tab-json').addEventListener('click', () => { ui.exportTab = 'json'; renderExportModal(); });
+        $('export-tab-icon').addEventListener('click', () => { ui.exportTab = 'icon'; renderExportModal(); });
+
+        $('notes-place-filter').addEventListener('change', renderAppleNotesPreview);
+        $('notes-include-notes').addEventListener('change', renderAppleNotesPreview);
+        $('notes-include-dates').addEventListener('change', renderAppleNotesPreview);
+
+        $('btn-copy-apple-notes').addEventListener('click', copyRichHtmlForAppleNotes);
+        $('btn-copy-plain-notes').addEventListener('click', () => {
+          const { plain } = buildAppleNotesOutput();
+          copyPlainText(plain, 'Copied plain text summary!');
+        });
+
+        $('btn-download-json').addEventListener('click', downloadJsonBackup);
+        $('btn-copy-json').addEventListener('click', () => {
+          copyPlainText(JSON.stringify(buildBackupPayload(), null, 2), 'Copied raw JSON backup!');
+        });
+
+        $('input-import-file').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            validateAndPromptImport(String(reader.result || ''));
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+
+        $('btn-import-pasted').addEventListener('click', () => {
+          const raw = $('paste-import-json').value.trim();
+          if (!raw) { showToast('Paste a JSON backup first'); return; }
+          validateAndPromptImport(raw);
+        });
+
+        $('btn-download-png').addEventListener('click', () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+
+          // Full-bleed square gradient so iOS applies its own rounded corners cleanly
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#09090b');
+          grad.addColorStop(0.52, '#2e070c');
+          grad.addColorStop(1, '#88131e');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+
+          // Crisp white magnifying glass
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 38;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.arc(224, 224, 106, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(302, 302);
+          ctx.lineTo(390, 390);
+          ctx.stroke();
+
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = 'apple-touch-icon.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('Downloaded apple-touch-icon.png!');
+        });
+
+        $('btn-download-svg').addEventListener('click', () => {
+
+          const svg = getStandaloneSvgMarkup();
+          const blob = new Blob([svg], { type: 'image/svg+xml' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'whr-icon.svg';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Downloaded whr-icon.svg!');
+        });
+
+        $('btn-copy-svg').addEventListener('click', () => {
+          copyPlainText(getStandaloneSvgMarkup(), 'Copied SVG markup!');
+        });
+
+        // Global Modal Close Buttons & Backdrop Click
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+
+        // Escape Key closes top-most open modal
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            const openModals = [...document.querySelectorAll('.modal-backdrop.open')];
+            if (openModals.length) closeModal(openModals[openModals.length - 1].id);
+          }
+        });
+      }
+
+            function initAppleTouchIcon() {
+        const link = $('apple-touch-icon-link');
+        if (!link) return;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(180 / 512, 180 / 512);
+
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#09090b');
+          grad.addColorStop(0.52, '#2e070c');
+          grad.addColorStop(1, '#88131e');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 38;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.arc(224, 224, 106, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(302, 302);
+          ctx.lineTo(390, 390);
+          ctx.stroke();
+
+          link.href = canvas.toDataURL('image/png');
+        } catch (err) {
+          console.warn('Apple touch icon fallback:', err);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         BOOTSTRAP
+         ----------------------------------------------------------------------- */
+      initAppleTouchIcon();
+      loadState();
+      applyTheme();
+      bindEvents();
+      renderAll();
+
+    })();
+  </script>
+</body>
+</html>
