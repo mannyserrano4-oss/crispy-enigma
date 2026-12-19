@@ -2759,7 +2759,7 @@
         showToast(`Renamed "${oldName}" to "${nextName}"`);
       }
 
-      function requestDeleteChip(id) {
+            function requestDeleteChip(id) {
         const tab = ui.chipsTab;
         if (tab === 'places') {
           if (state.places.length <= 1) { showToast('Keep at least one Place'); return; }
@@ -2780,14 +2780,57 @@
                 label: 'Remove',
                 style: 'danger',
                 onClick: () => {
-                  const deadAreas = new Set(state.areas.filter(a => a.placeId === id).map(a => a.id));
+                  const placeAreas = state.areas.filter(a => a.placeId === id);
+                  if (affected > 0) {
+                    const targetAreas = state.areas.filter(a => a.placeId === fallback.id);
+                    const areaRemap = new Map();
+                    const zoneRemap = new Map();
+
+                    placeAreas.forEach(a => {
+                      const match = targetAreas.find(t => t.name.toLowerCase() === a.name.toLowerCase());
+                      if (match) {
+                        areaRemap.set(a.id, match.id);
+                        const targetZones = state.zones.filter(z => z.areaId === match.id);
+                        state.zones.filter(z => z.areaId === a.id).forEach(z => {
+                          const zMatch = targetZones.find(tz => tz.name.toLowerCase() === z.name.toLowerCase());
+                          if (zMatch) {
+                            zoneRemap.set(z.id, zMatch.id);
+                          } else {
+                            z.areaId = match.id;
+                            targetZones.push(z);
+                          }
+                        });
+                      } else {
+                        a.placeId = fallback.id;
+                        targetAreas.push(a);
+                      }
+                    });
+
+                    state.areas = state.areas.filter(a => !areaRemap.has(a.id));
+                    state.zones = state.zones.filter(z => !zoneRemap.has(z.id));
+                    const fallbackArea = getAreasForPlace(fallback.id)[0]?.id || null;
+                    state.items.forEach(i => {
+                      if (i.placeId === id) {
+                        i.placeId = fallback.id;
+                        if (i.areaId && areaRemap.has(i.areaId)) {
+                          i.areaId = areaRemap.get(i.areaId);
+                        } else if (!state.areas.some(a => a.id === i.areaId && a.placeId === fallback.id)) {
+                          i.areaId = fallbackArea;
+                          i.zoneId = null;
+                        }
+                        if (i.zoneId && zoneRemap.has(i.zoneId)) {
+                          i.zoneId = zoneRemap.get(i.zoneId);
+                        } else if (i.zoneId && !state.zones.some(z => z.id === i.zoneId && z.areaId === i.areaId)) {
+                          i.zoneId = null;
+                        }
+                      }
+                    });
+                  } else {
+                    const deadAreas = new Set(placeAreas.map(a => a.id));
+                    state.areas = state.areas.filter(a => a.placeId !== id);
+                    state.zones = state.zones.filter(z => !deadAreas.has(z.areaId));
+                  }
                   state.places = state.places.filter(p => p.id !== id);
-                  state.areas = state.areas.filter(a => a.placeId !== id);
-                  state.zones = state.zones.filter(z => !deadAreas.has(z.areaId));
-                  const fallbackArea = getAreasForPlace(fallback.id)[0]?.id || null;
-                  state.items.forEach(i => {
-                    if (i.placeId === id) { i.placeId = fallback.id; i.areaId = fallbackArea; i.zoneId = null; }
-                  });
                   if (ui.filterPlace === id) { ui.filterPlace = 'ALL'; ui.filterArea = 'ALL'; ui.filterZone = 'ALL'; }
                   ui.editingColorId = null;
                   saveState(); renderChipsManager(); renderFormPickers(); renderAll();
@@ -3267,12 +3310,13 @@
         };
       }
 
-      function downloadJsonBackup() {
+            function downloadJsonBackup() {
         const payload = buildBackupPayload();
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const dateStamp = new Date().toISOString().slice(0, 10);
+        const now = new Date();
+        const dateStamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         a.href = url;
         a.download = `whr-backup-${dateStamp}.json`;
         document.body.appendChild(a);
@@ -3286,6 +3330,117 @@
         showToast('Downloaded JSON backup!');
       }
 
+      function sanitizeImportData(parsed) {
+        const now = Date.now();
+        const places = [];
+        const seenPlaceIds = new Set();
+        (Array.isArray(parsed.places) ? parsed.places : []).forEach(p => {
+          if (!p || typeof p !== 'object') return;
+          const name = typeof p.name === 'string' ? p.name.trim() : '';
+          if (!name) return;
+          const id = (typeof p.id === 'string' && p.id.trim()) ? p.id.trim() : uid('place');
+          if (seenPlaceIds.has(id)) return;
+          seenPlaceIds.add(id);
+          places.push({ id, name, color: resolveHex(p.color) });
+        });
+
+        const areas = [];
+        const seenAreaIds = new Set();
+        (Array.isArray(parsed.areas) ? parsed.areas : []).forEach(a => {
+          if (!a || typeof a !== 'object') return;
+          const name = typeof a.name === 'string' ? a.name.trim() : '';
+          const placeId = typeof a.placeId === 'string' ? a.placeId.trim() : '';
+          if (!name || !placeId) return;
+          const id = (typeof a.id === 'string' && a.id.trim()) ? a.id.trim() : uid('area');
+          if (seenAreaIds.has(id)) return;
+          seenAreaIds.add(id);
+          areas.push({ id, placeId, name, color: resolveHex(a.color) });
+        });
+
+        const zones = [];
+        const seenZoneIds = new Set();
+        (Array.isArray(parsed.zones) ? parsed.zones : []).forEach(z => {
+          if (!z || typeof z !== 'object') return;
+          const name = typeof z.name === 'string' ? z.name.trim() : '';
+          const areaId = typeof z.areaId === 'string' ? z.areaId.trim() : '';
+          if (!name || !areaId) return;
+          const id = (typeof z.id === 'string' && z.id.trim()) ? z.id.trim() : uid('zone');
+          if (seenZoneIds.has(id)) return;
+          seenZoneIds.add(id);
+          zones.push({ id, areaId, name, color: resolveHex(z.color) });
+        });
+
+        // Normalize legacy V1 rooms -> areas without mutating raw input
+        const v1AreaByItem = new Map();
+        if (!areas.length && Array.isArray(parsed.rooms)) {
+          const areaMap = new Map();
+          parsed.items.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            const itemName = typeof item.name === 'string' ? item.name.trim() : '';
+            if (!itemName) return;
+            const room = parsed.rooms.find(r => r && typeof r === 'object' && r.id === item.roomId);
+            const roomName = (typeof room?.name === 'string' && room.name.trim()) ? room.name.trim() : 'General';
+            const placeId = (typeof item.placeId === 'string' && item.placeId.trim()) ? item.placeId.trim() : (places[0]?.id || 'place_home');
+            const key = `${placeId}::${roomName.toLowerCase()}`;
+            let areaId = areaMap.get(key);
+            if (!areaId) {
+              areaId = uid('area');
+              areaMap.set(key, areaId);
+              areas.push({ id: areaId, placeId, name: roomName, color: resolveHex(room?.color) });
+            }
+            v1AreaByItem.set(item, areaId);
+          });
+        }
+
+        const items = [];
+        let skippedInvalid = 0;
+        parsed.items.forEach(raw => {
+          if (!raw || typeof raw !== 'object') { skippedInvalid++; return; }
+          const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+          if (!name) { skippedInvalid++; return; }
+
+          const rawQty = Number.parseInt(raw.qty, 10);
+          const qty = Number.isNaN(rawQty) ? 1 : Math.min(999, Math.max(0, rawQty));
+          const takenOut = Boolean(raw.takenOut);
+          const createdAt = Number.isFinite(Number(raw.createdAt)) ? Number(raw.createdAt) : now;
+          const updatedAt = Number.isFinite(Number(raw.updatedAt)) ? Number(raw.updatedAt) : createdAt;
+          const takenOutAt = takenOut
+            ? (Number.isFinite(Number(raw.takenOutAt)) ? Number(raw.takenOutAt) : now)
+            : null;
+
+          items.push({
+            id: (typeof raw.id === 'string' && raw.id.trim()) ? raw.id.trim() : uid('item'),
+            name,
+            placeId: (typeof raw.placeId === 'string' && raw.placeId.trim()) ? raw.placeId.trim() : null,
+            areaId: v1AreaByItem.has(raw)
+              ? v1AreaByItem.get(raw)
+              : ((typeof raw.areaId === 'string' && raw.areaId.trim()) ? raw.areaId.trim() : null),
+            zoneId: v1AreaByItem.has(raw)
+              ? null
+              : ((typeof raw.zoneId === 'string' && raw.zoneId.trim()) ? raw.zoneId.trim() : null),
+            spot: typeof raw.spot === 'string' ? raw.spot.trim() : '',
+            qty,
+            notes: typeof raw.notes === 'string' ? raw.notes.trim() : '',
+            takenOut,
+            takenOutAt,
+            pinned: Boolean(raw.pinned),
+            isDemo: Boolean(raw.isDemo),
+            createdAt,
+            updatedAt
+          });
+        });
+
+        return {
+          theme: parsed.theme,
+          mode: parsed.mode,
+          places,
+          areas,
+          zones,
+          items,
+          skippedInvalid
+        };
+      }
+
       function validateAndPromptImport(rawText) {
         let parsed;
         try {
@@ -3295,71 +3450,151 @@
           return;
         }
 
-        if (!parsed || !Array.isArray(parsed.items)) {
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.items)) {
           showToast('Not a valid Whr backup file');
           return;
         }
 
-        const count = parsed.items.length;
-        const pCount = Array.isArray(parsed.places) ? parsed.places.length : 0;
-        const aCount = Array.isArray(parsed.areas) ? parsed.areas.length : (Array.isArray(parsed.rooms) ? parsed.rooms.length : 0);
-        const zCount = Array.isArray(parsed.zones) ? parsed.zones.length : 0;
+        const sanitized = sanitizeImportData(parsed);
+        if (parsed.items.length > 0 && sanitized.items.length === 0) {
+          showToast('No valid items found in backup');
+          return;
+        }
+
+        const skipNote = sanitized.skippedInvalid > 0
+          ? ` (${sanitized.skippedInvalid} invalid ${sanitized.skippedInvalid === 1 ? 'entry' : 'entries'} will be skipped)`
+          : '';
 
         showConfirm({
           title: 'Import Whr Backup?',
-          message: `Found ${count} items, ${pCount} places, ${aCount} areas, and ${zCount} zones. Merge with your current vault or replace everything?`,
+          message: `Found ${sanitized.items.length} items, ${sanitized.places.length} places, ${sanitized.areas.length} areas, and ${sanitized.zones.length} zones${skipNote}. Merge with your current vault or replace everything?`,
           tone: 'accent',
           actions: [
             { label: 'Cancel', style: 'ghost' },
-            { label: 'Merge', style: 'soft', onClick: () => applyImport(parsed, 'merge') },
-            { label: 'Replace All', style: 'accent', onClick: () => applyImport(parsed, 'replace') }
+            { label: 'Merge', style: 'soft', onClick: () => applyImport(sanitized, 'merge') },
+            { label: 'Replace All', style: 'accent', onClick: () => applyImport(sanitized, 'replace') }
           ]
         });
       }
 
-      function applyImport(parsed, strategy) {
-        // Normalize V1 backups if imported
-        let importedPlaces = Array.isArray(parsed.places) ? parsed.places.map(p => ({ ...p, color: resolveHex(p.color) })) : [];
-        let importedAreas = Array.isArray(parsed.areas) ? parsed.areas.map(a => ({ ...a, color: resolveHex(a.color) })) : [];
-        let importedZones = Array.isArray(parsed.zones) ? parsed.zones.map(z => ({ ...z, color: resolveHex(z.color) })) : [];
-        let importedItems = parsed.items || [];
-
-        if (!importedAreas.length && Array.isArray(parsed.rooms)) {
-          const areaMap = new Map();
-          importedItems = importedItems.map(item => {
-            const room = parsed.rooms.find(r => r.id === item.roomId);
-            const key = `${item.placeId}::${room ? room.name : 'General'}`;
-            let areaId = areaMap.get(key);
-            if (!areaId) {
-              areaId = uid('area');
-              areaMap.set(key, areaId);
-              importedAreas.push({ id: areaId, placeId: item.placeId, name: room ? room.name : 'General', color: resolveHex(room?.color) });
-            }
-            return { ...item, areaId, zoneId: null };
-          });
-        }
+      function applyImport(sanitized, strategy) {
+        let toastMsg = 'Vault replaced from backup!';
 
         if (strategy === 'replace') {
-          state.places = importedPlaces.length ? importedPlaces : structuredClone(DEFAULT_PLACES);
-          state.areas = importedAreas;
-          state.zones = importedZones;
-          state.items = importedItems;
-          if (parsed.theme && THEMES.some(t => t.id === parsed.theme)) state.theme = parsed.theme;
-          if (parsed.mode === 'dark' || parsed.mode === 'light') state.mode = parsed.mode;
-        } else {
-          const existingP = new Set(state.places.map(p => p.id));
-          importedPlaces.forEach(p => { if (!existingP.has(p.id)) state.places.push(p); });
+          const nextPlaces = sanitized.places.length ? sanitized.places.map(p => ({ ...p })) : structuredClone(DEFAULT_PLACES);
+          const validPlaceIds = new Set(nextPlaces.map(p => p.id));
+          const fallbackPlaceId = nextPlaces[0].id;
 
-          const existingA = new Set(state.areas.map(a => a.id));
-          importedAreas.forEach(a => { if (!existingA.has(a.id)) state.areas.push(a); });
+          const nextAreas = sanitized.areas.map(a => ({
+            ...a,
+            placeId: validPlaceIds.has(a.placeId) ? a.placeId : fallbackPlaceId
+          }));
+          const validAreaMap = new Map(nextAreas.map(a => [a.id, a]));
 
-          const existingZ = new Set(state.zones.map(z => z.id));
-          importedZones.forEach(z => { if (!existingZ.has(z.id)) state.zones.push(z); });
+          const nextZones = sanitized.zones
+            .filter(z => validAreaMap.has(z.areaId))
+            .map(z => ({ ...z }));
+          const validZoneMap = new Map(nextZones.map(z => [z.id, z]));
 
-          const existingI = new Set(state.items.map(i => i.id));
-          importedItems.forEach(i => {
-            state.items.push(existingI.has(i.id) ? { ...i, id: uid('item') } : i);
+          const nextItems = sanitized.items.map(item => {
+            const placeId = validPlaceIds.has(item.placeId) ? item.placeId : fallbackPlaceId;
+            const areaValid = item.areaId && validAreaMap.get(item.areaId)?.placeId === placeId;
+            const areaId = areaValid ? item.areaId : null;
+            const zoneValid = areaId && item.zoneId && validZoneMap.get(item.zoneId)?.areaId === areaId;
+            const zoneId = zoneValid ? item.zoneId : null;
+            return { ...item, placeId, areaId, zoneId };
           });
+
+          state.places = nextPlaces;
+          state.areas = nextAreas;
+          state.zones = nextZones;
+          state.items = nextItems;
+          ui.expandedItems.clear();
+
+          if (sanitized.theme && THEMES.some(t => t.id === sanitized.theme)) state.theme = sanitized.theme;
+          if (sanitized.mode === 'dark' || sanitized.mode === 'light') state.mode = sanitized.mode;
+        } else {
+          if (!state.places.length) state.places = structuredClone(DEFAULT_PLACES);
+          const fallbackPlaceId = state.places[0].id;
+
+          const placeIdRemap = new Map();
+          sanitized.places.forEach(p => {
+            const existing = state.places.find(ep => ep.id === p.id || ep.name.toLowerCase() === p.name.toLowerCase());
+            if (existing) {
+              placeIdRemap.set(p.id, existing.id);
+            } else {
+              state.places.push({ ...p });
+              placeIdRemap.set(p.id, p.id);
+            }
+          });
+
+          const areaIdRemap = new Map();
+          sanitized.areas.forEach(a => {
+            const resolvedPlaceId = placeIdRemap.get(a.placeId)
+              || (state.places.some(p => p.id === a.placeId) ? a.placeId : fallbackPlaceId);
+            const existing = state.areas.find(ea =>
+              ea.placeId === resolvedPlaceId &&
+              (ea.id === a.id || ea.name.toLowerCase() === a.name.toLowerCase())
+            );
+            if (existing) {
+              areaIdRemap.set(a.id, existing.id);
+            } else {
+              const nextId = state.areas.some(ea => ea.id === a.id) ? uid('area') : a.id;
+              state.areas.push({ ...a, id: nextId, placeId: resolvedPlaceId });
+              areaIdRemap.set(a.id, nextId);
+            }
+          });
+
+          const zoneIdRemap = new Map();
+          sanitized.zones.forEach(z => {
+            const resolvedAreaId = areaIdRemap.get(z.areaId)
+              || (state.areas.some(a => a.id === z.areaId) ? z.areaId : null);
+            if (!resolvedAreaId) return;
+            const existing = state.zones.find(ez =>
+              ez.areaId === resolvedAreaId &&
+              (ez.id === z.id || ez.name.toLowerCase() === z.name.toLowerCase())
+            );
+            if (existing) {
+              zoneIdRemap.set(z.id, existing.id);
+            } else {
+              const nextId = state.zones.some(ez => ez.id === z.id) ? uid('zone') : z.id;
+              state.zones.push({ ...z, id: nextId, areaId: resolvedAreaId });
+              zoneIdRemap.set(z.id, nextId);
+            }
+          });
+
+          let added = 0, updated = 0, unchanged = 0;
+          sanitized.items.forEach(rawItem => {
+            const placeId = placeIdRemap.get(rawItem.placeId)
+              || (state.places.some(p => p.id === rawItem.placeId) ? rawItem.placeId : fallbackPlaceId);
+            let areaId = rawItem.areaId ? (areaIdRemap.get(rawItem.areaId) || rawItem.areaId) : null;
+            if (areaId && !state.areas.some(a => a.id === areaId && a.placeId === placeId)) {
+              areaId = null;
+            }
+            let zoneId = rawItem.zoneId ? (zoneIdRemap.get(rawItem.zoneId) || rawItem.zoneId) : null;
+            if (zoneId && !state.zones.some(z => z.id === zoneId && z.areaId === areaId)) {
+              zoneId = null;
+            }
+
+            const nextItem = { ...rawItem, placeId, areaId, zoneId };
+            const existingIdx = state.items.findIndex(i => i.id === nextItem.id);
+            if (existingIdx !== -1) {
+              const prev = state.items[existingIdx];
+              const nextTs = nextItem.updatedAt || nextItem.createdAt || 0;
+              const prevTs = prev.updatedAt || prev.createdAt || 0;
+              if (nextTs > prevTs) {
+                state.items[existingIdx] = nextItem;
+                updated++;
+              } else {
+                unchanged++;
+              }
+            } else {
+              state.items.push(nextItem);
+              added++;
+            }
+          });
+
+          toastMsg = `Merged: ${added} added, ${updated} updated${unchanged ? `, ${unchanged} unchanged` : ''}`;
         }
 
         ui.filterPlace = 'ALL';
@@ -3370,7 +3605,7 @@
         renderAll();
         renderExportModal();
         $('paste-import-json').value = '';
-        showToast(strategy === 'replace' ? 'Vault replaced from backup!' : 'Backup merged into vault!');
+        showToast(toastMsg);
       }
 
       /* -----------------------------------------------------------------------
@@ -3923,9 +4158,12 @@
           copyPlainText(plain, 'Copied plain text summary!');
         });
 
-        $('btn-download-json').addEventListener('click', downloadJsonBackup);
+                $('btn-download-json').addEventListener('click', downloadJsonBackup);
         $('btn-copy-json').addEventListener('click', () => {
           copyPlainText(JSON.stringify(buildBackupPayload(), null, 2), 'Copied raw JSON backup!');
+          state.lastBackupAt = Date.now();
+          saveState();
+          renderExportModal();
         });
 
         $('input-import-file').addEventListener('change', (e) => {
@@ -3935,6 +4173,10 @@
           reader.onload = () => {
             validateAndPromptImport(String(reader.result || ''));
             e.target.value = '';
+          };
+          reader.onerror = () => {
+            e.target.value = '';
+            showToast('Could not read backup file');
           };
           reader.readAsText(file);
         });
