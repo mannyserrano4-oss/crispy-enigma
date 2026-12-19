@@ -479,9 +479,27 @@
       opacity: 1;
     }
 
-    /* Confirmation Dialog (Always centered, higher z-index) */
+    /* Lock Tag Manager sheet height so Places / Areas / Zones tabs never jump */
+    #modal-chips .modal-panel {
+      height: 82dvh;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #modal-chips .modal-panel > * {
+      flex-shrink: 0;
+    }
+    #modal-chips .chips-list-wrap {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Confirmation Dialog (Always centered, always above Bulk Move modal) */
     .confirm-backdrop {
-      z-index: 70;
+      z-index: 80 !important;
       align-items: center !important;
       padding: 1.25rem !important;
     }
@@ -936,9 +954,9 @@
       </div>
 
       <!-- Existing Chips List -->
-      <div>
-        <p id="chips-list-heading" class="text-xs font-bold uppercase tracking-wider mb-2.5" style="color: var(--text-muted);">Existing</p>
-        <div id="manage-chips-list" class="space-y-2 max-h-[48vh] overflow-y-auto pr-1">
+      <div class="chips-list-wrap">
+        <p id="chips-list-heading" class="text-xs font-bold uppercase tracking-wider mb-2.5 shrink-0" style="color: var(--text-muted);">Existing</p>
+        <div id="manage-chips-list" class="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1 pb-2">
           <!-- Populated dynamically -->
         </div>
       </div>
@@ -2455,10 +2473,15 @@
       /* -----------------------------------------------------------------------
          CHIPS & HIERARCHY MANAGER (Places > Areas > Zones + Expandable Picker)
          ----------------------------------------------------------------------- */
-      function pickUnusedColor(siblings) {
+      function pickUnusedColor(siblings, currentHex = null) {
         const used = new Set(siblings.map(s => resolveHex(s.color).toLowerCase()));
-        const unused = PRESET_COLORS.find(c => !used.has(c.hex.toLowerCase()));
-        return unused ? unused.hex : PRESET_COLORS[siblings.length % PRESET_COLORS.length].hex;
+        const cur = currentHex ? resolveHex(currentHex).toLowerCase() : null;
+        let pool = PRESET_COLORS.filter(c => !used.has(c.hex.toLowerCase()));
+        if (!pool.length) pool = PRESET_COLORS;
+        if (!cur) return pool[0].hex;
+        const idx = pool.findIndex(c => c.hex.toLowerCase() === cur);
+        if (idx !== -1) return pool[(idx + 1) % pool.length].hex;
+        return pool.find(c => c.hex.toLowerCase() !== cur)?.hex || pool[0].hex;
       }
 
       function renderChipsManager() {
@@ -3719,10 +3742,11 @@
         });
 
         // Hierarchy Manager Events (Collapsible New Form + iOS Swatches + Rename + Bulk Move Modal)
-        const syncAutoColorForTab = () => {
-          if (ui.chipsTab === 'places') ui.newChipColor = pickUnusedColor(state.places);
-          else if (ui.chipsTab === 'areas') ui.newChipColor = pickUnusedColor(getAreasForPlace(ui.managePlaceId));
-          else ui.newChipColor = pickUnusedColor(ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : []);
+         const syncAutoColorForTab = (cycleNext = false) => {
+          const cur = cycleNext ? ui.newChipColor : null;
+          if (ui.chipsTab === 'places') ui.newChipColor = pickUnusedColor(state.places, cur);
+          else if (ui.chipsTab === 'areas') ui.newChipColor = pickUnusedColor(getAreasForPlace(ui.managePlaceId), cur);
+          else ui.newChipColor = pickUnusedColor(ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [], cur);
         };
 
         $('tab-places').addEventListener('click', () => { ui.chipsTab = 'places'; ui.newChipFormOpen = false; ui.editingColorId = null; syncAutoColorForTab(); renderChipsManager(); });
@@ -3751,7 +3775,7 @@
         });
 
         $('btn-auto-new-color').addEventListener('click', () => {
-          syncAutoColorForTab();
+          syncAutoColorForTab(true);
           $('new-chip-custom-color').value = resolveHex(ui.newChipColor);
           updateNewChipPreview();
         });
