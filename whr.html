@@ -1350,6 +1350,7 @@
         moveDestPlaceId: null,      // Destination Place for Bulk Move
         moveDestAreaId: null,       // Destination Area for Bulk Move
         moveDestZoneId: null,       // Destination Zone for Bulk Move (nullable)
+        moveSelectedIds: new Set(), // Item IDs checked for Bulk Move
         exportTab: 'notes',         // 'notes' | 'json' | 'icon'
         toastTimer: null
       };
@@ -2315,13 +2316,14 @@
         }
 
         listEl.innerHTML = collection.map(entry => {
-          const usedCount = state.items.filter(i => {
+          const matchingItems = state.items.filter(i => {
             if (tab === 'places') return i.placeId === entry.id;
             if (tab === 'areas') return i.areaId === entry.id;
             return i.zoneId === entry.id;
-          }).length;
+          });
+          const usedCount = matchingItems.length;
 
-                    const isColorOpen = ui.editingColorId === entry.id;
+          const isColorOpen = ui.editingColorId === entry.id;
           const isMoveOpen = ui.movingChipId === entry.id && usedCount > 0;
           const entryHex = resolveHex(entry.color);
 
@@ -2339,28 +2341,79 @@
               ui.moveDestZoneId = null;
             }
 
+            const selectedCount = matchingItems.filter(i => ui.moveSelectedIds.has(i.id)).length;
+            const allSelected = selectedCount === usedCount;
+            const moveBtnText = selectedCount === 0
+              ? 'Select at least 1 item'
+              : (selectedCount === usedCount && usedCount > 1
+                ? `Move All ${selectedCount} Items Here`
+                : `Move ${selectedCount} ${selectedCount === 1 ? 'Item' : 'Items'} Here`);
+
             moveDrawerContent = `
-              <div class="px-3.5 pb-3.5 pt-2.5 border-t space-y-2.5" style="border-color: var(--glass-hairline);">
-                <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
-                  Move ${usedCount} ${usedCount === 1 ? 'Item' : 'Items'} To
-                </p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <select data-move-dest-place class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
-                    ${state.places.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === ui.moveDestPlaceId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
-                  </select>
-                  <select data-move-dest-area class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
-                    ${destAreas.length
-                      ? destAreas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === ui.moveDestAreaId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')
-                      : `<option value="">No areas</option>`}
-                  </select>
-                  <select data-move-dest-zone class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
-                    <option value="">Zone: None</option>
-                    ${destZones.map(z => `<option value="${escapeHtml(z.id)}" ${z.id === ui.moveDestZoneId ? 'selected' : ''}>${escapeHtml(z.name)}</option>`).join('')}
-                  </select>
+              <div class="px-3.5 pb-3.5 pt-2.5 border-t space-y-3" style="border-color: var(--glass-hairline);">
+                <!-- 1. Pick which items to move -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+                      Items to Move (${selectedCount}/${usedCount})
+                    </p>
+                    ${usedCount > 1 ? `
+                      <button type="button" data-move-toggle-all="${escapeHtml(entry.id)}"
+                        class="text-[11px] font-bold active:scale-95 transition-transform"
+                        style="color: var(--accent-text);">
+                        ${allSelected ? 'Select None' : 'Select All'}
+                      </button>
+                    ` : ''}
+                  </div>
+                  <div class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+                    ${matchingItems.map(item => {
+                      const checked = ui.moveSelectedIds.has(item.id);
+                      const hint = item.spot || getZone(item.zoneId)?.name || '';
+                      return `
+                        <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer select-none transition-colors"
+                          style="background: ${checked ? 'var(--accent-soft)' : 'var(--input-bg)'}; border: 1px solid ${checked ? 'var(--accent)' : 'var(--glass-hairline)'};">
+                          <input type="checkbox" data-move-item-check="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}
+                            class="w-4 h-4 rounded shrink-0 cursor-pointer" style="accent-color: var(--accent);" />
+                          <div class="min-w-0 flex-1 leading-tight">
+                            <div class="text-xs font-bold truncate" style="color: var(--text-primary);">${escapeHtml(item.name)}</div>
+                            ${hint ? `<div class="text-[10px] truncate mt-0.5" style="color: var(--text-muted);">${escapeHtml(hint)}</div>` : ''}
+                          </div>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
-                <button type="button" data-confirm-bulk-move="${escapeHtml(entry.id)}"
-                  class="btn-accent w-full py-2.5 rounded-xl text-xs font-bold shadow-sm">
-                  Move ${usedCount} ${usedCount === 1 ? 'Item' : 'Items'} Here
+
+                <!-- 2. Labeled Destination Pickers (Zone hides if Area has none) -->
+                <div class="grid grid-cols-1 ${destZones.length ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Place</label>
+                    <select data-move-dest-place class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
+                      ${state.places.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === ui.moveDestPlaceId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Area</label>
+                    <select data-move-dest-area class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
+                      ${destAreas.length
+                        ? destAreas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === ui.moveDestAreaId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')
+                        : `<option value="">No areas</option>`}
+                    </select>
+                  </div>
+                  ${destZones.length ? `
+                    <div>
+                      <label class="block text-[10px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Zone</label>
+                      <select data-move-dest-zone class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
+                        <option value="">None</option>
+                        ${destZones.map(z => `<option value="${escapeHtml(z.id)}" ${z.id === ui.moveDestZoneId ? 'selected' : ''}>${escapeHtml(z.name)}</option>`).join('')}
+                      </select>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <button type="button" data-confirm-bulk-move="${escapeHtml(entry.id)}" ${selectedCount === 0 ? 'disabled' : ''}
+                  class="btn-accent w-full py-2.5 rounded-xl text-xs font-bold shadow-sm ${selectedCount === 0 ? 'opacity-45 pointer-events-none' : ''}">
+                  ${moveBtnText}
                 </button>
               </div>
             `;
@@ -2370,7 +2423,7 @@
             <div class="glass-subtle rounded-2xl overflow-hidden">
               <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="color-chip truncate max-w-[140px]" style="${chipStyle(entryHex)}">
+                  <span class="color-chip truncate max-w-[115px] sm:max-w-[150px]" style="${chipStyle(entryHex)}">
                     ${escapeHtml(entry.name)}
                   </span>
                   <span class="text-[11px] font-medium shrink-0" style="color: var(--text-muted);">
@@ -2381,7 +2434,7 @@
                   ${usedCount > 0 ? `
                     <button type="button" data-toggle-move-drawer="${escapeHtml(entry.id)}"
                       class="h-8 px-2.5 rounded-full text-[11px] font-bold transition-all active:scale-95 ${isMoveOpen ? 'btn-soft' : 'btn-ghost'}">
-                      Move
+                      Move Items
                     </button>
                   ` : ''}
                   <button type="button" data-toggle-color-drawer="${escapeHtml(entry.id)}"
@@ -2597,11 +2650,19 @@
       function toggleBulkMoveDrawer(id) {
         if (ui.movingChipId === id) {
           ui.movingChipId = null;
+          ui.moveSelectedIds.clear();
           renderChipsManager();
           return;
         }
         ui.editingColorId = null;
         ui.movingChipId = id;
+
+        const matching = state.items.filter(i => {
+          if (ui.chipsTab === 'places') return i.placeId === id;
+          if (ui.chipsTab === 'areas') return i.areaId === id;
+          return i.zoneId === id;
+        });
+        ui.moveSelectedIds = new Set(matching.map(i => i.id));
 
         if (ui.chipsTab === 'places') {
           const otherPlace = state.places.find(p => p.id !== id) || state.places[0];
@@ -2629,11 +2690,15 @@
       function requestBulkMove(sourceId) {
         const tab = ui.chipsTab;
         const matching = state.items.filter(i => {
+          if (!ui.moveSelectedIds.has(i.id)) return false;
           if (tab === 'places') return i.placeId === sourceId;
           if (tab === 'areas') return i.areaId === sourceId;
           return i.zoneId === sourceId;
         });
-        if (!matching.length) return;
+        if (!matching.length) {
+          showToast('Select at least one item to move');
+          return;
+        }
 
         const destPlaceId = ui.moveDestPlaceId;
         const destAreaId = ui.moveDestAreaId || null;
@@ -2665,9 +2730,12 @@
           getZone(destZoneId)?.name
         ].filter(Boolean).join(' › ');
 
+        const previewNames = matching.slice(0, 4).map(i => `"${i.name}"`).join(', ')
+          + (matching.length > 4 ? ` + ${matching.length - 4} more` : '');
+
         showConfirm({
           title: `Move ${matching.length} ${matching.length === 1 ? 'item' : 'items'}?`,
-          message: `Transfer from "${srcLabel}" to "${destLabel}"? Exact spots, notes, quantities, and Taken Out status stay untouched.`,
+          message: `Moving ${previewNames} from "${srcLabel}" to "${destLabel}". Exact spots, notes, quantities, and Taken Out status stay untouched.`,
           tone: 'accent',
           actions: [
             { label: 'Cancel', style: 'ghost' },
@@ -2681,6 +2749,7 @@
                   item.zoneId = destZoneId;
                 });
                 ui.movingChipId = null;
+                ui.moveSelectedIds.clear();
                 saveState();
                 renderChipsManager();
                 renderFormPickers();
@@ -3414,6 +3483,23 @@
             toggleBulkMoveDrawer(moveToggle.dataset.toggleMoveDrawer);
             return;
           }
+          const toggleAllBtn = e.target.closest('[data-move-toggle-all]');
+          if (toggleAllBtn) {
+            const entryId = toggleAllBtn.dataset.moveToggleAll;
+            const matching = state.items.filter(i => {
+              if (ui.chipsTab === 'places') return i.placeId === entryId;
+              if (ui.chipsTab === 'areas') return i.areaId === entryId;
+              return i.zoneId === entryId;
+            });
+            const allChecked = matching.every(i => ui.moveSelectedIds.has(i.id));
+            if (allChecked) ui.moveSelectedIds.clear();
+            else ui.moveSelectedIds = new Set(matching.map(i => i.id));
+            const listEl = $('manage-chips-list');
+            const prevScroll = listEl.scrollTop;
+            renderChipsManager();
+            listEl.scrollTop = prevScroll;
+            return;
+          }
           const moveConfirm = e.target.closest('[data-confirm-bulk-move]');
           if (moveConfirm) {
             requestBulkMove(moveConfirm.dataset.confirmBulkMove);
@@ -3423,6 +3509,7 @@
           if (toggleBtn) {
             const id = toggleBtn.dataset.toggleColorDrawer;
             ui.movingChipId = null;
+            ui.moveSelectedIds.clear();
             ui.editingColorId = ui.editingColorId === id ? null : id;
             renderChipsManager();
             return;
@@ -3439,15 +3526,31 @@
         });
 
         $('manage-chips-list').addEventListener('change', (e) => {
+          if (e.target.matches('[data-move-item-check]')) {
+            const itemId = e.target.dataset.moveItemCheck;
+            if (e.target.checked) ui.moveSelectedIds.add(itemId);
+            else ui.moveSelectedIds.delete(itemId);
+            const listEl = $('manage-chips-list');
+            const prevScroll = listEl.scrollTop;
+            renderChipsManager();
+            listEl.scrollTop = prevScroll;
+            return;
+          }
           if (e.target.matches('[data-move-dest-place]')) {
             ui.moveDestPlaceId = e.target.value;
             ui.moveDestAreaId = getAreasForPlace(ui.moveDestPlaceId)[0]?.id || null;
             ui.moveDestZoneId = null;
+            const listEl = $('manage-chips-list');
+            const prevScroll = listEl.scrollTop;
             renderChipsManager();
+            listEl.scrollTop = prevScroll;
           } else if (e.target.matches('[data-move-dest-area]')) {
             ui.moveDestAreaId = e.target.value || null;
             ui.moveDestZoneId = null;
+            const listEl = $('manage-chips-list');
+            const prevScroll = listEl.scrollTop;
             renderChipsManager();
+            listEl.scrollTop = prevScroll;
           } else if (e.target.matches('[data-move-dest-zone]')) {
             ui.moveDestZoneId = e.target.value || null;
           }
