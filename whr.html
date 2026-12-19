@@ -694,9 +694,14 @@
       <p id="empty-desc" class="text-sm mb-5 max-w-sm mx-auto" style="color: var(--text-secondary);">
         Log safe keys, spare batteries, or anything you tuck away so you can find it in seconds.
       </p>
-      <button id="btn-empty-action" type="button" class="btn-accent px-5 py-3 rounded-2xl text-sm font-bold shadow-sm">
-        + Stash Your First Item
-      </button>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="btn-empty-action" type="button" class="btn-accent px-5 py-3 rounded-2xl text-sm font-bold shadow-sm">
+          + Stash Your First Item
+        </button>
+        <button id="btn-empty-reset" type="button" class="hidden btn-soft px-4 py-3 rounded-2xl text-sm font-bold">
+          Reset Filters
+        </button>
+      </div>
     </section>
   </main>
 
@@ -809,8 +814,8 @@
           </div>
         </label>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center justify-between gap-2 pt-2">
+                <!-- Action Buttons -->
+        <div class="flex items-center justify-between gap-2 pt-2 flex-wrap">
           <button type="button" id="btn-delete-item"
             class="hidden px-4 py-3 rounded-2xl text-sm font-bold transition-transform active:scale-95"
             style="background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border);">
@@ -818,11 +823,15 @@
           </button>
           <div class="flex items-center gap-2 ml-auto">
             <button type="button" data-close-modal="modal-item"
-              class="btn-ghost px-4 py-3 rounded-2xl text-sm font-semibold">
+              class="btn-ghost px-3.5 py-3 rounded-2xl text-sm font-semibold">
               Cancel
             </button>
+            <button type="button" id="btn-save-add-another"
+              class="btn-soft px-3.5 py-3 rounded-2xl text-sm font-bold">
+              + Another
+            </button>
             <button type="submit" id="btn-save-item"
-              class="btn-accent px-6 py-3 rounded-2xl text-sm font-bold shadow-md">
+              class="btn-accent px-5 py-3 rounded-2xl text-sm font-bold shadow-md">
               Save Stash
             </button>
           </div>
@@ -1338,7 +1347,7 @@
         filterPlace: 'ALL',         // 'ALL' | 'TAKEN_OUT' | placeId
         filterArea: 'ALL',          // 'ALL' | areaId
         filterZone: 'ALL',          // 'ALL' | zoneId
-        groupByPlace: false,
+        sortMode: 'recent',         // 'recent' | 'grouped' | 'az'
         expandedItems: new Set(),   // Tracks which item cards are expanded
         formPlaceId: null,
         formAreaId: null,
@@ -1631,7 +1640,10 @@
             }
             return true;
           })
-          .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          .sort((a, b) => {
+            if (ui.sortMode === 'az') return a.name.localeCompare(b.name);
+            return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+          });
       }
 
       /* -----------------------------------------------------------------------
@@ -1705,13 +1717,14 @@
                 All ${escapeHtml(getPlace(ui.filterPlace).name)} Areas
               </button>
             `;
-            placeAreas.forEach(a => {
+                        placeAreas.forEach(a => {
               const active = ui.filterArea === a.id;
+              const count = state.items.filter(i => i.placeId === ui.filterPlace && i.areaId === a.id).length;
               areaHtml += `
                 <button type="button" data-filter-area="${escapeHtml(a.id)}"
                   class="color-chip shrink-0 ${active ? 'selected-ring' : ''}"
-                  style="${chipStyle(a.color)} ${active ? '' : 'opacity: 0.88;'}">
-                  ${escapeHtml(a.name)}
+                  style="${chipStyle(a.color)} ${active ? '' : (count === 0 ? 'opacity: 0.55;' : 'opacity: 0.88;')}">
+                  ${escapeHtml(a.name)} <span class="opacity-70">${count}</span>
                 </button>
               `;
             });
@@ -1735,13 +1748,14 @@
                 All Zones
               </button>
             `;
-            areaZones.forEach(z => {
+                        areaZones.forEach(z => {
               const active = ui.filterZone === z.id;
+              const count = state.items.filter(i => i.areaId === ui.filterArea && i.zoneId === z.id).length;
               zoneHtml += `
                 <button type="button" data-filter-zone="${escapeHtml(z.id)}"
                   class="color-chip shrink-0 ${active ? 'selected-ring' : ''}"
-                  style="${chipStyle(z.color)} ${active ? '' : 'opacity: 0.88;'}">
-                  ${escapeHtml(z.name)}
+                  style="${chipStyle(z.color)} ${active ? '' : (count === 0 ? 'opacity: 0.55;' : 'opacity: 0.88;')}">
+                  ${escapeHtml(z.name)} <span class="opacity-70">${count}</span>
                 </button>
               `;
             });
@@ -1897,8 +1911,9 @@
         const listEl = $('items-list');
         const emptyEl = $('empty-state');
 
-        $('results-count').textContent = `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`;
-        $('group-mode-label').textContent = ui.groupByPlace ? 'Grouped' : 'Recent';
+                $('results-count').textContent = `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`;
+        const sortLabels = { recent: 'Recent', grouped: 'Grouped', az: 'A–Z' };
+        $('group-mode-label').textContent = sortLabels[ui.sortMode] || 'Recent';
 
         const allExpanded = items.length > 0 && items.every(i => ui.expandedItems.has(i.id));
         $('expand-all-label').textContent = allExpanded ? 'Collapse All' : 'Expand All';
@@ -1908,19 +1923,30 @@
           listEl.innerHTML = '';
           emptyEl.classList.remove('hidden');
 
-          const isFiltering = ui.search.trim() || ui.filterPlace !== 'ALL' || ui.filterArea !== 'ALL' || ui.filterZone !== 'ALL';
-          $('empty-title').textContent = isFiltering ? 'No matching items found' : 'Nothing stashed yet';
-          $('empty-desc').textContent = isFiltering
-            ? 'Try clearing your search or switching place/area filters.'
-            : 'Log safe keys, spare batteries, or anything you tuck away so you always find it.';
-          $('btn-empty-action').textContent = isFiltering ? 'Reset Filters' : '+ Stash Your First Item';
-          $('btn-empty-action').dataset.mode = isFiltering ? 'reset' : 'add';
+          const searchTerm = ui.search.trim();
+          const isFiltering = searchTerm || ui.filterPlace !== 'ALL' || ui.filterArea !== 'ALL' || ui.filterZone !== 'ALL';
+          $('empty-title').textContent = searchTerm ? `No "${searchTerm}" found` : (isFiltering ? 'No matching items found' : 'Nothing stashed yet');
+          $('empty-desc').textContent = searchTerm
+            ? 'Haven’t logged it yet? Stash it right now or clear your search.'
+            : (isFiltering
+              ? 'Try clearing your search or switching place/area filters.'
+              : 'Log safe keys, spare batteries, or anything you tuck away so you always find it.');
+
+          if (searchTerm) {
+            $('btn-empty-action').textContent = `+ Stash "${searchTerm}"`;
+            $('btn-empty-action').dataset.mode = 'quick-stash';
+            $('btn-empty-reset').classList.remove('hidden');
+          } else {
+            $('btn-empty-action').textContent = isFiltering ? 'Reset Filters' : '+ Stash Your First Item';
+            $('btn-empty-action').dataset.mode = isFiltering ? 'reset' : 'add';
+            $('btn-empty-reset').classList.add('hidden');
+          }
           return;
         }
 
         emptyEl.classList.add('hidden');
 
-        if (!ui.groupByPlace) {
+        if (ui.sortMode !== 'grouped') {
           listEl.innerHTML = items.map(renderItemCard).join('');
           return;
         }
@@ -2037,7 +2063,7 @@
         }
       }
 
-      function openItemModal(editId = null) {
+            function openItemModal(editId = null, prefillName = '') {
         const form = $('item-form');
         form.reset();
         $('quick-add-area-box').classList.add('hidden');
@@ -2049,22 +2075,25 @@
           $('modal-item-title').textContent = 'Edit Stashed Item';
           $('item-id').value = item.id;
           $('item-name').value = item.name;
-          $('item-qty').value = item.qty || 1;
+          $('item-qty').value = item.qty ?? 1;
           $('item-spot').value = item.spot || '';
           $('item-notes').value = item.notes || '';
           $('item-taken-out').checked = !!item.takenOut;
           $('btn-save-item').textContent = 'Update Stash';
           $('btn-delete-item').classList.remove('hidden');
+          $('btn-save-add-another').classList.add('hidden');
           ui.formPlaceId = item.placeId;
           ui.formAreaId = item.areaId;
           ui.formZoneId = item.zoneId || null;
         } else {
           $('modal-item-title').textContent = 'Stash Something';
           $('item-id').value = '';
+          $('item-name').value = prefillName || '';
           $('item-qty').value = 1;
           $('item-taken-out').checked = false;
           $('btn-save-item').textContent = 'Save Stash';
           $('btn-delete-item').classList.add('hidden');
+          $('btn-save-add-another').classList.remove('hidden');
           ui.formPlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') ? ui.filterPlace : (state.places[0]?.id || null);
           ui.formAreaId = ui.filterArea !== 'ALL' ? ui.filterArea : null;
           ui.formZoneId = ui.filterZone !== 'ALL' ? ui.filterZone : null;
@@ -2072,11 +2101,11 @@
 
         renderFormPickers();
         openModal('modal-item');
-        setTimeout(() => $('item-name').focus(), 220);
+        setTimeout(() => $(prefillName ? 'item-spot' : 'item-name').focus(), 220);
       }
 
-      function handleSaveItem(e) {
-        e.preventDefault();
+      function handleSaveItem(e, keepOpen = false) {
+        if (e) e.preventDefault();
         const id = $('item-id').value.trim();
         const name = $('item-name').value.trim();
         const spot = $('item-spot').value.trim();
@@ -2084,7 +2113,11 @@
         const qty = Math.max(1, parseInt($('item-qty').value, 10) || 1);
         const takenOut = $('item-taken-out').checked;
 
-        if (!name) return;
+        if (!name) {
+          showToast('Enter an item name first');
+          $('item-name').focus();
+          return;
+        }
         if (!spot && !ui.formZoneId) {
           showToast('Pick a Zone or type an Exact Spot so you can find it!');
           $('item-spot').focus();
@@ -2129,12 +2162,22 @@
             createdAt: now,
             updatedAt: now
           });
-          showToast(`Stashed "${name}"`);
+          showToast(keepOpen ? `Stashed "${name}" — add next!` : `Stashed "${name}"`);
         }
 
         saveState();
-        closeModal('modal-item');
         renderAll();
+
+        if (keepOpen && !id) {
+          $('item-name').value = '';
+          $('item-qty').value = 1;
+          $('item-spot').value = '';
+          $('item-notes').value = '';
+          $('item-taken-out').checked = false;
+          $('item-name').focus();
+        } else {
+          closeModal('modal-item');
+        }
       }
 
       function requestDeleteItem(id) {
@@ -2869,20 +2912,23 @@
           openModal('modal-export');
         });
 
-        // Add Item & Reset Empty State
+                // Add Item, Quick Stash & Reset Empty State
+        function resetAllFilters() {
+          ui.search = '';
+          ui.filterPlace = 'ALL';
+          ui.filterArea = 'ALL';
+          ui.filterZone = 'ALL';
+          $('search-input').value = '';
+          $('btn-clear-search').classList.add('hidden');
+          renderAll();
+        }
         $('btn-add-item').addEventListener('click', () => openItemModal(null));
+        $('btn-empty-reset').addEventListener('click', resetAllFilters);
         $('btn-empty-action').addEventListener('click', (e) => {
-          if (e.currentTarget.dataset.mode === 'reset') {
-            ui.search = '';
-            ui.filterPlace = 'ALL';
-            ui.filterArea = 'ALL';
-            ui.filterZone = 'ALL';
-            $('search-input').value = '';
-            $('btn-clear-search').classList.add('hidden');
-            renderAll();
-          } else {
-            openItemModal(null);
-          }
+          const mode = e.currentTarget.dataset.mode;
+          if (mode === 'reset') resetAllFilters();
+          else if (mode === 'quick-stash') openItemModal(null, ui.search.trim());
+          else openItemModal(null);
         });
 
         // Clear Demo Data
@@ -2919,9 +2965,10 @@
           renderItems();
         });
 
-        // Group Toggle
+        // 3-Way Sort Toggle (Recent -> Grouped -> A-Z)
         $('btn-toggle-group').addEventListener('click', () => {
-          ui.groupByPlace = !ui.groupByPlace;
+          const order = ['recent', 'grouped', 'az'];
+          ui.sortMode = order[(order.indexOf(ui.sortMode) + 1) % order.length];
           renderItems();
         });
 
@@ -3022,8 +3069,9 @@
           }
         });
 
-                // Item Form Interactions
+                        // Item Form Interactions
         $('item-form').addEventListener('submit', handleSaveItem);
+        $('btn-save-add-another').addEventListener('click', () => handleSaveItem(null, true));
 
         // Label iOS keyboard Return key & move cleanly between fields instead of closing modal
         ['item-name', 'item-qty', 'item-spot'].forEach(id => $(id).setAttribute('enterkeyhint', 'next'));
