@@ -235,17 +235,36 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    html {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      transition: background-color 0.35s var(--ease-smooth);
+      overflow-x: hidden;
+    }
+
+    body {
       margin: 0;
       padding: 0;
       min-height: 100%;
       font-family: var(--font-sans);
+      background: transparent;
+      color: var(--text-primary);
+      transition: color 0.25s var(--ease-smooth);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
       background-color: var(--bg-base);
       background-image: var(--bg-mesh);
-      background-attachment: fixed;
-      color: var(--text-primary);
-      transition: background-color 0.35s var(--ease-smooth), color 0.25s var(--ease-smooth);
-      overflow-x: hidden;
+      background-repeat: no-repeat;
+      transition: background-color 0.35s var(--ease-smooth);
     }
 
     .glass {
@@ -3235,11 +3254,12 @@
               const locHtml = locBitsHtml.length ? ` — ${locBitsHtml.join(': ')}` : '';
               const locPlain = locBitsPlain.length ? ` — ${locBitsPlain.join(': ')}` : '';
 
+                     const itemDate = item.updatedAt || item.createdAt;
               const noteHtml = includeNotes && item.notes ? `<br/>&nbsp;&nbsp;Note: <em>${escapeHtml(item.notes)}</em>` : '';
               const notePlain = includeNotes && item.notes ? `\n    Note: ${item.notes}` : '';
-              const dateHtml = includeDates && item.updatedAt ? ` <span style="color:#666666;">(${escapeHtml(formatShortDate(item.updatedAt))})</span>` : '';
-              const datePlain = includeDates && item.updatedAt ? ` (${formatShortDate(item.updatedAt)})` : '';
-
+              const dateHtml = includeDates && itemDate ? ` <span style="color:#666666;">(${escapeHtml(formatShortDate(itemDate))})</span>` : '';
+              const datePlain = includeDates && itemDate ? ` (${formatShortDate(itemDate)})` : '';
+              
               html += `<li><strong>${escapeHtml(item.name)}</strong>${qtyHtml}${outHtml}${locHtml}${dateHtml}${noteHtml}</li>`;
               plain += `• ${item.name}${qtyPlain}${outPlain}${locPlain}${datePlain}${notePlain}\n`;
             });
@@ -3260,11 +3280,25 @@
         $('apple-notes-preview').innerHTML = html;
       }
 
-      function copyRichHtmlForAppleNotes() {
-        const { html } = buildAppleNotesOutput();
+      async function copyRichHtmlForAppleNotes() {
+        const { html, plain } = buildAppleNotesOutput();
+
+        if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem !== 'undefined') {
+          try {
+            const clipItem = new ClipboardItem({
+              'text/html': new Blob([html], { type: 'text/html' }),
+              'text/plain': new Blob([plain], { type: 'text/plain' })
+            });
+            await navigator.clipboard.write([clipItem]);
+            showToast('Copied Rich Text — paste straight into Apple Notes!');
+            return;
+          } catch (err) {
+            console.warn('Async rich clipboard failed, using fallback:', err);
+          }
+        }
+
         const staging = $('rich-copy-staging');
         staging.innerHTML = html;
-
         try {
           const range = document.createRange();
           range.selectNodeContents(staging);
@@ -3274,24 +3308,39 @@
           const ok = document.execCommand('copy');
           sel.removeAllRanges();
           staging.innerHTML = '';
-
           showToast(ok ? 'Copied Rich Text — paste straight into Apple Notes!' : 'Copy blocked — select text in preview');
         } catch (err) {
           console.error('Rich copy error:', err);
+          staging.innerHTML = '';
           showToast('Could not copy automatically — select from preview');
         }
       }
 
-      function copyPlainText(text, successMsg) {
+      async function copyPlainText(text, successMsg) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast(successMsg);
+            return;
+          } catch (err) {
+            console.warn('Async plain clipboard failed, using fallback:', err);
+          }
+        }
+
         const ta = document.createElement('textarea');
         ta.value = text;
+        ta.readOnly = true;
         ta.style.position = 'fixed';
         ta.style.left = '-9999px';
+        ta.style.top = '0';
+        ta.style.opacity = '0';
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
         try {
-          document.execCommand('copy');
-          showToast(successMsg);
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          showToast(ok ? successMsg : 'Copy failed');
         } catch (err) {
           console.error('Plain copy error:', err);
           showToast('Copy failed');
@@ -3659,13 +3708,23 @@
         $('search-input').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') $('search-input').blur();
         });
-        const blurSearchOnScroll = (e) => {
+        let searchTouchStartY = null;
+        document.addEventListener('touchstart', (e) => {
           if (document.activeElement !== $('search-input')) return;
+          searchTouchStartY = e.touches?.[0]?.clientY ?? null;
+        }, { passive: true });
+        document.addEventListener('touchmove', (e) => {
+          if (document.activeElement !== $('search-input') || searchTouchStartY === null) return;
           if (e.target instanceof Element && e.target.closest('#search-input, #btn-clear-search')) return;
-          $('search-input').blur();
-        };
-        window.addEventListener('scroll', blurSearchOnScroll, { passive: true });
-        document.addEventListener('touchmove', blurSearchOnScroll, { passive: true });
+          const currentY = e.touches?.[0]?.clientY;
+          if (typeof currentY === 'number' && Math.abs(currentY - searchTouchStartY) > 12) {
+            $('search-input').blur();
+            searchTouchStartY = null;
+          }
+        }, { passive: true });
+        window.addEventListener('scroll', () => {
+          if (document.activeElement === $('search-input')) $('search-input').blur();
+        }, { passive: true });
 
         // Header Buttons
         $('btn-toggle-mode').addEventListener('click', () => {
