@@ -732,8 +732,8 @@
           <div class="sm:col-span-4">
             <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Quantity</label>
             <div class="input-surface rounded-2xl h-[48px] px-2 flex items-center justify-between">
-              <button type="button" id="qty-minus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">−</button>
-              <input id="item-qty" type="number" min="1" max="999" value="1"
+              <input id="item-qty" type="number" min="0" max="999" value="1"
+                class="w-12 text-center bg-transparent font-bold text-[15px] focus:outline-none" />
                 class="w-12 text-center bg-transparent font-bold text-[15px] focus:outline-none" />
               <button type="button" id="qty-plus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">+</button>
             </div>
@@ -1357,6 +1357,10 @@
         manageAreaId: null,         // Parent Area selected in Manage modal
         newChipColor: '#9333ea',    // Hex color for newly created tag
         editingColorId: null,       // ID of existing tag with expanded color picker
+        movingChipId: null,         // ID of existing tag with expanded Bulk Move drawer
+        moveDestPlaceId: null,      // Destination Place for Bulk Move
+        moveDestAreaId: null,       // Destination Area for Bulk Move
+        moveDestZoneId: null,       // Destination Zone for Bulk Move (nullable)
         exportTab: 'notes',         // 'notes' | 'json' | 'icon'
         toastTimer: null
       };
@@ -1622,8 +1626,10 @@
 
         return state.items
           .filter(item => {
-            if (ui.filterPlace === 'TAKEN_OUT') {
+                        if (ui.filterPlace === 'TAKEN_OUT') {
               if (!item.takenOut) return false;
+            } else if (ui.filterPlace === 'EMPTY') {
+              if (item.qty !== 0) return false;
             } else if (ui.filterPlace !== 'ALL') {
               if (item.placeId !== ui.filterPlace) return false;
             }
@@ -1670,8 +1676,9 @@
       }
 
       function renderFilterStrips() {
-        const placeStrip = $('place-filter-strip');
+                const placeStrip = $('place-filter-strip');
         const takenCount = state.items.filter(i => i.takenOut).length;
+        const emptyCount = state.items.filter(i => i.qty === 0).length;
 
         let placeHtml = `
           <button type="button" data-filter-place="ALL"
@@ -1687,6 +1694,15 @@
             <span class="w-2 h-2 rounded-full" style="background: ${takenCount > 0 ? '#f59e0b' : 'var(--text-muted)'};"></span>
             Taken Out (${takenCount})
           </button>
+          ${emptyCount > 0 ? `
+          <button type="button" data-filter-place="EMPTY"
+            class="filter-pill"
+            style="${ui.filterPlace === 'EMPTY'
+              ? 'background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); box-shadow: 0 0 0 2px var(--danger-border);'
+              : 'background: var(--glass-bg-subtle); color: var(--text-secondary); border: 1px solid var(--glass-hairline);'}">
+            <span class="w-2 h-2 rounded-full" style="background: var(--danger-text);"></span>
+            Empty (${emptyCount})
+          </button>` : ''}
         `;
 
         state.places.forEach(p => {
@@ -1706,7 +1722,7 @@
         const areaWrap = $('area-filter-wrap');
         const zoneWrap = $('zone-filter-wrap');
 
-        if (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') {
+        if (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT' && ui.filterPlace !== 'EMPTY') {
           const placeAreas = getAreasForPlace(ui.filterPlace);
           if (placeAreas.length > 0) {
             areaWrap.classList.remove('hidden');
@@ -1780,9 +1796,11 @@
         const isExpanded = ui.expandedItems.has(item.id);
         const dotColor = swatchDotColor(zone?.color || area?.color || place.color);
 
-        const qtyBadge = item.qty > 1
-          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background: var(--accent-soft); color: var(--accent-text);">×${item.qty}</span>`
-          : '';
+                const qtyBadge = item.qty === 0
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0" style="background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border);">Empty</span>`
+          : (item.qty > 1
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background: var(--accent-soft); color: var(--accent-text);">×${item.qty}</span>`
+            : '');
 
         const outPill = item.takenOut
           ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 flex items-center gap-1" style="background: var(--taken-bg); color: var(--taken-text); border: 1px solid var(--taken-border);">
@@ -2094,7 +2112,7 @@
           $('btn-save-item').textContent = 'Save Stash';
           $('btn-delete-item').classList.add('hidden');
           $('btn-save-add-another').classList.remove('hidden');
-          ui.formPlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') ? ui.filterPlace : (state.places[0]?.id || null);
+          ui.formPlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT' && ui.filterPlace !== 'EMPTY') ? ui.filterPlace : (state.places[0]?.id || null);
           ui.formAreaId = ui.filterArea !== 'ALL' ? ui.filterArea : null;
           ui.formZoneId = ui.filterZone !== 'ALL' ? ui.filterZone : null;
         }
@@ -2110,7 +2128,8 @@
         const name = $('item-name').value.trim();
         const spot = $('item-spot').value.trim();
         const notes = $('item-notes').value.trim();
-        const qty = Math.max(1, parseInt($('item-qty').value, 10) || 1);
+        const rawQty = parseInt($('item-qty').value, 10);
+        const qty = Number.isNaN(rawQty) ? 1 : Math.max(0, rawQty);
         const takenOut = $('item-taken-out').checked;
 
         if (!name) {
@@ -2319,23 +2338,71 @@
             return i.zoneId === entry.id;
           }).length;
 
-          const isColorOpen = ui.editingColorId === entry.id;
+                    const isColorOpen = ui.editingColorId === entry.id;
+          const isMoveOpen = ui.movingChipId === entry.id && usedCount > 0;
           const entryHex = resolveHex(entry.color);
+
+          let moveDrawerContent = '';
+          if (isMoveOpen) {
+            if (!state.places.some(p => p.id === ui.moveDestPlaceId)) {
+              ui.moveDestPlaceId = state.places[0]?.id || null;
+            }
+            const destAreas = getAreasForPlace(ui.moveDestPlaceId);
+            if (!destAreas.some(a => a.id === ui.moveDestAreaId)) {
+              ui.moveDestAreaId = destAreas[0]?.id || null;
+            }
+            const destZones = ui.moveDestAreaId ? getZonesForArea(ui.moveDestAreaId) : [];
+            if (ui.moveDestZoneId && !destZones.some(z => z.id === ui.moveDestZoneId)) {
+              ui.moveDestZoneId = null;
+            }
+
+            moveDrawerContent = `
+              <div class="px-3.5 pb-3.5 pt-2.5 border-t space-y-2.5" style="border-color: var(--glass-hairline);">
+                <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+                  Move ${usedCount} ${usedCount === 1 ? 'Item' : 'Items'} To
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select data-move-dest-place class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
+                    ${state.places.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === ui.moveDestPlaceId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                  </select>
+                  <select data-move-dest-area class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
+                    ${destAreas.length
+                      ? destAreas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === ui.moveDestAreaId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')
+                      : `<option value="">No areas</option>`}
+                  </select>
+                  <select data-move-dest-zone class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold">
+                    <option value="">Zone: None</option>
+                    ${destZones.map(z => `<option value="${escapeHtml(z.id)}" ${z.id === ui.moveDestZoneId ? 'selected' : ''}>${escapeHtml(z.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <button type="button" data-confirm-bulk-move="${escapeHtml(entry.id)}"
+                  class="btn-accent w-full py-2.5 rounded-xl text-xs font-bold shadow-sm">
+                  Move ${usedCount} ${usedCount === 1 ? 'Item' : 'Items'} Here
+                </button>
+              </div>
+            `;
+          }
 
           return `
             <div class="glass-subtle rounded-2xl overflow-hidden">
               <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="color-chip truncate max-w-[160px]" style="${chipStyle(entryHex)}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="color-chip truncate max-w-[140px]" style="${chipStyle(entryHex)}">
                     ${escapeHtml(entry.name)}
                   </span>
                   <span class="text-[11px] font-medium shrink-0" style="color: var(--text-muted);">
-                    ${usedCount} ${usedCount === 1 ? 'item' : 'items'}
+                    ${usedCount}
                   </span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                  ${usedCount > 0 ? `
+                    <button type="button" data-toggle-move-drawer="${escapeHtml(entry.id)}"
+                      class="h-8 px-2.5 rounded-full text-[11px] font-bold transition-all active:scale-95 ${isMoveOpen ? 'btn-soft' : 'btn-ghost'}">
+                      Move
+                    </button>
+                  ` : ''}
                   <button type="button" data-toggle-color-drawer="${escapeHtml(entry.id)}"
-                    class="h-8 px-3 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 ${isColorOpen ? 'btn-soft' : 'btn-ghost'}">
+                    class="h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 ${isColorOpen ? 'btn-soft' : 'btn-ghost'}">
                     <span class="w-3 h-3 rounded-full border border-white/40" style="background: ${swatchDotColor(entryHex)};"></span>
                     <span>Color</span>
                   </button>
@@ -2348,7 +2415,7 @@
                 </div>
               </div>
 
-              <!-- Expandable Inline Color Picker Drawer (No more cycling!) -->
+              <!-- Expandable Inline Color Picker Drawer -->
               <div class="accordion-drawer ${isColorOpen ? 'expanded' : ''}">
                 <div class="accordion-inner">
                   <div class="px-3.5 pb-3 pt-2.5 border-t space-y-2.5" style="border-color: var(--glass-hairline);">
@@ -2364,6 +2431,13 @@
                       ${renderColorDotsMarkup(entryHex, 'data-set-chip-color', entry.id)}
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <!-- Expandable Inline Bulk Move Drawer -->
+              <div class="accordion-drawer ${isMoveOpen ? 'expanded' : ''}">
+                <div class="accordion-inner">
+                  ${moveDrawerContent}
                 </div>
               </div>
             </div>
@@ -2537,6 +2611,108 @@
         }
       }
 
+      function toggleBulkMoveDrawer(id) {
+        if (ui.movingChipId === id) {
+          ui.movingChipId = null;
+          renderChipsManager();
+          return;
+        }
+        ui.editingColorId = null;
+        ui.movingChipId = id;
+
+        if (ui.chipsTab === 'places') {
+          const otherPlace = state.places.find(p => p.id !== id) || state.places[0];
+          ui.moveDestPlaceId = otherPlace?.id || null;
+          ui.moveDestAreaId = getAreasForPlace(ui.moveDestPlaceId)[0]?.id || null;
+          ui.moveDestZoneId = null;
+        } else if (ui.chipsTab === 'areas') {
+          const area = getArea(id);
+          ui.moveDestPlaceId = area?.placeId || state.places[0]?.id || null;
+          const otherArea = getAreasForPlace(ui.moveDestPlaceId).find(a => a.id !== id);
+          ui.moveDestAreaId = otherArea?.id || area?.id || null;
+          ui.moveDestZoneId = null;
+        } else {
+          const zone = getZone(id);
+          const parentArea = getArea(zone?.areaId);
+          ui.moveDestPlaceId = parentArea?.placeId || state.places[0]?.id || null;
+          ui.moveDestAreaId = parentArea?.id || getAreasForPlace(ui.moveDestPlaceId)[0]?.id || null;
+          const otherZone = ui.moveDestAreaId ? getZonesForArea(ui.moveDestAreaId).find(z => z.id !== id) : null;
+          ui.moveDestZoneId = otherZone?.id || null;
+        }
+
+        renderChipsManager();
+      }
+
+      function requestBulkMove(sourceId) {
+        const tab = ui.chipsTab;
+        const matching = state.items.filter(i => {
+          if (tab === 'places') return i.placeId === sourceId;
+          if (tab === 'areas') return i.areaId === sourceId;
+          return i.zoneId === sourceId;
+        });
+        if (!matching.length) return;
+
+        const destPlaceId = ui.moveDestPlaceId;
+        const destAreaId = ui.moveDestAreaId || null;
+        const destZoneId = ui.moveDestZoneId || null;
+
+        const anyChange = matching.some(i =>
+          i.placeId !== destPlaceId || (i.areaId || null) !== destAreaId || (i.zoneId || null) !== destZoneId
+        );
+        if (!anyChange) {
+          showToast('Pick a different destination first');
+          return;
+        }
+
+        let srcLabel = '';
+        if (tab === 'places') {
+          srcLabel = getPlace(sourceId).name;
+        } else if (tab === 'areas') {
+          const a = getArea(sourceId);
+          srcLabel = `${getPlace(a?.placeId).name} › ${a?.name || ''}`;
+        } else {
+          const z = getZone(sourceId);
+          const a = getArea(z?.areaId);
+          srcLabel = [getPlace(a?.placeId).name, a?.name, z?.name].filter(Boolean).join(' › ');
+        }
+
+        const destLabel = [
+          getPlace(destPlaceId).name,
+          getArea(destAreaId)?.name,
+          getZone(destZoneId)?.name
+        ].filter(Boolean).join(' › ');
+
+        showConfirm({
+          title: `Move ${matching.length} ${matching.length === 1 ? 'item' : 'items'}?`,
+          message: `Transfer from "${srcLabel}" to "${destLabel}"? Exact spots, notes, quantities, and Taken Out status stay untouched.`,
+          tone: 'accent',
+          actions: [
+            { label: 'Cancel', style: 'ghost' },
+            {
+              label: 'Move Items',
+              style: 'accent',
+              onClick: () => {
+                matching.forEach(item => {
+                  item.placeId = destPlaceId;
+                  item.areaId = destAreaId;
+                  item.zoneId = destZoneId;
+                });
+                ui.movingChipId = null;
+                saveState();
+                renderChipsManager();
+                renderFormPickers();
+                renderAll();
+                showToast(`Moved ${matching.length} ${matching.length === 1 ? 'item' : 'items'} to ${destLabel}`);
+              }
+            }
+          ]
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         THEME PICKER MODAL
+         ----------------------------------------------------------------------- */
+
       /* -----------------------------------------------------------------------
          THEME PICKER MODAL
          ----------------------------------------------------------------------- */
@@ -2629,8 +2805,8 @@
 
             sorted.forEach(item => {
               const zone = getZone(item.zoneId);
-              const qtyHtml = item.qty > 1 ? ` <strong>(×${item.qty})</strong>` : '';
-              const qtyPlain = item.qty > 1 ? ` (×${item.qty})` : '';
+              const qtyHtml = item.qty === 0 ? ` <strong>[EMPTY]</strong>` : (item.qty > 1 ? ` <strong>(×${item.qty})</strong>` : '');
+              const qtyPlain = item.qty === 0 ? ` [EMPTY]` : (item.qty > 1 ? ` (×${item.qty})` : '');
               const outHtml = item.takenOut ? ` <strong>[TAKEN OUT]</strong>` : '';
               const outPlain = item.takenOut ? ` [TAKEN OUT]` : '';
 
@@ -2892,10 +3068,11 @@
           openModal('modal-themes');
         });
 
-        $('btn-open-chips').addEventListener('click', () => {
+                $('btn-open-chips').addEventListener('click', () => {
           ui.chipsTab = 'areas';
           ui.editingColorId = null;
-          ui.managePlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT') ? ui.filterPlace : (state.places[0]?.id || null);
+          ui.movingChipId = null;
+          ui.managePlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT' && ui.filterPlace !== 'EMPTY') ? ui.filterPlace : (state.places[0]?.id || null);
           renderChipsManager();
           openModal('modal-chips');
         });
@@ -3095,13 +3272,15 @@
           }
         });
 
-        $('qty-minus').addEventListener('click', () => {
+                $('qty-minus').addEventListener('click', () => {
           const el = $('item-qty');
-          el.value = Math.max(1, (parseInt(el.value, 10) || 1) - 1);
+          const cur = parseInt(el.value, 10);
+          el.value = Math.max(0, (Number.isNaN(cur) ? 1 : cur) - 1);
         });
         $('qty-plus').addEventListener('click', () => {
           const el = $('item-qty');
-          el.value = Math.min(999, (parseInt(el.value, 10) || 1) + 1);
+          const cur = parseInt(el.value, 10);
+          el.value = Math.min(999, (Number.isNaN(cur) ? 0 : cur) + 1);
         });
 
         $('form-place-chips').addEventListener('click', (e) => {
@@ -3212,20 +3391,22 @@
           if (id) requestDeleteItem(id);
         });
 
-        // Hierarchy Manager Events (Places / Areas / Zones + Expandable Color Pickers)
-        $('tab-places').addEventListener('click', () => { ui.chipsTab = 'places'; ui.editingColorId = null; renderChipsManager(); });
-        $('tab-areas').addEventListener('click', () => { ui.chipsTab = 'areas'; ui.editingColorId = null; renderChipsManager(); });
-        $('tab-zones').addEventListener('click', () => { ui.chipsTab = 'zones'; ui.editingColorId = null; renderChipsManager(); });
+        // Hierarchy Manager Events (Places / Areas / Zones + Color & Bulk Move Drawers)
+        $('tab-places').addEventListener('click', () => { ui.chipsTab = 'places'; ui.editingColorId = null; ui.movingChipId = null; renderChipsManager(); });
+        $('tab-areas').addEventListener('click', () => { ui.chipsTab = 'areas'; ui.editingColorId = null; ui.movingChipId = null; renderChipsManager(); });
+        $('tab-zones').addEventListener('click', () => { ui.chipsTab = 'zones'; ui.editingColorId = null; ui.movingChipId = null; renderChipsManager(); });
 
         $('manage-parent-place').addEventListener('change', (e) => {
           ui.managePlaceId = e.target.value;
           ui.manageAreaId = getAreasForPlace(ui.managePlaceId)[0]?.id || null;
           ui.editingColorId = null;
+          ui.movingChipId = null;
           renderChipsManager();
         });
         $('manage-parent-area').addEventListener('change', (e) => {
           ui.manageAreaId = e.target.value;
           ui.editingColorId = null;
+          ui.movingChipId = null;
           renderChipsManager();
         });
 
@@ -3243,10 +3424,21 @@
           updateNewChipPreview();
         });
 
-        $('manage-chips-list').addEventListener('click', (e) => {
+          $('manage-chips-list').addEventListener('click', (e) => {
+          const moveToggle = e.target.closest('[data-toggle-move-drawer]');
+          if (moveToggle) {
+            toggleBulkMoveDrawer(moveToggle.dataset.toggleMoveDrawer);
+            return;
+          }
+          const moveConfirm = e.target.closest('[data-confirm-bulk-move]');
+          if (moveConfirm) {
+            requestBulkMove(moveConfirm.dataset.confirmBulkMove);
+            return;
+          }
           const toggleBtn = e.target.closest('[data-toggle-color-drawer]');
           if (toggleBtn) {
             const id = toggleBtn.dataset.toggleColorDrawer;
+            ui.movingChipId = null;
             ui.editingColorId = ui.editingColorId === id ? null : id;
             renderChipsManager();
             return;
@@ -3259,6 +3451,21 @@
           const delBtn = e.target.closest('[data-delete-chip]');
           if (delBtn) {
             requestDeleteChip(delBtn.dataset.deleteChip);
+          }
+        });
+
+        $('manage-chips-list').addEventListener('change', (e) => {
+          if (e.target.matches('[data-move-dest-place]')) {
+            ui.moveDestPlaceId = e.target.value;
+            ui.moveDestAreaId = getAreasForPlace(ui.moveDestPlaceId)[0]?.id || null;
+            ui.moveDestZoneId = null;
+            renderChipsManager();
+          } else if (e.target.matches('[data-move-dest-area]')) {
+            ui.moveDestAreaId = e.target.value || null;
+            ui.moveDestZoneId = null;
+            renderChipsManager();
+          } else if (e.target.matches('[data-move-dest-zone]')) {
+            ui.moveDestZoneId = e.target.value || null;
           }
         });
 
