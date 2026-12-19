@@ -508,20 +508,27 @@
       border-radius: 26px !important;
     }
 
-    /* Toast Notification */
+    /* Top Toast Notification */
     .toast-container {
       position: fixed;
-      bottom: calc(1.25rem + env(safe-area-inset-bottom));
+      top: calc(0.75rem + env(safe-area-inset-top));
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      z-index: 90;
+      max-width: calc(100vw - 2rem);
+      transform: translateX(-50%) translateY(-150%);
+      z-index: 95;
       opacity: 0;
       pointer-events: none;
-      transition: transform 0.32s var(--ease-spring), opacity 0.24s ease;
+      transition: transform 0.34s var(--ease-spring), opacity 0.22s ease;
     }
     .toast-container.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+    .toast-pill {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.14);
     }
 
     /* Hide Scrollbars Cleanly on Horizontal Chip Strips */
@@ -672,15 +679,22 @@
     </section>
 
     <!-- Status + Place Filter Strip -->
-    <section class="mb-2.5">
-      <div id="place-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+    <section class="mb-2">
+      <div id="place-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 -mx-4 px-4">
         <!-- Populated dynamically -->
       </div>
     </section>
 
     <!-- Dynamic Area Filter Strip (only shown when a specific Place is selected) -->
-    <section id="area-filter-wrap" class="hidden mb-2">
-      <div id="area-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+    <section id="area-filter-wrap" class="hidden mb-1.5">
+      <div id="area-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 -mx-4 px-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Dynamic Zone Filter Strip (only shown when a specific Area with Zones is selected) -->
+    <section id="zone-filter-wrap" class="hidden mb-3">
+      <div id="zone-filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 -mx-4 px-4">
         <!-- Populated dynamically -->
       </div>
     </section>
@@ -1282,12 +1296,14 @@
   </div>
 
   <!-- =========================================================================
-       TOAST FEEDBACK BAR
+       TOAST FEEDBACK BAR (Top High-Contrast Pill)
        ========================================================================= -->
   <div id="toast" class="toast-container" role="status" aria-live="polite">
-    <div class="glass-strong rounded-full px-4 py-2.5 flex items-center gap-2 shadow-xl">
-      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--accent);"></span>
-      <span id="toast-text" class="text-xs sm:text-sm font-semibold whitespace-nowrap">Saved!</span>
+    <div class="toast-pill rounded-full px-4 py-2.5 flex items-center gap-2">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/>
+      </svg>
+      <span id="toast-text" class="text-[13px] sm:text-sm font-bold leading-snug">Saved!</span>
     </div>
   </div>
 
