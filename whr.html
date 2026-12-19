@@ -4342,45 +4342,9 @@
         });
       }
 
-            function initAppleTouchIcon() {
-        const link = $('apple-touch-icon-link');
-        if (!link) return;
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 180;
-          canvas.height = 180;
-          const ctx = canvas.getContext('2d');
-          ctx.scale(180 / 512, 180 / 512);
-
-          const grad = ctx.createLinearGradient(0, 0, 512, 512);
-          grad.addColorStop(0, '#09090b');
-          grad.addColorStop(0.52, '#2e070c');
-          grad.addColorStop(1, '#88131e');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 512, 512);
-
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 38;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          ctx.arc(224, 224, 106, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(302, 302);
-          ctx.lineTo(390, 390);
-          ctx.stroke();
-
-          link.href = canvas.toDataURL('image/png');
-        } catch (err) {
-          console.warn('Apple touch icon fallback:', err);
-        }
-      }
-
       /* -----------------------------------------------------------------------
          BOOTSTRAP
          ----------------------------------------------------------------------- */
-      initAppleTouchIcon();
       loadState();
       applyTheme();
       bindEvents();
