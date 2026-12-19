@@ -644,17 +644,6 @@
       </div>
     </section>
 
-    <!-- Demo Banner (dismissible or clearable if demo data is still present) -->
-    <div id="demo-banner" class="hidden glass-subtle rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3">
-      <div class="text-xs sm:text-[13px] leading-snug" style="color: var(--text-secondary);">
-        <strong style="color: var(--text-primary);">Sample items loaded</strong> — tap any card to expand its exact hiding spot, or pick a Place above to see dynamic Areas & Zones.
-      </div>
-      <button id="btn-clear-demo" type="button"
-        class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold btn-soft">
-        Clear Demo
-      </button>
-    </div>
-
     <!-- Results Meta, Expand/Collapse All & Sort Toggle -->
     <div class="flex items-center justify-between gap-2 mb-3 px-1">
       <p id="results-count" class="text-xs font-semibold tracking-wide uppercase" style="color: var(--text-muted);">
@@ -731,9 +720,9 @@
           </div>
           <div class="sm:col-span-4">
             <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Quantity</label>
-            <div class="input-surface rounded-2xl h-[48px] px-2 flex items-center justify-between">
+              <div class="input-surface rounded-2xl h-[48px] px-2 flex items-center justify-between">
+              <button type="button" id="qty-minus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">−</button>
               <input id="item-qty" type="number" min="0" max="999" value="1"
-                class="w-12 text-center bg-transparent font-bold text-[15px] focus:outline-none" />
                 class="w-12 text-center bg-transparent font-bold text-[15px] focus:outline-none" />
               <button type="button" id="qty-plus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">+</button>
             </div>
@@ -1658,7 +1647,6 @@
       function renderAll() {
         renderHeaderSubtitle();
         renderFilterStrips();
-        renderDemoBanner();
         renderItems();
       }
 
@@ -1668,11 +1656,6 @@
         $('header-subtitle').textContent = outCount > 0
           ? `${total} stashed • ${outCount} taken out`
           : `${total} ${total === 1 ? 'item' : 'items'} stashed offline`;
-      }
-
-      function renderDemoBanner() {
-        const hasDemo = state.items.some(i => i.isDemo);
-        $('demo-banner').classList.toggle('hidden', !hasDemo);
       }
 
       function renderFilterStrips() {
@@ -1905,12 +1888,12 @@
                   ${takenBanner}
                                     <div class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2 text-[11px]" style="border-color: var(--glass-hairline); color: var(--text-muted);">
                     <span>Updated ${escapeHtml(formatShortDate(item.updatedAt || item.createdAt))}</span>
-                    <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5">
                       <span class="font-semibold mr-0.5">Qty</span>
                       <button type="button" data-action="qty-dec" data-id="${escapeHtml(item.id)}" aria-label="Decrease quantity"
-                        class="w-6 h-6 rounded-full glass-subtle flex items-center justify-center font-bold text-xs active:scale-90 transition-transform ${(item.qty || 1) <= 1 ? 'opacity-40' : ''}"
+                        class="w-6 h-6 rounded-full glass-subtle flex items-center justify-center font-bold text-xs active:scale-90 transition-transform ${(item.qty ?? 1) <= 0 ? 'opacity-40' : ''}"
                         style="color: var(--text-primary);">−</button>
-                      <span class="min-w-[18px] text-center font-bold text-xs" style="color: var(--text-primary);">${item.qty || 1}</span>
+                      <span class="min-w-[18px] text-center font-bold text-xs" style="color: var(--text-primary);">${item.qty ?? 1}</span>
                       <button type="button" data-action="qty-inc" data-id="${escapeHtml(item.id)}" aria-label="Increase quantity"
                         class="w-6 h-6 rounded-full glass-subtle flex items-center justify-center font-bold text-xs active:scale-90 transition-transform"
                         style="color: var(--text-primary);">+</button>
@@ -3108,28 +3091,6 @@
           else openItemModal(null);
         });
 
-        // Clear Demo Data
-        $('btn-clear-demo').addEventListener('click', () => {
-          showConfirm({
-            title: 'Clear sample items?',
-            message: 'This removes the preloaded demo items while keeping any items and custom places/areas/zones you added.',
-            tone: 'accent',
-            actions: [
-              { label: 'Cancel', style: 'ghost' },
-              {
-                label: 'Clear Samples',
-                style: 'accent',
-                onClick: () => {
-                  state.items = state.items.filter(i => !i.isDemo);
-                  saveState();
-                  renderAll();
-                  showToast('Sample items cleared');
-                }
-              }
-            ]
-          });
-        });
-
         // Expand All / Collapse All Toggle
         $('btn-toggle-expand-all').addEventListener('click', () => {
           const visible = getFilteredItems();
@@ -3189,11 +3150,19 @@
             if (btn.dataset.action === 'qty-dec' || btn.dataset.action === 'qty-inc') {
               const item = state.items.find(i => i.id === id);
               if (!item) return;
+              const prevQty = item.qty ?? 1;
               const delta = btn.dataset.action === 'qty-inc' ? 1 : -1;
-              const nextQty = Math.min(999, Math.max(1, (item.qty || 1) + delta));
-              if (nextQty === (item.qty || 1)) return;
+              const nextQty = Math.min(999, Math.max(0, prevQty + delta));
+              if (nextQty === prevQty) return;
               item.qty = nextQty;
               saveState();
+              if (ui.filterPlace === 'EMPTY' && nextQty > 0) {
+                if (!state.items.some(i => i.qty === 0)) ui.filterPlace = 'ALL';
+                renderFilterStrips();
+                renderItems();
+                return;
+              }
+              renderFilterStrips();
               // Re-render only this card in place for zero flicker
               const card = btn.closest('.stash-card');
               if (card) {
