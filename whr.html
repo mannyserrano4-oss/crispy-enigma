@@ -3035,6 +3035,18 @@
           $('search-input').focus();
         });
 
+        // Auto-hide iPhone keyboard when scrolling results or pressing Search
+        $('search-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') $('search-input').blur();
+        });
+        const blurSearchOnScroll = (e) => {
+          if (document.activeElement !== $('search-input')) return;
+          if (e.target instanceof Element && e.target.closest('#search-input, #btn-clear-search')) return;
+          $('search-input').blur();
+        };
+        window.addEventListener('scroll', blurSearchOnScroll, { passive: true });
+        document.addEventListener('touchmove', blurSearchOnScroll, { passive: true });
+
         // Header Buttons
         $('btn-toggle-mode').addEventListener('click', () => {
           state.mode = state.mode === 'dark' ? 'light' : 'dark';
@@ -3110,11 +3122,12 @@
           renderItems();
         });
 
-        // Cascading Filter Strips (Place -> Area -> Zone)
+        // Cascading Filter Strips (Place -> Area -> Zone, tap active pill again to unselect)
         $('place-filter-strip').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-filter-place]');
           if (!btn) return;
-          ui.filterPlace = btn.dataset.filterPlace;
+          const next = btn.dataset.filterPlace;
+          ui.filterPlace = (next !== 'ALL' && ui.filterPlace === next) ? 'ALL' : next;
           ui.filterArea = 'ALL';
           ui.filterZone = 'ALL';
           renderFilterStrips();
@@ -3124,7 +3137,8 @@
         $('area-filter-strip').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-filter-area]');
           if (!btn) return;
-          ui.filterArea = btn.dataset.filterArea;
+          const next = btn.dataset.filterArea;
+          ui.filterArea = (next !== 'ALL' && ui.filterArea === next) ? 'ALL' : next;
           ui.filterZone = 'ALL';
           renderFilterStrips();
           renderItems();
@@ -3133,7 +3147,8 @@
         $('zone-filter-strip').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-filter-zone]');
           if (!btn) return;
-          ui.filterZone = btn.dataset.filterZone;
+          const next = btn.dataset.filterZone;
+          ui.filterZone = (next !== 'ALL' && ui.filterZone === next) ? 'ALL' : next;
           renderFilterStrips();
           renderItems();
         });
