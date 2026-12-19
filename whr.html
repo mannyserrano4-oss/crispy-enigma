@@ -1625,10 +1625,13 @@
          SMOOTH MODAL & CONFIRMATION DIALOG SYSTEM
          ----------------------------------------------------------------------- */
       let lockedScrollY = 0;
+      const modalReturnTarget = {};
 
-      function openModal(id) {
+      function openModal(id, returnTo = null) {
         const el = $(id);
         if (!el) return;
+        if (returnTo) modalReturnTarget[id] = returnTo;
+        else delete modalReturnTarget[id];
         if (!document.body.classList.contains('modal-open')) {
           lockedScrollY = window.scrollY || window.pageYOffset || 0;
           document.documentElement.classList.add('modal-open');
@@ -1642,6 +1645,12 @@
         const el = $(id);
         if (!el) return;
         el.classList.remove('open');
+        const returnTo = modalReturnTarget[id];
+        delete modalReturnTarget[id];
+        if (returnTo) {
+          openModal(returnTo);
+          return;
+        }
         const anyOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
         if (!anyOpen && document.body.classList.contains('modal-open')) {
           document.documentElement.classList.remove('modal-open');
@@ -3357,26 +3366,26 @@
         $('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
 
         $('btn-open-themes').addEventListener('click', () => {
-          closeModal('modal-settings');
           renderThemeModal();
-          openModal('modal-themes');
+          openModal('modal-themes', 'modal-settings');
+          closeModal('modal-settings');
         });
 
         $('btn-open-chips').addEventListener('click', () => {
-          closeModal('modal-settings');
           ui.chipsTab = 'areas';
           ui.editingColorId = null;
           ui.movingChipId = null;
           ui.managePlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT' && ui.filterPlace !== 'PINNED' && ui.filterPlace !== 'EMPTY') ? ui.filterPlace : (state.places[0]?.id || null);
           renderChipsManager();
-          openModal('modal-chips');
+          openModal('modal-chips', 'modal-settings');
+          closeModal('modal-settings');
         });
 
         $('btn-open-export').addEventListener('click', () => {
-          closeModal('modal-settings');
           ui.exportTab = 'notes';
           renderExportModal();
-          openModal('modal-export');
+          openModal('modal-export', 'modal-settings');
+          closeModal('modal-settings');
         });
 
         $('btn-icon-preview').addEventListener('click', () => {
