@@ -1859,7 +1859,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         <!-- Bottom Stage Save / Exit Bar (Uniform: Close Left, Save & Exit Right) -->
     <div class="px-4 sm:px-5 pt-3.5 sheet-footer-safe border-t border-white/10 bg-[#121126]/95 backdrop-blur-md shrink-0">
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
-        <button type="button" id="stageDiscardBtn" onclick="discardAndCloseStageModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95">
+        <button type="button" id="stageDiscardBtn" onclick="closeStageModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95">
           Close
         </button>
         <button type="button" id="stageSaveExitBtn" onclick="saveAndCloseStageModal()" class="ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">
@@ -4512,6 +4512,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
     }
 
           function isJokeEditorDirty() {
+      if (jokeTimerInterval) return true;
       if (!state.editingJokeInitialSnapshot) return false;
       return JSON.stringify(getJokeEditorDraftData()) !== state.editingJokeInitialSnapshot;
     }
@@ -5600,12 +5601,12 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       if (state.activeTab === 'more') renderAnalyticsDashboard();
     }
 
-    function saveJokeFromModal(silent = false) {
+        function saveJokeFromModal(silent = false) {
       const modalEl = document.getElementById('jokeModal');
       if (!silent && modalEl && !modalEl.classList.contains('is-open')) return;
 
-      const draft = getJokeEditorDraftData();
-      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
+      if (jokeTimerInterval) stopJokeTimer(true);
+      const draft = getJokeEditorDraftData();      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
       const existingJoke = existingIdx !== -1 ? state.jokes[existingIdx] : null;
       const hasChanges = !existingJoke || JSON.stringify(draft) !== state.editingJokeInitialSnapshot;
 
@@ -7471,7 +7472,11 @@ function toggleStageTimer() {
       showConfirmModal({
         title: 'Save Stage Performance?',
         message: `You have unsaved stage ratings or punch-up notes from this set. Save them to your library or discard them?`,
-        buttons: [
+                buttons: [
+          {
+            label: 'Cancel',
+            className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          },
           {
             label: 'Discard',
             className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
@@ -8432,6 +8437,23 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       return `ComedyNotes${mm}-${dd}-${yy}.md`;
     }
 
+    function refreshAutoFilenames() {
+      const fnInput = document.getElementById('backupFilenameInput');
+      if (fnInput) {
+        const v = fnInput.value.trim();
+        if (!v || /^ComedyBackup\d{2}-\d{2}-\d{2}\.json$/i.test(v)) {
+          fnInput.value = getAutoBackupFilename();
+        }
+      }
+      const mdInput = document.getElementById('mdFilenameInput');
+      if (mdInput) {
+        const v = mdInput.value.trim();
+        if (!v || /^ComedyNotes\d{2}-\d{2}-\d{2}\.md$/i.test(v)) {
+          mdInput.value = getAutoMarkdownFilename();
+        }
+      }
+    }
+
     function htmlToMarkdown(html) {
       if (!html) return '';
       const container = document.createElement('div');
@@ -8602,6 +8624,7 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
     }
 
     function exportAppleNotesMarkdown() {
+      refreshAutoFilenames();
       let filename = (document.getElementById('mdFilenameInput')?.value || '').trim() || getAutoMarkdownFilename();
       if (!filename.toLowerCase().endsWith('.md')) filename += '.md';
 
@@ -8614,15 +8637,14 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
       showToast(`Downloaded ${filename}!`, 'success');
-
     }
 
     async function shareAppleNotesMarkdown() {
+      refreshAutoFilenames();
       const md = buildAppleNotesMarkdown();
-      let filename = (document.getElementById('mdFilenameInput')?.value || '').trim() || getAutoMarkdownFilename();
-      if (!filename.toLowerCase().endsWith('.md')) filename += '.md';
+      let filename = (document.getElementById('mdFilenameInput')?.value || '').trim() || getAutoMarkdownFilename();      if (!filename.toLowerCase().endsWith('.md')) filename += '.md';
 
       if (navigator.share) {
         try {
@@ -8823,12 +8845,7 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       document.getElementById('qrUrlInput').value = state.businessCard.url;
       renderQRPreview('qrCanvasBox', 164);
 
-      const fnInput = document.getElementById('backupFilenameInput');
-      if (!fnInput.value) fnInput.value = getAutoBackupFilename();
-
-      const mdInput = document.getElementById('mdFilenameInput');
-      if (mdInput && !mdInput.value) mdInput.value = getAutoMarkdownFilename();
-
+      refreshAutoFilenames();
       renderTagsManager();
     }
 
@@ -9214,8 +9231,8 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
     }
 
         function exportBackupJSON() {
-      let filename = document.getElementById('backupFilenameInput').value.trim() || getAutoBackupFilename();
-      if (!filename.toLowerCase().endsWith('.json')) filename += '.json';
+      refreshAutoFilenames();
+      let filename = document.getElementById('backupFilenameInput').value.trim() || getAutoBackupFilename();      if (!filename.toLowerCase().endsWith('.json')) filename += '.json';
 
       const exportData = {
         app: 'JokeLibraryPWA',
@@ -9236,10 +9253,9 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-      const daysLabel = BACKUP_NUDGE_DAYS === 1 ? '1 day' : `${BACKUP_NUDGE_DAYS} days`;
-      state.lastBackupAt = Date.now();
+      const daysLabel = BACKUP_NUDGE_DAYS === 1 ? '1 day' : `${BACKUP_NUDGE_DAYS} days`;      state.lastBackupAt = Date.now();
       state.backupNudgeDismissedAt = null;
       saveState();
       updateBackupNudgeUI();
