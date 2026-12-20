@@ -809,7 +809,7 @@
             <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Quantity</label>
               <div class="input-surface rounded-2xl h-[48px] px-2 flex items-center justify-between">
               <button type="button" id="qty-minus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">−</button>
-              <input id="item-qty" type="number" min="0" max="999" value="1"
+              <input id="item-qty" type="number" inputmode="numeric" min="0" max="999" value="1"
                 class="w-12 text-center bg-transparent font-bold text-[15px] focus:outline-none" />
               <button type="button" id="qty-plus" class="w-9 h-9 rounded-xl btn-ghost font-bold text-lg flex items-center justify-center">+</button>
             </div>
@@ -1901,6 +1901,11 @@
         const takenCount = state.items.filter(i => i.takenOut).length;
         const emptyCount = state.items.filter(i => i.qty === 0).length;
 
+        if ((ui.filterPlace === 'PINNED' && pinnedCount === 0) || (ui.filterPlace === 'EMPTY' && emptyCount === 0)) {
+          ui.filterPlace = 'ALL';
+          ui.filterArea = 'ALL';
+          ui.filterZone = 'ALL';
+        }
         let placeHtml = `
           <button type="button" data-filter-place="ALL"
             class="filter-pill ${ui.filterPlace === 'ALL' ? 'btn-accent shadow-sm' : 'glass-subtle'}"
@@ -2496,8 +2501,10 @@
       function toggleTakenOut(id) {
         const item = state.items.find(i => i.id === id);
         if (!item) return;
+        const now = Date.now();
         item.takenOut = !item.takenOut;
-        item.takenOutAt = item.takenOut ? Date.now() : null;
+        item.takenOutAt = item.takenOut ? now : null;
+        item.updatedAt = now;
         saveState();
         renderAll();
         showToast(item.takenOut ? `Marked "${item.name}" as Taken Out` : `Put "${item.name}" back!`);
@@ -2507,6 +2514,7 @@
         const item = state.items.find(i => i.id === id);
         if (!item) return;
         item.pinned = !item.pinned;
+        item.updatedAt = Date.now();
         saveState();
         if (ui.filterPlace === 'PINNED' && !state.items.some(i => i.pinned)) {
           ui.filterPlace = 'ALL';
@@ -3169,10 +3177,12 @@
               label: 'Move Items',
               style: 'accent',
               onClick: () => {
+                const now = Date.now();
                 matching.forEach(item => {
                   item.placeId = destPlaceId;
                   item.areaId = destAreaId;
                   item.zoneId = destZoneId;
+                  item.updatedAt = now;
                 });
                 const editingId = $('item-id').value;
                 const movedEdited = editingId && matching.find(i => i.id === editingId);
@@ -3372,7 +3382,7 @@
           try {
             await navigator.clipboard.writeText(text);
             showToast(successMsg);
-            return;
+            return true;
           } catch (err) {
             console.warn('Async plain clipboard failed, using fallback:', err);
           }
@@ -3392,9 +3402,11 @@
           ta.setSelectionRange(0, text.length);
           const ok = document.execCommand('copy');
           showToast(ok ? successMsg : 'Copy failed');
+          return !!ok;
         } catch (err) {
           console.error('Plain copy error:', err);
           showToast('Copy failed');
+          return false;
         } finally {
           document.body.removeChild(ta);
         }
@@ -3906,6 +3918,7 @@
               const nextQty = Math.min(999, Math.max(0, prevQty + delta));
               if (nextQty === prevQty) return;
               item.qty = nextQty;
+              item.updatedAt = Date.now();
               saveState();
               if (ui.filterPlace === 'EMPTY' && nextQty > 0) {
                 if (!state.items.some(i => i.qty === 0)) ui.filterPlace = 'ALL';
@@ -4282,8 +4295,9 @@
         });
 
                 $('btn-download-json').addEventListener('click', downloadJsonBackup);
-        $('btn-copy-json').addEventListener('click', () => {
-          copyPlainText(JSON.stringify(buildBackupPayload(), null, 2), 'Copied raw JSON backup!');
+        $('btn-copy-json').addEventListener('click', async () => {
+          const ok = await copyPlainText(JSON.stringify(buildBackupPayload(), null, 2), 'Copied raw JSON backup!');
+          if (!ok) return;
           state.lastBackupAt = Date.now();
           saveState();
           renderExportModal();
