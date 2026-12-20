@@ -2891,7 +2891,8 @@
 
                     state.areas = state.areas.filter(a => !areaRemap.has(a.id));
                     state.zones = state.zones.filter(z => !zoneRemap.has(z.id));
-                    const fallbackArea = getAreasForPlace(fallback.id)[0]?.id || null;
+                         const fallbackArea = getAreasForPlace(fallback.id)[0]?.id || null;
+                    const now = Date.now();
                     state.items.forEach(i => {
                       if (i.placeId === id) {
                         i.placeId = fallback.id;
@@ -2906,6 +2907,7 @@
                         } else if (i.zoneId && !state.zones.some(z => z.id === i.zoneId && z.areaId === i.areaId)) {
                           i.zoneId = null;
                         }
+                        i.updatedAt = now;
                       }
                     });
                   } else {
@@ -2941,10 +2943,11 @@
                 label: 'Remove',
                 style: 'danger',
                 onClick: () => {
-                  state.areas = state.areas.filter(a => a.id !== id);
+                          state.areas = state.areas.filter(a => a.id !== id);
                   state.zones = state.zones.filter(z => z.areaId !== id);
+                  const now = Date.now();
                   state.items.forEach(i => {
-                    if (i.areaId === id) { i.areaId = fallbackArea?.id || null; i.zoneId = null; }
+                    if (i.areaId === id) { i.areaId = fallbackArea?.id || null; i.zoneId = null; i.updatedAt = now; }
                   });
                   if (ui.filterArea === id) { ui.filterArea = 'ALL'; ui.filterZone = 'ALL'; }
                   ui.editingColorId = null;
@@ -2972,8 +2975,8 @@
                 style: 'danger',
                 onClick: () => {
                   state.zones = state.zones.filter(z => z.id !== id);
-                  state.items.forEach(i => { if (i.zoneId === id) i.zoneId = null; });
-                  if (ui.filterZone === id) ui.filterZone = 'ALL';
+                  const now = Date.now();
+                  state.items.forEach(i => { if (i.zoneId === id) { i.zoneId = null; i.updatedAt = now; } });                  if (ui.filterZone === id) ui.filterZone = 'ALL';
                   ui.editingColorId = null;
                   saveState(); renderChipsManager(); renderFormPickers(); renderAll();
                   showToast(`Removed "${entry.name}"`);
@@ -3441,7 +3444,7 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
 
         state.lastBackupAt = Date.now();
         saveState();
@@ -4371,9 +4374,8 @@
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast('Downloaded whr-icon.svg!');
-        });
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded whr-icon.svg!');        });
 
         $('btn-copy-svg').addEventListener('click', () => {
           copyPlainText(getStandaloneSvgMarkup(), 'Copied SVG markup!');
