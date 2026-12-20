@@ -10,10 +10,10 @@
   <title>Whr — Where Did I Put It?</title>
 
 
-  <!-- Browser Favicon (SVG) & iOS Home Screen Icon -->
+  <!-- PWA Manifest, Browser Favicon (SVG) & iOS Home Screen Icon -->
+  <link rel="manifest" href="./manifest.json" />
   <link id="favicon-link" rel="icon" type="image/svg+xml" href="./whr-icon.svg" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="./whr-icon.svg" />
-
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -4377,13 +4377,21 @@
       }
 
       /* -----------------------------------------------------------------------
-         BOOTSTRAP
+         BOOTSTRAP & OFFLINE SERVICE WORKER
          ----------------------------------------------------------------------- */
       initAppleTouchIcon();
       loadState();
       applyTheme();
       bindEvents();
       renderAll();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('Service worker registration failed:', err);
+          });
+        });
+      }
 
     })();
   </script>
