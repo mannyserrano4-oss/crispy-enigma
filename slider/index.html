@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
    <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta id="apple-status-bar" name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Whr" />
   <meta id="meta-theme-color" name="theme-color" content="#fdf4f6" />
   <title>Whr — Where Did I Put It?</title>
@@ -1710,15 +1710,36 @@
         }
       }
 
-            function applyTheme() {
+      const WHR_THEME_COLORS = {
+        blush:      { light: '#fdf4f6', dark: '#130e12' },
+        sage:       { light: '#f2f7f4', dark: '#0d1411' },
+        periwinkle: { light: '#f3f4fc', dark: '#0f101a' },
+        peach:      { light: '#fdf6f0', dark: '#16110e' },
+        sky:        { light: '#f1f7fc', dark: '#0c1219' },
+        velvet:     { light: '#faf3f4', dark: '#0d0a0b' }
+      };
+
+      function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.theme);
         document.documentElement.setAttribute('data-mode', state.mode);
 
-        const bgBase = getComputedStyle(document.documentElement).getPropertyValue('--bg-base').trim();
-        const themeMeta = $('meta-theme-color');
-        if (themeMeta && bgBase) themeMeta.setAttribute('content', bgBase);
+        const isDark = state.mode === 'dark';
+        const palette = WHR_THEME_COLORS[state.theme] || WHR_THEME_COLORS.blush;
+        const cssBg = getComputedStyle(document.documentElement).getPropertyValue('--bg-base').trim();
+        const hexColor = palette[state.mode] || cssBg || '#fdf4f6';
 
-        $('mode-icon').innerHTML = state.mode === 'dark'
+        const statusMeta = $('apple-status-bar') || document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+
+        const prevMeta = $('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
+        const nextMeta = document.createElement('meta');
+        nextMeta.id = 'meta-theme-color';
+        nextMeta.name = 'theme-color';
+        nextMeta.content = hexColor;
+        if (prevMeta && prevMeta.parentNode) prevMeta.parentNode.replaceChild(nextMeta, prevMeta);
+        else document.head.appendChild(nextMeta);
+
+        $('mode-icon').innerHTML = isDark
           ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`
           : `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
       }
