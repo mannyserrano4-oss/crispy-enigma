@@ -924,7 +924,7 @@
       <div class="flex items-center justify-between gap-3 mb-4">
         <div>
           <h2 id="modal-chips-title" class="text-xl font-extrabold tracking-tight">Places, Areas & Zones</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Dynamic hierarchy • Tap a color square to recolor or pencil to rename</p>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Tap a place or area to open it • Color square recolors</p>
         </div>
         <button type="button" data-close-modal="modal-chips" class="btn-ghost w-9 h-9 rounded-2xl flex items-center justify-center" aria-label="Close">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -933,24 +933,11 @@
         </button>
       </div>
 
-      <!-- 3-Level Segmented Tabs -->
-      <div class="glass-subtle p-1 rounded-2xl grid grid-cols-3 gap-1 mb-4">
-        <button type="button" id="tab-places" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">1. Places</button>
-        <button type="button" id="tab-areas" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">2. Areas</button>
-        <button type="button" id="tab-zones" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition-all">3. Zones</button>
-      </div>
-
-      <!-- Context Parent Selector (Visible for Areas & Zones) -->
-      <div id="chips-parent-bar" class="hidden glass-subtle rounded-2xl p-3 mb-4 space-y-2.5">
-        <div id="chips-parent-place-wrap">
-          <label for="manage-parent-place" class="block text-[11px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Inside Place</label>
-          <select id="manage-parent-place" class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold"></select>
-        </div>
-        <div id="chips-parent-area-wrap" class="hidden">
-          <label for="manage-parent-area" class="block text-[11px] font-bold uppercase tracking-wider mb-1" style="color: var(--text-muted);">Inside Area</label>
-          <select id="manage-parent-area" class="input-surface w-full px-3 py-2 rounded-xl text-xs font-bold"></select>
-        </div>
-      </div>
+      <!-- Interactive Drill-Down Breadcrumb (Tap any level to go back) -->
+      <nav id="chips-breadcrumb" aria-label="Location path"
+        class="glass-subtle rounded-2xl px-3 py-2 mb-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <!-- Populated dynamically -->
+      </nav>
 
       <!-- Collapsible Add New Tag Form (Collapsed by default) -->
       <div class="glass-subtle rounded-2xl mb-4 overflow-hidden">
@@ -2545,14 +2532,7 @@
       }
 
       function renderChipsManager() {
-        const tab = ui.chipsTab; // 'places' | 'areas' | 'zones'
-
-        ['places', 'areas', 'zones'].forEach(t => {
-          const active = tab === t;
-          $(`tab-${t}`).className = `py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${active ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
-        });
-
-        // Validate parent selections for Areas & Zones tabs
+        // Validate parent selections
         if (!state.places.some(p => p.id === ui.managePlaceId)) {
           ui.managePlaceId = state.places[0]?.id || null;
         }
@@ -2560,31 +2540,57 @@
         if (!placeAreas.some(a => a.id === ui.manageAreaId)) {
           ui.manageAreaId = placeAreas[0]?.id || null;
         }
+        if (ui.chipsTab === 'zones' && !ui.manageAreaId) {
+          ui.chipsTab = 'areas';
+        }
 
-        // Toggle parent context dropdowns
-        const parentBar = $('chips-parent-bar');
-        const areaWrap = $('chips-parent-area-wrap');
+        const tab = ui.chipsTab; // 'places' | 'areas' | 'zones'
+        const placeObj = getPlace(ui.managePlaceId);
+        const areaObj = getArea(ui.manageAreaId);
+        const placeName = placeObj.name;
+        const areaName = areaObj?.name || 'Area';
+
+        // Render Interactive Drill-Down Breadcrumb
+        const bcEl = $('chips-breadcrumb');
         if (tab === 'places') {
-          parentBar.classList.add('hidden');
+          bcEl.innerHTML = `
+            <span class="text-xs font-extrabold px-1.5 py-1" style="color: var(--text-primary);">All Places</span>
+            <span class="text-[11px] ml-auto truncate" style="color: var(--text-muted);">Tap any place to open its areas</span>
+          `;
+        } else if (tab === 'areas') {
+          bcEl.innerHTML = `
+            <button type="button" data-crumb-level="places"
+              class="btn-ghost px-2 py-1 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0"
+              style="color: var(--accent-text);">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/>
+              </svg>
+              <span>Places</span>
+            </button>
+            <span class="text-xs font-bold opacity-40 shrink-0">›</span>
+            <span class="color-chip chip-sm shrink-0" style="${chipStyle(placeObj.color)}">${escapeHtml(placeName)}</span>
+          `;
         } else {
-          parentBar.classList.remove('hidden');
-          $('manage-parent-place').innerHTML = state.places.map(p =>
-            `<option value="${escapeHtml(p.id)}" ${p.id === ui.managePlaceId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
-          ).join('');
-
-          if (tab === 'zones') {
-            areaWrap.classList.remove('hidden');
-            $('manage-parent-area').innerHTML = placeAreas.length
-              ? placeAreas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === ui.manageAreaId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')
-              : `<option value="">No areas in this place yet</option>`;
-          } else {
-            areaWrap.classList.add('hidden');
-          }
+          bcEl.innerHTML = `
+            <button type="button" data-crumb-level="places"
+              class="btn-ghost px-2 py-1 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0"
+              style="color: var(--accent-text);">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/>
+              </svg>
+              <span>Places</span>
+            </button>
+            <span class="text-xs font-bold opacity-40 shrink-0">›</span>
+            <button type="button" data-crumb-level="areas"
+              class="color-chip chip-sm shrink-0 cursor-pointer" style="${chipStyle(placeObj.color)}">
+              ${escapeHtml(placeName)}
+            </button>
+            <span class="text-xs font-bold opacity-40 shrink-0">›</span>
+            <span class="color-chip chip-sm shrink-0" style="${chipStyle(areaObj?.color)}">${escapeHtml(areaName)}</span>
+          `;
         }
 
         // Update Collapsible "+ New" Label, Placeholder & Color Square
-        const placeName = getPlace(ui.managePlaceId).name;
-        const areaName = getArea(ui.manageAreaId)?.name || 'Area';
         const toggleText = tab === 'places'
           ? 'New Place'
           : (tab === 'areas' ? `New Area in ${placeName}` : `New Zone in ${areaName}`);
@@ -2592,30 +2598,26 @@
         $('new-chip-drawer').classList.toggle('expanded', ui.newChipFormOpen);
         $('new-chip-chevron').classList.toggle('rotated', ui.newChipFormOpen);
 
+        const areaZones = ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [];
         if (tab === 'places') {
           $('new-chip-name').placeholder = 'e.g., Storage Unit, Gym...';
-          $('chips-list-heading').textContent = `Your Places (${state.places.length})`;
+          $('chips-list-heading').textContent = `Places (${state.places.length})`;
         } else if (tab === 'areas') {
-          $('new-chip-name').placeholder = `e.g., Attic, Trunk...`;
+          $('new-chip-name').placeholder = 'e.g., Attic, Trunk...';
           $('chips-list-heading').textContent = `Areas in ${placeName} (${placeAreas.length})`;
         } else {
-          const areaZones = ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [];
-          $('new-chip-name').placeholder = ui.manageAreaId
-            ? `e.g., Desk, Cabinet...`
-            : 'Add an area first before adding zones';
-          $('chips-list-heading').textContent = `Zones in ${placeName} › ${areaName} (${areaZones.length})`;
+          $('new-chip-name').placeholder = 'e.g., Desk, Cabinet...';
+          $('chips-list-heading').textContent = `Zones in ${areaName} (${areaZones.length})`;
         }
 
         $('new-chip-custom-color').value = resolveHex(ui.newChipColor);
         updateNewChipPreview();
 
-        // Render Clean Tag Rows (Native iOS Color Square + Move Modal Trigger + Rename)
-        let collection = [];
-        if (tab === 'places') collection = state.places;
-        else if (tab === 'areas') collection = placeAreas;
-        else collection = ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [];
-
+        // Render Folder-Style Tag Rows (Tap row to drill deeper, clear item/subfolder counts)
+        const collection = tab === 'places' ? state.places : (tab === 'areas' ? placeAreas : areaZones);
+        const canDrill = tab !== 'zones';
         const listEl = $('manage-chips-list');
+
         if (!collection.length) {
           listEl.innerHTML = `<div class="glass-subtle rounded-2xl p-4 text-center text-xs" style="color: var(--text-muted);">None created here yet. Tap "${escapeHtml(toggleText)}" above to add one!</div>`;
           return;
@@ -2628,42 +2630,74 @@
             return i.zoneId === entry.id;
           }).length;
 
+          const itemLabel = `${usedCount} ${usedCount === 1 ? 'item' : 'items'}`;
+          let metaText = itemLabel;
+          if (tab === 'places') {
+            const subCount = getAreasForPlace(entry.id).length;
+            metaText = `${subCount} ${subCount === 1 ? 'area' : 'areas'} • ${itemLabel}`;
+          } else if (tab === 'areas') {
+            const subCount = getZonesForArea(entry.id).length;
+            metaText = `${subCount} ${subCount === 1 ? 'zone' : 'zones'} • ${itemLabel}`;
+          }
+
           const isRenameOpen = ui.editingColorId === entry.id;
           const entryHex = resolveHex(entry.color);
 
           return `
             <div class="glass-subtle rounded-2xl overflow-hidden">
               <div class="px-3 py-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <input type="color" value="${entryHex}" data-custom-edit-color="${escapeHtml(entry.id)}"
-                    title="Change color" aria-label="Change color for ${escapeHtml(entry.name)}"
-                    class="ios-color-swatch" />
-                  <span data-chip-pill="${escapeHtml(entry.id)}" class="color-chip truncate max-w-[125px] sm:max-w-[175px]" style="${chipStyle(entryHex)}">
-                    ${escapeHtml(entry.name)}
-                  </span>
-                  <span class="text-[11px] font-medium shrink-0" style="color: var(--text-muted);">
-                    ${usedCount}
-                  </span>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
+                <input type="color" value="${entryHex}" data-custom-edit-color="${escapeHtml(entry.id)}"
+                  title="Change color" aria-label="Change color for ${escapeHtml(entry.name)}"
+                  class="ios-color-swatch" />
+
+                ${canDrill ? `
+                  <button type="button" data-drill-chip="${escapeHtml(entry.id)}"
+                    class="flex-1 min-w-0 text-left flex flex-col items-start gap-1 py-0.5 active:opacity-70 transition-opacity">
+                    <span data-chip-pill="${escapeHtml(entry.id)}" class="color-chip chip-sm max-w-full truncate" style="${chipStyle(entryHex)}">
+                      ${escapeHtml(entry.name)}
+                    </span>
+                    <span class="text-[11px] font-medium pl-1 truncate max-w-full" style="color: var(--text-muted);">
+                      ${metaText}
+                    </span>
+                  </button>
+                ` : `
+                  <div class="flex-1 min-w-0 flex flex-col items-start gap-1 py-0.5">
+                    <span data-chip-pill="${escapeHtml(entry.id)}" class="color-chip chip-sm max-w-full truncate" style="${chipStyle(entryHex)}">
+                      ${escapeHtml(entry.name)}
+                    </span>
+                    <span class="text-[11px] font-medium pl-1 truncate max-w-full" style="color: var(--text-muted);">
+                      ${metaText}
+                    </span>
+                  </div>
+                `}
+
+                <div class="flex items-center gap-0.5 shrink-0">
                   ${usedCount > 0 ? `
                     <button type="button" data-open-bulk-move="${escapeHtml(entry.id)}"
-                      class="h-8 px-2.5 rounded-full text-[11px] font-bold btn-ghost transition-all active:scale-95">
-                      Move
+                      class="h-7 px-2 rounded-full text-[11px] font-bold btn-soft transition-all active:scale-95">
+                      Move items
                     </button>
                   ` : ''}
                   <button type="button" data-toggle-rename-drawer="${escapeHtml(entry.id)}" title="Rename" aria-label="Rename ${escapeHtml(entry.name)}"
-                    class="w-8 h-8 rounded-full flex items-center justify-center transition-all active:scale-95 ${isRenameOpen ? 'btn-soft' : 'btn-ghost'}">
+                    class="w-7 h-7 rounded-full flex items-center justify-center transition-all active:scale-95 ${isRenameOpen ? 'btn-soft' : 'btn-ghost'}">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487a2.25 2.25 0 1 1 3.182 3.182L7.5 20.213 3 21l.787-4.5L16.862 4.487z"/>
                     </svg>
                   </button>
                   <button type="button" data-delete-chip="${escapeHtml(entry.id)}" title="Remove" aria-label="Remove ${escapeHtml(entry.name)}"
-                    class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center" style="color: var(--danger-text);">
+                    class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center" style="color: var(--danger-text);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
                     </svg>
                   </button>
+                  ${canDrill ? `
+                    <button type="button" data-drill-chip="${escapeHtml(entry.id)}" aria-label="Open ${escapeHtml(entry.name)}"
+                      class="btn-ghost w-5 h-7 rounded-full flex items-center justify-center" style="color: var(--text-muted);">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/>
+                      </svg>
+                    </button>
+                  ` : ''}
                 </div>
               </div>
 
@@ -3762,18 +3796,16 @@
           closeModal('modal-settings');
         });
 
-        $('btn-open-chips').addEventListener('click', () => {
-          ui.chipsTab = 'areas';
+        $('chips-breadcrumb').addEventListener('click', (e) => {
+          const crumb = e.target.closest('[data-crumb-level]');
+          if (!crumb) return;
+          ui.chipsTab = crumb.dataset.crumbLevel;
           ui.newChipFormOpen = false;
           ui.editingColorId = null;
-          ui.movingChipId = null;
-          ui.managePlaceId = (ui.filterPlace !== 'ALL' && ui.filterPlace !== 'TAKEN_OUT' && ui.filterPlace !== 'PINNED' && ui.filterPlace !== 'EMPTY') ? ui.filterPlace : (state.places[0]?.id || null);
-          ui.newChipColor = pickUnusedColor(getAreasForPlace(ui.managePlaceId));
+          syncAutoColorForTab();
           renderChipsManager();
-          openModal('modal-chips', 'modal-settings');
-          closeModal('modal-settings');
         });
-
+        
         $('btn-open-export').addEventListener('click', () => {
           ui.exportTab = 'notes';
           renderExportModal();
@@ -4124,6 +4156,22 @@
         });
 
         $('manage-chips-list').addEventListener('click', (e) => {
+          const drillBtn = e.target.closest('[data-drill-chip]');
+          if (drillBtn) {
+            const id = drillBtn.dataset.drillChip;
+            if (ui.chipsTab === 'places') {
+              ui.managePlaceId = id;
+              ui.chipsTab = 'areas';
+            } else if (ui.chipsTab === 'areas') {
+              ui.manageAreaId = id;
+              ui.chipsTab = 'zones';
+            }
+            ui.newChipFormOpen = false;
+            ui.editingColorId = null;
+            syncAutoColorForTab();
+            renderChipsManager();
+            return;
+          }
           const moveBtn = e.target.closest('[data-open-bulk-move]');
           if (moveBtn) {
             openBulkMoveModal(moveBtn.dataset.openBulkMove);
