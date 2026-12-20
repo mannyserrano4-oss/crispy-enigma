@@ -11,11 +11,10 @@
   <meta name="apple-mobile-web-app-title" content="Joke Library" />
   <meta name="theme-color" content="#F5F4FA" id="themeColorMeta" />
 
-    <!-- Real App Icon & PWA Manifest for iPhone Home Screen -->
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3" />
-  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=3" />
+  <!-- Real App Icon & PWA Manifest for iPhone Home Screen -->
+  <link rel="apple-touch-icon" id="appleTouchIcon" sizes="180x180" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-
 
   <!-- Fonts: Inter & Space Grotesk -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2041,6 +2040,25 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
     /* =========================================================================
        1. PWA MANIFEST & SERVICE WORKER REGISTRATION (Offline Ready on GitHub Pages)
     ========================================================================= */
+        
+    function initAppleTouchIcon() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#22244A"/><stop offset="100%" stop-color="#111226"/></linearGradient></defs><rect width="512" height="512" fill="url(#bg)"/><g transform="translate(80 80) scale(14.6667)" fill="none" stroke="#C7CCFF" stroke-width="2.2" stroke-linecap="round"><path d="M3 13c4 0 6-2 6-7"/><path d="M21 11c-4 0-6 2-6 7"/><circle cx="16.5" cy="7.5" r="1.5" fill="#C7CCFF" stroke="none"/><circle cx="7.5" cy="16.5" r="1.5" fill="#C7CCFF" stroke="none"/></g></svg>`;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 180, 180);
+          const link = document.getElementById('appleTouchIcon') || document.querySelector('link[rel="apple-touch-icon"]');
+          if (link) link.href = canvas.toDataURL('image/png');
+        } catch (e) {}
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    initAppleTouchIcon();
+        
         function getManifestJsonCode() {
       const manifest = {
         id: "./index.html",
