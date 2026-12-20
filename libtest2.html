@@ -1725,11 +1725,13 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
         <!-- Current Jokes in Set -->
         <div>
-          <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Setlist Order (<span id="setJokeCountLabel">0</span> bits)</label>
+            <button type="button" onclick="copyEditingSetlist()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95">
+              📋 Copy Setlist
+            </button>
           </div>
-          <div id="setBuilderItems" class="space-y-2">
-            <!-- Added jokes rendered dynamically -->
+          <div id="setBuilderItems" class="space-y-2">            <!-- Added jokes rendered dynamically -->
           </div>
         </div>
 
@@ -6486,6 +6488,53 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
     if (!silent) closeSetModal(true);
       renderSetsView();
       if (state.activeTab === 'jokes') renderJokesView();
+    }
+
+    async function copyEditingSetlist() {
+      const jokes = (state.editingSetJokeIds || [])
+        .map(id => state.jokes.find(j => j.id === id))
+        .filter(Boolean);
+
+      if (jokes.length === 0) {
+        showToast('Add some bits to copy your setlist!', 'warn');
+        return;
+      }
+
+      const vibe = document.getElementById('editSetVibe').value;
+      const targetMin = Math.max(1, parseInt(state.editingSetTargetMin, 10) || 5);
+      const title = document.getElementById('editSetTitle').value.trim() || `${vibe} ${targetMin}`;
+      const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), state.editingSetSegues);
+      const totalSec = jokes.reduce((sum, j) => sum + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
+
+      const lines = [
+        `${title} — ${formatClockMMSS(totalSec)} / ${targetMin}m`,
+        ...jokes.map((j, i) => `${i + 1}. ${j.title} (${formatDuration(getJokeTotalSeconds(j))})`)
+      ];
+      const text = lines.join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Setlist copied!', 'success');
+          return;
+        } catch (err) {}
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try {
+        document.execCommand('copy');
+        showToast('Setlist copied!', 'success');
+      } catch (e) {
+        showToast('Could not copy automatically', 'warn');
+      }
+      document.body.removeChild(ta);
     }
 
     function duplicateEditingSet() {
