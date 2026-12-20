@@ -1,6 +1,6 @@
 /* Joke Library PWA Service Worker — Scoped Offline Support (iPhone + Android) */
 const CACHE_PREFIX = 'joke-library-pwa-';
-const CACHE_NAME = 'joke-library-pwa-final-v3';
+const CACHE_NAME = 'joke-library-pwa-final-v4';
 
 // Core local files in this app's GitHub Pages folder
 const LOCAL_ASSETS = [
