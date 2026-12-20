@@ -3796,18 +3796,19 @@
           closeModal('modal-settings');
         });
 
-        $('chips-breadcrumb').addEventListener('click', (e) => {
-          const crumb = e.target.closest('[data-crumb-level]');
-          if (!crumb) return;
-          ui.chipsTab = crumb.dataset.crumbLevel;
+        $('btn-open-chips').addEventListener('click', () => {
+          ui.chipsTab = 'places';
           ui.newChipFormOpen = false;
           ui.editingColorId = null;
-          syncAutoColorForTab();
+          ui.movingChipId = null;
+          ui.managePlaceId = state.places[0]?.id || null;
+          ui.newChipColor = pickUnusedColor(state.places);
           renderChipsManager();
+          openModal('modal-chips', 'modal-settings');
+          closeModal('modal-settings');
         });
-        
-        $('btn-open-export').addEventListener('click', () => {
-          ui.exportTab = 'notes';
+
+        $('btn-open-export').addEventListener('click', () => {          ui.exportTab = 'notes';
           renderExportModal();
           openModal('modal-export', 'modal-settings');
           closeModal('modal-settings');
@@ -4117,19 +4118,11 @@
           if (id) requestDeleteItem(id);
         });
 
-        $('tab-places').addEventListener('click', () => { ui.chipsTab = 'places'; ui.newChipFormOpen = false; ui.editingColorId = null; syncAutoColorForTab(); renderChipsManager(); });
-        $('tab-areas').addEventListener('click', () => { ui.chipsTab = 'areas'; ui.newChipFormOpen = false; ui.editingColorId = null; syncAutoColorForTab(); renderChipsManager(); });
-        $('tab-zones').addEventListener('click', () => { ui.chipsTab = 'zones'; ui.newChipFormOpen = false; ui.editingColorId = null; syncAutoColorForTab(); renderChipsManager(); });
-
-        $('manage-parent-place').addEventListener('change', (e) => {
-          ui.managePlaceId = e.target.value;
-          ui.manageAreaId = getAreasForPlace(ui.managePlaceId)[0]?.id || null;
-          ui.editingColorId = null;
-          syncAutoColorForTab();
-          renderChipsManager();
-        });
-        $('manage-parent-area').addEventListener('change', (e) => {
-          ui.manageAreaId = e.target.value;
+        $('chips-breadcrumb').addEventListener('click', (e) => {
+          const crumb = e.target.closest('[data-crumb-level]');
+          if (!crumb) return;
+          ui.chipsTab = crumb.dataset.crumbLevel;
+          ui.newChipFormOpen = false;
           ui.editingColorId = null;
           syncAutoColorForTab();
           renderChipsManager();
