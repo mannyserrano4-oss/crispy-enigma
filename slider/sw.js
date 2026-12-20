@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whr-cache-v1';
+const CACHE_NAME = 'whr-cache-v2';
 
 const CORE_ASSETS = [
   './',
