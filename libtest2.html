@@ -7029,12 +7029,18 @@ let stageTargetSec = 300;
       syncStagePunchUpBtn(jokeId);
       updateStageFooterUI();
     }
+    function hasStageSessionChanges() {
+      const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
+      const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
+      const skippedCount = Object.keys(stageSkippedIds || {}).length;
+      const hasTimerActivity = stageElapsedSec > 0 || !!stageTimerInterval;
+      return ratedCount > 0 || noteCount > 0 || skippedCount > 0 || hasTimerActivity || isStageSetNotesDirty();
+    }
 
     function updateStageFooterUI() {
       const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
       const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
-   const hasEdits = ratedCount > 0 || noteCount > 0 || Object.keys(stageSkippedIds || {}).length > 0 || isStageSetNotesDirty();
-      const discardBtn = document.getElementById('stageDiscardBtn');
+      const hasEdits = hasStageSessionChanges();      const discardBtn = document.getElementById('stageDiscardBtn');
       const saveBtn = document.getElementById('stageSaveExitBtn');
 
       if (discardBtn) {
@@ -7271,36 +7277,39 @@ document.addEventListener('visibilitychange', () => {
 
 
     function resetStageTimer() {
-  clearInterval(stageTimerInterval);
-  stageTimerInterval = null;
-  stageAccumulatedMs = 0;
-  stageStartedAtMs = null;
-  stageElapsedSec = 0;
-  updateStageTimerStyle(false);
-}
-
-function toggleStageTimer() {
-  if (stageTimerInterval) {
-    if (stageStartedAtMs !== null) {
-      stageAccumulatedMs += Date.now() - stageStartedAtMs;
+      clearInterval(stageTimerInterval);
+      stageTimerInterval = null;
+      stageAccumulatedMs = 0;
       stageStartedAtMs = null;
+      stageElapsedSec = 0;
+      updateStageTimerStyle(false);
+      updateStageFooterUI();
     }
-    clearInterval(stageTimerInterval);
-    stageTimerInterval = null;
-    syncStageTimerElapsed();
-    updateStageTimerStyle(false);
-  } else {
-    acquireStageWakeLock();
-    stageStartedAtMs = Date.now();
-    syncStageTimerElapsed();
-    updateStageTimerStyle(true);
-    stageTimerInterval = setInterval(() => {
-      if (syncStageTimerElapsed()) {
+
+    function toggleStageTimer() {
+      if (stageTimerInterval) {
+        if (stageStartedAtMs !== null) {
+          stageAccumulatedMs += Date.now() - stageStartedAtMs;
+          stageStartedAtMs = null;
+        }
+        clearInterval(stageTimerInterval);
+        stageTimerInterval = null;
+        syncStageTimerElapsed();
+        updateStageTimerStyle(false);
+        updateStageFooterUI();
+      } else {
+        acquireStageWakeLock();
+        stageStartedAtMs = Date.now();
+        syncStageTimerElapsed();
         updateStageTimerStyle(true);
+        updateStageFooterUI();
+        stageTimerInterval = setInterval(() => {
+          if (syncStageTimerElapsed()) {
+            updateStageTimerStyle(true);
+          }
+        }, 250);
       }
-    }, 250);
-  }
-}
+    }
 
             function finishCloseStageModal() {
       stageSessionReps = {};
@@ -7316,13 +7325,10 @@ function toggleStageTimer() {
     }
 
     function discardAndCloseStageModal() {
-         const hadPending =
-     Object.keys(stageSessionReps || {}).length > 0 ||
-     Object.keys(stageSessionPunchUps || {}).some(id => getStagePunchUpSummaryCount(id) > 0) ||
-     isStageSetNotesDirty();
+      const hadPending = hasStageSessionChanges();
       finishCloseStageModal();
       if (hadPending) {
-        showToast('Closed without saving stage reps or notes', 'info');
+        showToast('Closed without saving stage session', 'info');
       }
     }
 
@@ -7462,17 +7468,15 @@ function toggleStageTimer() {
     }
 
     function closeStageModal() {
-      const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
-      const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
-         if (ratedCount === 0 && noteCount === 0 && !isStageSetNotesDirty()) {
-     finishCloseStageModal();
-     return;
-   }
+      if (!hasStageSessionChanges()) {
+        finishCloseStageModal();
+        return;
+      }
 
       showConfirmModal({
         title: 'Save Stage Performance?',
-        message: `You have unsaved stage ratings or punch-up notes from this set. Save them to your library or discard them?`,
-                buttons: [
+        message: 'You have an active stage session (timer, skipped bits, ratings, or notes). Save this set to your library or discard it?',
+        buttons: [
           {
             label: 'Cancel',
             className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
@@ -9546,11 +9550,35 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
     }
 
     function deleteTag(tagId) {
-      state.tags = state.tags.filter(t => t.id !== tagId);
-      state.jokes.forEach(j => { j.tags = (j.tags || []).filter(id => id !== tagId); });
-      saveState();
-      renderTagsManager();
-      showToast('Tag removed', 'info');
+      const tag = state.tags.find(t => t.id === tagId);
+      if (!tag) return;
+      const usedCount = state.jokes.filter(j => (j.tags || []).includes(tagId)).length;
+      const usageText = usedCount > 0
+        ? `It is currently on ${usedCount} ${usedCount === 1 ? 'joke' : 'jokes'} and will be removed from them.`
+        : 'No jokes are currently using this tag.';
+
+      showConfirmModal({
+        title: `Delete "${tag.name}"?`,
+        message: `Remove this tag from your library? ${usageText}`,
+        buttons: [
+          {
+            label: 'Cancel',
+            className: 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          },
+          {
+            label: 'Delete Tag',
+            className: 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
+            onClick: () => {
+              state.tags = state.tags.filter(t => t.id !== tagId);
+              state.jokes.forEach(j => { j.tags = (j.tags || []).filter(id => id !== tagId); });
+              saveState();
+              renderTagsManager();
+              if (state.activeTab === 'jokes') renderJokesView();
+              showToast(`Deleted tag "${tag.name}"`, 'info');
+            }
+          }
+        ]
+      });
     }
 
     /* =========================================================================
