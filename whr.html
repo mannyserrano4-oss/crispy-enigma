@@ -924,7 +924,7 @@
       <div class="flex items-center justify-between gap-3 mb-4">
         <div>
           <h2 id="modal-chips-title" class="text-xl font-extrabold tracking-tight">Places, Areas & Zones</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Dynamic hierarchy • Tap Edit on any tag to rename or recolor</p>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Dynamic hierarchy • Tap a color square to recolor or pencil to rename</p>
         </div>
         <button type="button" data-close-modal="modal-chips" class="btn-ghost w-9 h-9 rounded-2xl flex items-center justify-center" aria-label="Close">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -1632,6 +1632,13 @@
           .replace(/'/g, '&#39;');
       }
 
+      function cssEsc(val) {
+        const s = String(val || '');
+        return (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
+          ? CSS.escape(s)
+          : s.replace(/["\\]/g, '\\$&');
+      }
+
       function formatShortDate(ts) {
         if (!ts) return '';
         try {
@@ -1762,6 +1769,10 @@
         const el = $(id);
         if (!el) return;
         el.classList.remove('open');
+        if (id === 'modal-bulk-move') {
+          ui.movingChipId = null;
+          ui.moveSelectedIds.clear();
+        }
         const returnTo = modalReturnTarget[id];
         delete modalReturnTarget[id];
         if (returnTo) {
@@ -2101,13 +2112,14 @@
             ${accentBarHtml}
             <!-- Compact Header Row (Always visible) -->
             <div class="pl-5 pr-3.5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
-                 data-action="toggle-expand" data-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-expanded="${isExpanded}">
-              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                 data-action="toggle-expand" data-id="${escapeHtml(item.id)}">
+              <button type="button" aria-expanded="${isExpanded}"
+                class="flex items-center gap-1.5 min-w-0 flex-1 text-left focus:outline-none">
                 ${pinIcon}
-                <h3 class="text-[15px] font-bold tracking-tight truncate">${escapeHtml(item.name)}</h3>
+                <span class="text-[15px] font-bold tracking-tight truncate">${escapeHtml(item.name)}</span>
                 ${qtyBadge}
                 ${outPill}
-              </div>
+              </button>
 
               <!-- Right Quick Controls (Take Out/Put Back + Edit + Chevron) -->
               <div class="flex items-center gap-1.5 shrink-0">
@@ -2235,10 +2247,14 @@
         }
 
         const byPlace = new Map();
+        state.places.forEach(p => byPlace.set(p.id, { place: p, items: [] }));
         items.forEach(item => {
           const p = getPlace(item.placeId);
           if (!byPlace.has(p.id)) byPlace.set(p.id, { place: p, items: [] });
           byPlace.get(p.id).items.push(item);
+        });
+        byPlace.forEach((group, key) => {
+          if (!group.items.length) byPlace.delete(key);
         });
 
         let html = '';
@@ -2739,7 +2755,7 @@
         entry.color = cleanHex;
         saveState();
         // Update pill in-place so the native iOS Color Picker sheet stays smoothly open
-        const pill = $('manage-chips-list')?.querySelector(`[data-chip-pill="${id}"]`);
+        const pill = $('manage-chips-list')?.querySelector(`[data-chip-pill="${cssEsc(id)}"]`);
         if (pill) pill.setAttribute('style', chipStyle(cleanHex));
         renderFormPickers();
         renderAll();
@@ -3124,6 +3140,13 @@
                   item.areaId = destAreaId;
                   item.zoneId = destZoneId;
                 });
+                const editingId = $('item-id').value;
+                const movedEdited = editingId && matching.find(i => i.id === editingId);
+                if (movedEdited) {
+                  ui.formPlaceId = movedEdited.placeId;
+                  ui.formAreaId = movedEdited.areaId;
+                  ui.formZoneId = movedEdited.zoneId || null;
+                }
                 ui.movingChipId = null;
                 ui.moveSelectedIds.clear();
                 saveState();
@@ -3140,12 +3163,7 @@
 
       /* -----------------------------------------------------------------------
          THEME PICKER MODAL
-         ----------------------------------------------------------------------- */
-
-      /* -----------------------------------------------------------------------
-         THEME PICKER MODAL
-         ----------------------------------------------------------------------- */
-      function renderThemeModal() {
+         ----------------------------------------------------------------------- */      function renderThemeModal() {
         const isDark = state.mode === 'dark';
         $('mode-btn-light').className = `py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${!isDark ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
         $('mode-btn-dark').className = `py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${isDark ? 'btn-accent shadow-sm' : 'btn-ghost'}`;
@@ -3879,8 +3897,8 @@
 
             if (btn.dataset.action === 'jump-filter') {
               ui.filterPlace = btn.dataset.place || 'ALL';
-              ui.filterArea = btn.dataset.area || 'ALL';
-              ui.filterZone = btn.dataset.zone || 'ALL';
+              ui.filterArea = ui.filterPlace === 'ALL' ? 'ALL' : (btn.dataset.area || 'ALL');
+              ui.filterZone = ui.filterArea === 'ALL' ? 'ALL' : (btn.dataset.zone || 'ALL');
               if (ui.search) {
                 ui.search = '';
                 $('search-input').value = '';
@@ -3907,8 +3925,7 @@
             const nowOpen = ui.expandedItems.has(id);
             if (drawer) drawer.classList.toggle('expanded', nowOpen);
             if (chev) chev.classList.toggle('rotated', nowOpen);
-            row.setAttribute('aria-expanded', String(nowOpen));
-            // Keep Expand All label accurate
+            row.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', String(nowOpen));            // Keep Expand All label accurate
             const visible = getFilteredItems();
             const allOpen = visible.length > 0 && visible.every(i => ui.expandedItems.has(i.id));
             $('expand-all-label').textContent = allOpen ? 'Collapse All' : 'Expand All';
@@ -4041,32 +4058,32 @@
           renderFormPickers();
         });
 
+        // Hierarchy Manager Events (Collapsible New Form + iOS Swatches + Rename + Bulk Move Modal)
+        const syncAutoColorForTab = (cycleNext = false) => {
+          const cur = cycleNext ? ui.newChipColor : null;
+          if (ui.chipsTab === 'places') ui.newChipColor = pickUnusedColor(state.places, cur);
+          else if (ui.chipsTab === 'areas') ui.newChipColor = pickUnusedColor(getAreasForPlace(ui.managePlaceId), cur);
+          else ui.newChipColor = pickUnusedColor(ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [], cur);
+        };
+
         // Manage Links inside Item Modal
         $('btn-inline-manage-places').addEventListener('click', () => {
-          ui.chipsTab = 'places'; ui.editingColorId = null;
-          renderChipsManager(); openModal('modal-chips');
+          ui.chipsTab = 'places'; ui.newChipFormOpen = false; ui.editingColorId = null; ui.movingChipId = null;
+          syncAutoColorForTab(); renderChipsManager(); openModal('modal-chips');
         });
         $('btn-inline-manage-areas').addEventListener('click', () => {
-          ui.chipsTab = 'areas'; ui.managePlaceId = ui.formPlaceId; ui.editingColorId = null;
-          renderChipsManager(); openModal('modal-chips');
+          ui.chipsTab = 'areas'; ui.managePlaceId = ui.formPlaceId; ui.newChipFormOpen = false; ui.editingColorId = null; ui.movingChipId = null;
+          syncAutoColorForTab(); renderChipsManager(); openModal('modal-chips');
         });
         $('btn-inline-manage-zones').addEventListener('click', () => {
-          ui.chipsTab = 'zones'; ui.managePlaceId = ui.formPlaceId; ui.manageAreaId = ui.formAreaId; ui.editingColorId = null;
-          renderChipsManager(); openModal('modal-chips');
+          ui.chipsTab = 'zones'; ui.managePlaceId = ui.formPlaceId; ui.manageAreaId = ui.formAreaId; ui.newChipFormOpen = false; ui.editingColorId = null; ui.movingChipId = null;
+          syncAutoColorForTab(); renderChipsManager(); openModal('modal-chips');
         });
 
         $('btn-delete-item').addEventListener('click', () => {
           const id = $('item-id').value;
           if (id) requestDeleteItem(id);
         });
-
-        // Hierarchy Manager Events (Collapsible New Form + iOS Swatches + Rename + Bulk Move Modal)
-         const syncAutoColorForTab = (cycleNext = false) => {
-          const cur = cycleNext ? ui.newChipColor : null;
-          if (ui.chipsTab === 'places') ui.newChipColor = pickUnusedColor(state.places, cur);
-          else if (ui.chipsTab === 'areas') ui.newChipColor = pickUnusedColor(getAreasForPlace(ui.managePlaceId), cur);
-          else ui.newChipColor = pickUnusedColor(ui.manageAreaId ? getZonesForArea(ui.manageAreaId) : [], cur);
-        };
 
         $('tab-places').addEventListener('click', () => { ui.chipsTab = 'places'; ui.newChipFormOpen = false; ui.editingColorId = null; syncAutoColorForTab(); renderChipsManager(); });
         $('tab-areas').addEventListener('click', () => { ui.chipsTab = 'areas'; ui.newChipFormOpen = false; ui.editingColorId = null; syncAutoColorForTab(); renderChipsManager(); });
@@ -4121,7 +4138,7 @@
             renderChipsManager();
             listEl.scrollTop = prevScroll;
             if (ui.editingColorId) {
-              const inp = listEl.querySelector(`[data-rename-chip-input="${id}"]`);
+              const inp = listEl.querySelector(`[data-rename-chip-input="${cssEsc(id)}"]`);
               if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 180);
             }
             return;
@@ -4134,7 +4151,7 @@
           const renameSave = e.target.closest('[data-save-rename-chip]');
           if (renameSave) {
             const id = renameSave.dataset.saveRenameChip;
-            const input = $('manage-chips-list').querySelector(`[data-rename-chip-input="${id}"]`);
+            const input = $('manage-chips-list').querySelector(`[data-rename-chip-input="${cssEsc(id)}"]`);
             if (input) renameExistingChip(id, input.value);
             return;
           }
