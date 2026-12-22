@@ -5903,16 +5903,18 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
                             </div>
                             ${set.cuePhrase ? `<p class="text-[11px] font-medium text-amber-700 dark:text-amber-300 truncate mt-1">💡 ${escapeHtml(set.cuePhrase)}</p>` : ''}
                           </div>
-                          <div class="flex items-center gap-2.5 shrink-0">
-                            <div class="text-right">
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="text-right mr-1">
                               <span class="font-mono font-bold text-xs sm:text-sm ${over ? 'text-rose-500' : 'text-slate-800 dark:text-slate-200'}">${formatClockMMSS(actualSec)}</span>
                               <span class="block text-[10px] text-slate-400">of ${targetMin}m 00s</span>
                             </div>
-                            <button type="button" onclick="event.stopPropagation(); openStageViewById('${set.id}')" title="Open Stage View" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition active:scale-95">
+                            <button type="button" onclick="event.stopPropagation(); copySetlistById('${set.id}')" title="Copy Setlist" aria-label="Copy Setlist" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95">
+                              📋
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); openStageViewById('${set.id}')" title="Open Stage View" aria-label="Open Stage View" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition active:scale-95">
                               🎤
                             </button>
-                          </div>
-                        </div>
+                          </div>           </div>
                         <div class="mt-2.5 w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                           <div class="h-full rounded-full ${over ? 'bg-rose-500' : lenMeta.bar}" style="width:${pct}%"></div>
                         </div>
@@ -6627,6 +6629,46 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
     if (!silent) closeSetModal(true);
       renderSetsView();
       if (state.activeTab === 'jokes') renderJokesView();
+    }
+
+    async function copySetlistById(setId) {
+      const set = state.sets.find(s => s.id === setId);
+      if (!set) return;
+      const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
+      if (jokes.length === 0) {
+        showToast('This set has no bits to copy yet!', 'warn');
+        return;
+      }
+      const targetMin = parseInt(set.targetMinutes, 10) || 5;
+      const segueInfo = getSetSeguesInfo(jokes.map(j => j.id), set.segues);
+      const totalSec = jokes.reduce((sum, j) => sum + getJokeTotalSeconds(j), 0) + segueInfo.seconds;
+      const text = [
+        `${set.title} — ${formatClockMMSS(totalSec)} / ${targetMin}m`,
+        ...jokes.map((j, i) => `${i + 1}. ${j.title} (${formatDuration(getJokeTotalSeconds(j))})`)
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`Copied "${set.title}" setlist!`, 'success');
+          return;
+        } catch (err) {}
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try {
+        document.execCommand('copy');
+        showToast(`Copied "${set.title}" setlist!`, 'success');
+      } catch (e) {
+        showToast('Could not copy automatically', 'warn');
+      }
+      document.body.removeChild(ta);
     }
 
     async function copyEditingSetlist() {
