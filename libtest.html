@@ -446,17 +446,21 @@
 
     <!-- ==================== VIEW 1: JOKES LIBRARY ==================== -->
     <section id="view-jokes" class="space-y-4">
-      <!-- Search Bar -->
-      <div class="relative">
-        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <input id="jokeSearchInput" type="search" oninput="renderJokesView()" placeholder="Search jokes, premises, tags, alternates..." class="w-full pl-10 pr-9 py-3 rounded-2xl bg-white dark:bg-brand-900 border border-slate-200/80 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm" />
-        <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      <!-- Search Bar + Multi-Select Toggle -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="jokeSearchInput" type="search" oninput="renderJokesView()" placeholder="Search jokes, premises, tags, alternates..." class="w-full pl-10 pr-9 py-3 rounded-2xl bg-white dark:bg-brand-900 border border-slate-200/80 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm" />
+          <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+        <button type="button" id="bulkSelectToggleBtn" onclick="toggleBulkSelectMode()" class="shrink-0 px-3.5 py-3 rounded-2xl bg-white dark:bg-brand-900 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-brand-400 shadow-sm transition active:scale-95">
+          Select
         </button>
       </div>
-
       <!-- Horizontal Status Cards (All, Unsorted, Material, Development, Written, Premise, Retired) -->
       <div id="statusPillsRow" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
         <!-- Populated dynamically -->
@@ -2078,9 +2082,72 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       </div>
       </div>
 
+  <!-- ==================== FLOATING MULTI-SELECT BULK ACTION BAR ==================== -->
+  <div id="bulkActionBar" style="bottom: calc(70px + var(--sab));" class="hidden fixed inset-x-0 z-30 px-3 pointer-events-none">
+    <div class="max-w-3xl mx-auto pointer-events-auto rounded-2xl bg-[#16152B]/95 text-white border border-white/15 shadow-2xl backdrop-blur-md p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="bulkCountLabel" class="text-xs sm:text-sm font-extrabold truncate">0 selected</span>
+          <button type="button" id="bulkSelectAllBtn" onclick="bulkSelectAllVisible()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-brand-200 transition active:scale-95">Select All</button>
+        </div>
+        <button type="button" onclick="exitBulkSelectMode(true)" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition active:scale-95">Done</button>
+      </div>
+
+      <!-- Inline Status / Tag Picker Tray -->
+      <div id="bulkActionTray" class="hidden pt-2 border-t border-white/10 flex flex-wrap gap-1.5"></div>
+
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" id="bulkMoveBtn" onclick="toggleBulkTray('status')" class="py-2 px-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition active:scale-95">Move</button>
+        <button type="button" id="bulkTagBtn" onclick="toggleBulkTray('tag')" class="py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition active:scale-95">Tag</button>
+        <button type="button" id="bulkPinBtn" onclick="bulkTogglePinSelected()" class="py-2 px-2 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/30 text-yellow-200 text-xs font-bold transition active:scale-95">★ Pin</button>
+        <button type="button" id="bulkDeleteBtn" onclick="confirmBulkDelete()" class="py-2 px-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/35 text-rose-200 text-xs font-bold transition active:scale-95">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: SORT INBOX (ONE-AT-A-TIME TRIAGE) ==================== -->
+  <div id="sortInboxModal" class="hidden modal-overlay fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeSortInboxModal()">
+    <div class="modal-sheet bg-white dark:bg-brand-900 w-full max-w-xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-slate-200/50 dark:border-slate-800">
+      <div class="bg-[#16152B] text-white px-5 pt-2 pb-3.5 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5 sm:hidden"></div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h3 id="sortInboxTitle" class="font-display font-bold text-base truncate">Sort Unsorted</h3>
+            <p id="sortInboxProgress" class="text-[11px] text-slate-300">1 of 10</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="sortInboxUndoBtn" onclick="undoSortInboxAction()" class="hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-amber-200 transition active:scale-95">↩ Undo</button>
+            <button type="button" onclick="closeSortInboxModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition active:scale-95">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sortInboxBody" class="overflow-y-auto p-4 sm:p-5 flex-1"></div>
+
+      <div id="sortInboxFooter" class="px-4 sm:px-5 pt-3.5 sheet-footer-safe bg-slate-50 dark:bg-brand-950/80 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5 shrink-0">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">Move To</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="sortInboxMoveTo('Premise')" class="py-2.5 px-2 rounded-xl bg-purple-50 dark:bg-purple-500/20 border border-purple-200/80 dark:border-purple-500/35 text-purple-700 dark:text-purple-200 text-xs font-bold transition active:scale-95">Premise</button>
+          <button type="button" onclick="sortInboxMoveTo('Development')" class="py-2.5 px-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 border border-amber-200/80 dark:border-amber-500/35 text-amber-700 dark:text-amber-200 text-xs font-bold transition active:scale-95">Development</button>
+          <button type="button" onclick="sortInboxMoveTo('Written')" class="py-2.5 px-2 rounded-xl bg-sky-50 dark:bg-sky-500/20 border border-sky-200/80 dark:border-sky-500/35 text-sky-700 dark:text-sky-200 text-xs font-bold transition active:scale-95">Written</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="sortInboxMoveTo('Material')" class="py-2.5 px-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200/80 dark:border-emerald-500/35 text-emerald-700 dark:text-emerald-200 text-xs font-bold transition active:scale-95">Material</button>
+          <button type="button" onclick="sortInboxMoveTo('Retired')" class="py-2.5 px-2 rounded-xl bg-rose-50 dark:bg-rose-500/20 border border-rose-200/80 dark:border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs font-bold transition active:scale-95">Retired</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+          <button type="button" onclick="sortInboxDeleteCurrent()" class="py-2.5 px-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs font-bold transition active:scale-95">Delete</button>
+          <button type="button" onclick="sortInboxEditCurrent()" class="py-2.5 px-2 rounded-xl bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-200 text-xs font-bold transition active:scale-95">✏️ Edit</button>
+          <button type="button" onclick="sortInboxSkipCurrent()" class="py-2.5 px-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95">Skip →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
   <div id="toastContainer" class="fixed top-16 inset-x-0 z-[70] flex flex-col items-center gap-2 pointer-events-none px-4"></div>
-
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
     /* =========================================================================
@@ -2877,9 +2944,8 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
     const modalCloseTimers = {};
 
-        function syncBodyScrollLock() {
-      const ids = ['jokeModal', 'setModal', 'stageModal', 'qrStageModal', 'confirmModal', 'quickThoughtModal', 'quickMicModal'];
-      const anyOpen = ids.some(id => {
+    function syncBodyScrollLock() {
+      const ids = ['jokeModal', 'setModal', 'stageModal', 'qrStageModal', 'confirmModal', 'quickThoughtModal', 'quickMicModal', 'sortInboxModal'];      const anyOpen = ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden') && el.classList.contains('is-open');
       });
@@ -3122,11 +3188,11 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
             const subEl = document.getElementById('headerSubtitle');
       if (subEl) subEl.textContent = subtitles[tab] || 'Comedy Notebook';
 
+      if (tab !== 'jokes' && bulkSelectMode) exitBulkSelectMode(false);
       const thoughtFab = document.getElementById('quickThoughtFab');
       if (thoughtFab) {
-        thoughtFab.classList.toggle('hidden', tab === 'import' || tab === 'more');
-      }
-            if (tab === 'jokes') renderJokesView();
+        thoughtFab.classList.toggle('hidden', tab === 'import' || tab === 'more' || bulkSelectMode);
+      }            if (tab === 'jokes') renderJokesView();
       if (tab === 'sets') renderSetsView();
       if (tab === 'spark') populatePerspectiveJokePicker();
       if (tab === 'more') {
@@ -3322,10 +3388,10 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       // 3. Banner visibility
       document.getElementById('buildSetBanner').classList.toggle('hidden', !state.showSetBanner);
 
-            // 4. Filtered Jokes & Collapsible Sections
+      // 4. Filtered Jokes & Collapsible Sections
       const filtered = getFilteredJokes();
-      const container = document.getElementById('jokesListContainer');
-      const toggleGroupsBtn = document.getElementById('toggleAllGroupsBtn');
+      renderBulkActionBar(filtered);
+      const container = document.getElementById('jokesListContainer');      const toggleGroupsBtn = document.getElementById('toggleAllGroupsBtn');
 
       if (filtered.length === 0) {
         if (toggleGroupsBtn) toggleGroupsBtn.classList.add('hidden');
@@ -3479,16 +3545,21 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         return `
           <div class="bg-white dark:bg-brand-900 rounded-2xl border border-l-4 shadow-sm overflow-hidden" style="border-color: ${meta.color}66; border-left-color: ${meta.color};">
             <!-- Collapsible Section Header -->
-            <button type="button" onclick="toggleJokeGroup('${group.key}')" class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+            <div onclick="toggleJokeGroup('${group.key}')" class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full ${meta.dot} shrink-0"></span>
                 <span class="font-bold text-sm text-slate-900 dark:text-white truncate">${group.label}</span>
-                ${badgeText ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${meta.softBg} ${meta.text} shrink-0">${badgeText}</span>` : ''}                <span class="text-xs font-medium text-slate-400 shrink-0">${group.items.length} · ${formatDuration(groupSec)}</span>
+                ${badgeText ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${meta.softBg} ${meta.text} shrink-0">${badgeText}</span>` : ''}
+                <span class="text-xs font-medium text-slate-400 shrink-0">${group.items.length} · ${formatDuration(groupSec)}</span>
               </div>
 
-              <svg id="jokeGroupChev_${group.key}" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-180'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-
+              <div class="flex items-center gap-2 shrink-0">
+                ${(group.key === 'Thoughts' || group.key === 'Unsorted') && !bulkSelectMode ? `
+                  <button type="button" onclick="event.stopPropagation(); openSortInboxModal('${group.key}')" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-500/20 hover:bg-brand-100 dark:hover:bg-brand-500/30 border border-brand-200/80 dark:border-brand-400/35 text-brand-700 dark:text-brand-200 text-[11px] font-bold transition active:scale-95">⚡ Sort</button>
+                ` : ''}
+                <svg id="jokeGroupChev_${group.key}" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-180'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+            </div>
             <!-- Spaced Individual Joke Cards (Smooth Accordion Glide) -->
             <div id="jokeGroupBody_${group.key}" class="accordion-body ${isCollapsed ? '' : 'is-open'}">
               <div class="accordion-inner">
@@ -3713,13 +3784,16 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold text-white" style="background-color:${t.color}">${escapeHtml(t.name)}</span>`;
       }).join('');
 
+            const isBulkSelected = bulkSelectMode && bulkSelectedIds.has(joke.id);
       return `
-        <div class="rounded-xl bg-white dark:bg-brand-900 border shadow-sm overflow-hidden transition" style="border-color: ${meta.color}38;">
+        <div class="rounded-xl border shadow-sm overflow-hidden transition ${isBulkSelected ? 'bg-brand-50/70 dark:bg-brand-500/15 ring-2 ring-brand-500' : 'bg-white dark:bg-brand-900'}" style="border-color: ${isBulkSelected ? '#5B5BD6' : `${meta.color}38`};">
 
-               <!-- Joke Card Header (Tap to Expand/Collapse Preview) -->
-          <div onclick="toggleJokeCardExpand('${cardKey}')" class="px-3.5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition flex items-center justify-between gap-2.5">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 min-w-0">
+               <!-- Joke Card Header (Tap to Expand/Collapse Preview or Select) -->
+          <div onclick="${bulkSelectMode ? `toggleBulkSelectJoke('${joke.id}')` : `toggleJokeCardExpand('${cardKey}')`}" class="px-3.5 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition flex items-center justify-between gap-2.5">
+            ${bulkSelectMode ? `
+              <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-extrabold shrink-0 transition ${isBulkSelected ? 'bg-brand-500 border-brand-500 text-white' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-brand-950 text-transparent'}">✓</span>
+            ` : ''}
+            <div class="min-w-0 flex-1">              <div class="flex items-center gap-1.5 min-w-0">
                 ${joke.pinned ? `<span class="shrink-0 text-yellow-500 text-xs leading-none" title="Pinned Focus Bit">★</span>` : ''}
                 <h4 class="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">${escapeHtml(joke.title || 'Untitled Bit')}</h4>
               </div>
@@ -3736,12 +3810,13 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-xs font-semibold font-mono text-slate-500 dark:text-slate-400 min-w-[40px] text-right">${dur}</span>
-              <button type="button" onclick="event.stopPropagation(); openJokeModal('${joke.id}')" title="Edit Joke" aria-label="Edit Joke" class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-500/20 border border-brand-200/80 dark:border-brand-400/35 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-brand-600 dark:text-brand-300 shadow-sm transition active:scale-95">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-              </button>
-              <svg id="jokeCardChev_${cardKey}" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-            </div>
-          </div>
+              ${!bulkSelectMode ? `
+                <button type="button" onclick="event.stopPropagation(); openJokeModal('${joke.id}')" title="Edit Joke" aria-label="Edit Joke" class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-500/20 border border-brand-200/80 dark:border-brand-400/35 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-brand-600 dark:text-brand-300 shadow-sm transition active:scale-95">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                </button>
+                <svg id="jokeCardChev_${cardKey}" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+              ` : ''}
+            </div>          </div>
 
           <!-- Expandable Joke Preview Body -->
           <div id="jokeCardBody_${cardKey}" class="accordion-body ${isExpanded ? 'is-open' : ''}">
@@ -3815,6 +3890,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       const joke = state.jokes.find(j => j.id === jokeId);
       if (!joke) return;
       joke.pinned = !joke.pinned;
+      joke.updatedAt = Date.now();
       if (joke.pinned) state.collapsedJokeGroups.Pinned = false;
       if (state.activeStatusFilter === 'Pinned' && !state.jokes.some(j => j.pinned)) {
         state.activeStatusFilter = 'All';
@@ -3824,6 +3900,431 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       showToast(joke.pinned ? `★ Pinned "${joke.title}" to top` : `Unpinned "${joke.title}"`, joke.pinned ? 'success' : 'info');
     }
 
+    function deleteJokesByIds(ids) {
+      const delSet = new Set(ids);
+      if (delSet.size === 0) return 0;
+      const before = state.jokes.length;
+      const now = Date.now();
+      state.jokes = state.jokes.filter(j => !delSet.has(j.id));
+      state.jokes.forEach(j => {
+        if (Array.isArray(j.callbackIds) && j.callbackIds.some(cid => delSet.has(cid))) {
+          j.callbackIds = j.callbackIds.filter(cid => !delSet.has(cid));
+          j.updatedAt = now;
+        }
+      });
+      state.sets.forEach(s => {
+        let changed = false;
+        if (Array.isArray(s.jokeIds) && s.jokeIds.some(jid => delSet.has(jid))) {
+          s.jokeIds = s.jokeIds.filter(jid => !delSet.has(jid));
+          changed = true;
+        }
+        if (s.segues && typeof s.segues === 'object') {
+          Object.keys(s.segues).forEach(k => {
+            const [a, b] = k.split('__');
+            if (delSet.has(a) || delSet.has(b)) {
+              delete s.segues[k];
+              changed = true;
+            }
+          });
+        }
+        if (changed) s.updatedAt = now;
+      });
+      delSet.forEach(id => bulkSelectedIds.delete(id));
+      return before - state.jokes.length;
+    }
+
+    // Multi-Select Bulk Actions
+    let bulkSelectMode = false;
+    let bulkSelectedIds = new Set();
+    let bulkTrayMode = null;
+
+    function toggleBulkSelectMode() {
+      if (bulkSelectMode) {
+        exitBulkSelectMode(true);
+      } else {
+        bulkSelectMode = true;
+        bulkSelectedIds.clear();
+        bulkTrayMode = null;
+        renderJokesView();
+      }
+    }
+
+    function exitBulkSelectMode(shouldRender = true) {
+      bulkSelectMode = false;
+      bulkSelectedIds.clear();
+      bulkTrayMode = null;
+      renderBulkActionBar([]);
+      if (shouldRender) renderJokesView();
+    }
+
+    function toggleBulkSelectJoke(jokeId) {
+      if (bulkSelectedIds.has(jokeId)) bulkSelectedIds.delete(jokeId);
+      else bulkSelectedIds.add(jokeId);
+      renderJokesView();
+    }
+
+    function bulkSelectAllVisible() {
+      const visibleIds = getFilteredJokes().map(j => j.id);
+      const allSelected = visibleIds.length > 0 && visibleIds.every(id => bulkSelectedIds.has(id));
+      if (allSelected) visibleIds.forEach(id => bulkSelectedIds.delete(id));
+      else visibleIds.forEach(id => bulkSelectedIds.add(id));
+      renderJokesView();
+    }
+
+    function toggleBulkTray(mode) {
+      if (bulkSelectedIds.size === 0) {
+        showToast('Tap at least one joke first!', 'warn');
+        return;
+      }
+      bulkTrayMode = bulkTrayMode === mode ? null : mode;
+      renderBulkActionBar(getFilteredJokes());
+    }
+
+    function renderBulkActionBar(visibleList) {
+      const toggleBtn = document.getElementById('bulkSelectToggleBtn');
+      const bar = document.getElementById('bulkActionBar');
+      const thoughtFab = document.getElementById('quickThoughtFab');
+
+      if (toggleBtn) {
+        toggleBtn.textContent = bulkSelectMode ? 'Done' : 'Select';
+        toggleBtn.className = bulkSelectMode
+          ? 'shrink-0 px-3.5 py-3 rounded-2xl bg-brand-500 text-white border border-brand-500 text-xs sm:text-sm font-bold shadow-sm transition active:scale-95'
+          : 'shrink-0 px-3.5 py-3 rounded-2xl bg-white dark:bg-brand-900 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-brand-400 shadow-sm transition active:scale-95';
+      }
+
+      if (thoughtFab && state.activeTab === 'jokes') {
+        thoughtFab.classList.toggle('hidden', bulkSelectMode);
+      }
+
+      if (!bar) return;
+      if (!bulkSelectMode) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      // Drop any IDs no longer in library
+      const validIds = new Set(state.jokes.map(j => j.id));
+      bulkSelectedIds.forEach(id => { if (!validIds.has(id)) bulkSelectedIds.delete(id); });
+
+      const count = bulkSelectedIds.size;
+      const countEl = document.getElementById('bulkCountLabel');
+      if (countEl) countEl.textContent = `${count} selected`;
+
+      const vis = Array.isArray(visibleList) ? visibleList : getFilteredJokes();
+      const allVisSelected = vis.length > 0 && vis.every(j => bulkSelectedIds.has(j.id));
+      const selAllBtn = document.getElementById('bulkSelectAllBtn');
+      if (selAllBtn) selAllBtn.textContent = allVisSelected ? 'Clear' : 'Select All';
+
+      const selectedJokes = state.jokes.filter(j => bulkSelectedIds.has(j.id));
+      const allPinned = count > 0 && selectedJokes.every(j => j.pinned);
+      const pinBtn = document.getElementById('bulkPinBtn');
+      if (pinBtn) pinBtn.textContent = allPinned ? '☆ Unpin' : '★ Pin';
+
+      const tray = document.getElementById('bulkActionTray');
+      if (!tray) return;
+      if (!bulkTrayMode || count === 0) {
+        bulkTrayMode = null;
+        tray.classList.add('hidden');
+        tray.innerHTML = '';
+        return;
+      }
+
+      tray.classList.remove('hidden');
+      if (bulkTrayMode === 'status') {
+        const statuses = ['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired'];
+        tray.innerHTML = statuses.map(st => {
+          const meta = STATUS_META[st] || STATUS_META.Unsorted;
+          return `<button type="button" onclick="bulkMoveStatus('${st}')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95"><span class="w-2 h-2 rounded-full ${meta.dot}"></span><span>${st}</span></button>`;
+        }).join('');
+      } else if (bulkTrayMode === 'tag') {
+        tray.innerHTML = state.tags.length === 0
+          ? `<span class="text-xs text-slate-400">No tags yet — create one in More → Manage Tags.</span>`
+          : state.tags.map(t => `<button type="button" onclick="bulkAddTag('${t.id}')" style="background-color:${t.color}" class="px-2.5 py-1.5 rounded-lg text-white text-xs font-bold shadow-sm transition active:scale-95">+ ${escapeHtml(t.name)}</button>`).join('');
+      }
+    }
+
+    function bulkMoveStatus(newStatus) {
+      if (bulkSelectedIds.size === 0) return;
+      const now = Date.now();
+      let moved = 0;
+      state.jokes.forEach(j => {
+        if (bulkSelectedIds.has(j.id)) {
+          j.status = newStatus;
+          j.updatedAt = now;
+          moved++;
+        }
+      });
+      bulkSelectedIds.clear();
+      bulkTrayMode = null;
+      saveState();
+      refreshViewsAfterJokeChange();
+      showToast(`Moved ${moved} ${moved === 1 ? 'joke' : 'jokes'} → ${newStatus}`, 'success');
+    }
+
+    function bulkAddTag(tagId) {
+      const tag = state.tags.find(t => t.id === tagId);
+      if (!tag || bulkSelectedIds.size === 0) return;
+      const now = Date.now();
+      let updated = 0;
+      state.jokes.forEach(j => {
+        if (bulkSelectedIds.has(j.id)) {
+          if (!Array.isArray(j.tags)) j.tags = [];
+          if (!j.tags.includes(tagId)) {
+            j.tags.push(tagId);
+            j.updatedAt = now;
+            updated++;
+          }
+        }
+      });
+      bulkTrayMode = null;
+      saveState();
+      refreshViewsAfterJokeChange();
+      showToast(updated > 0 ? `Tagged ${updated} ${updated === 1 ? 'joke' : 'jokes'} with "${tag.name}"` : `Selected jokes already have "${tag.name}"`, 'success');
+    }
+
+    function bulkTogglePinSelected() {
+      if (bulkSelectedIds.size === 0) {
+        showToast('Tap at least one joke first!', 'warn');
+        return;
+      }
+      const selected = state.jokes.filter(j => bulkSelectedIds.has(j.id));
+      const targetPin = !selected.every(j => j.pinned);
+      const now = Date.now();
+      selected.forEach(j => {
+        j.pinned = targetPin;
+        j.updatedAt = now;
+      });
+      if (targetPin) state.collapsedJokeGroups.Pinned = false;
+      if (state.activeStatusFilter === 'Pinned' && !state.jokes.some(j => j.pinned)) {
+        state.activeStatusFilter = 'All';
+      }
+      bulkTrayMode = null;
+      saveState();
+      refreshViewsAfterJokeChange();
+      showToast(targetPin ? `★ Pinned ${selected.length} ${selected.length === 1 ? 'joke' : 'jokes'}` : `Unpinned ${selected.length} ${selected.length === 1 ? 'joke' : 'jokes'}`, targetPin ? 'success' : 'info');
+    }
+
+    function confirmBulkDelete() {
+      const count = bulkSelectedIds.size;
+      if (count === 0) {
+        showToast('Tap at least one joke first!', 'warn');
+        return;
+      }
+      showConfirmModal({
+        title: `Delete ${count} ${count === 1 ? 'Joke' : 'Jokes'}?`,
+        message: `This permanently deletes ${count} selected ${count === 1 ? 'joke' : 'jokes'} and removes them from any sets or callback links.`,
+        buttons: [
+          { label: 'Cancel', className: 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' },
+          {
+            label: `Delete ${count}`,
+            className: 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
+            onClick: () => {
+              const deleted = deleteJokesByIds([...bulkSelectedIds]);
+              saveState();
+              exitBulkSelectMode(false);
+              refreshViewsAfterJokeChange();
+              showToast(`Deleted ${deleted} ${deleted === 1 ? 'joke' : 'jokes'}`, 'info');
+            }
+          }
+        ]
+      });
+    }
+
+    // One-at-a-Time Sort Inbox Mode
+    let sortInboxSource = 'Unsorted';
+    let sortInboxQueue = [];
+    let sortInboxIdx = 0;
+    let sortInboxHistory = [];
+
+    function openSortInboxModal(sourceStatus) {
+      sortInboxSource = sourceStatus || 'Unsorted';
+      sortInboxQueue = getFilteredJokes().filter(j => j.status === sortInboxSource).map(j => j.id);
+      sortInboxIdx = 0;
+      sortInboxHistory = [];
+
+      if (sortInboxQueue.length === 0) {
+        showToast(`No jokes in ${sortInboxSource} to sort!`, 'info');
+        return;
+      }
+
+      document.getElementById('sortInboxTitle').textContent = `Sort ${sortInboxSource}`;
+      renderSortInboxCard();
+      openAnimatedModal('sortInboxModal');
+    }
+
+    function closeSortInboxModal() {
+      closeAnimatedModal('sortInboxModal');
+    }
+
+    function getCurrentSortInboxJoke() {
+      while (sortInboxIdx < sortInboxQueue.length) {
+        const j = state.jokes.find(x => x.id === sortInboxQueue[sortInboxIdx]);
+        if (j) return j;
+        sortInboxIdx++;
+      }
+      return null;
+    }
+
+    function renderSortInboxCard() {
+      const bodyEl = document.getElementById('sortInboxBody');
+      const footerEl = document.getElementById('sortInboxFooter');
+      const progEl = document.getElementById('sortInboxProgress');
+      const undoBtn = document.getElementById('sortInboxUndoBtn');
+      if (!bodyEl) return;
+
+      if (undoBtn) undoBtn.classList.toggle('hidden', sortInboxHistory.length === 0);
+
+      const joke = getCurrentSortInboxJoke();
+      if (!joke) {
+        if (progEl) progEl.textContent = 'All done!';
+        if (footerEl) footerEl.classList.add('hidden');
+        bodyEl.innerHTML = `
+          <div class="py-10 text-center space-y-3">
+            <div class="text-4xl">🎉</div>
+            <h4 class="font-display font-bold text-lg text-slate-900 dark:text-white">Inbox sorted!</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">You reviewed all ${sortInboxQueue.length} ${sortInboxQueue.length === 1 ? 'note' : 'notes'} from ${escapeHtml(sortInboxSource)}.</p>
+            <button type="button" onclick="closeSortInboxModal()" class="mt-2 px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold shadow-sm transition active:scale-95">Done</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (footerEl) footerEl.classList.remove('hidden');
+      if (progEl) progEl.textContent = `${sortInboxIdx + 1} of ${sortInboxQueue.length}`;
+
+      const meta = STATUS_META[joke.status] || STATUS_META.Unsorted;
+      const bodyHasText = stripHtml(joke.body || '').length > 0;
+      const tagChips = (joke.tags || []).map(tid => {
+        const t = state.tags.find(x => x.id === tid);
+        if (!t) return '';
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold text-white" style="background-color:${t.color}">${escapeHtml(t.name)}</span>`;
+      }).join('');
+
+      bodyEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${meta.softBg} ${meta.text}">${joke.status}</span>
+                <span class="text-xs font-mono text-slate-400">${formatDuration(getJokeTotalSeconds(joke))}</span>
+              </div>
+              <h4 class="font-display font-bold text-lg text-slate-900 dark:text-white mt-1 leading-snug">${escapeHtml(joke.title || 'Untitled Bit')}</h4>
+            </div>
+            <button type="button" onclick="sortInboxTogglePin()" title="${joke.pinned ? 'Unpin' : 'Pin focus bit'}" class="shrink-0 w-9 h-9 rounded-xl border text-base flex items-center justify-center transition active:scale-95 ${joke.pinned ? 'bg-yellow-50 dark:bg-yellow-500/20 border-yellow-300 dark:border-yellow-500/40 text-yellow-500' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'}">
+              ${joke.pinned ? '★' : '☆'}
+            </button>
+          </div>
+          ${tagChips ? `<div class="flex flex-wrap gap-1">${tagChips}</div>` : ''}
+          ${joke.premise ? `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Premise</span>
+              <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(joke.premise)}</p>
+            </div>
+          ` : ''}
+          <div class="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-brand-950/60 border border-slate-200/70 dark:border-slate-800 min-h-[110px]">
+            <div class="rich-editor text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+              ${bodyHasText ? joke.body : '<span class="italic text-slate-400">No script written yet.</span>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function sortInboxTogglePin() {
+      const joke = getCurrentSortInboxJoke();
+      if (!joke) return;
+      togglePinJoke(joke.id);
+    }
+
+    function sortInboxMoveTo(newStatus) {
+      const joke = getCurrentSortInboxJoke();
+      if (!joke) return;
+      sortInboxHistory.push({
+        type: 'move',
+        jokeId: joke.id,
+        prevStatus: joke.status,
+        prevUpdatedAt: joke.updatedAt ?? null,
+        queueIdx: sortInboxIdx
+      });
+      joke.status = newStatus;
+      joke.updatedAt = Date.now();
+      sortInboxIdx++;
+      saveState();
+      refreshViewsAfterJokeChange();
+      showToast(`Moved → ${newStatus}`, 'success');
+    }
+
+    function sortInboxSkipCurrent() {
+      const joke = getCurrentSortInboxJoke();
+      if (!joke) return;
+      sortInboxHistory.push({ type: 'skip', jokeId: joke.id, queueIdx: sortInboxIdx });
+      sortInboxIdx++;
+      renderSortInboxCard();
+    }
+
+    function sortInboxEditCurrent() {
+      const joke = getCurrentSortInboxJoke();
+      if (!joke) return;
+      openJokeModal(joke.id);
+    }
+
+    function sortInboxDeleteCurrent() {
+      const joke = getCurrentSortInboxJoke();
+      if (!joke) return;
+      const jokeIndex = state.jokes.findIndex(j => j.id === joke.id);
+      const setsBackup = state.sets
+        .filter(s => (s.jokeIds || []).includes(joke.id))
+        .map(s => ({ id: s.id, jokeIds: [...(s.jokeIds || [])], segues: { ...(s.segues || {}) }, updatedAt: s.updatedAt }));
+      const callbacksBackup = state.jokes
+        .filter(j => j.id !== joke.id && Array.isArray(j.callbackIds) && j.callbackIds.includes(joke.id))
+        .map(j => ({ id: j.id, callbackIds: [...j.callbackIds], updatedAt: j.updatedAt }));
+
+      sortInboxHistory.push({
+        type: 'delete',
+        joke: JSON.parse(JSON.stringify(joke)),
+        jokeIndex,
+        setsBackup,
+        callbacksBackup,
+        queueIdx: sortInboxIdx
+      });
+
+      deleteJokesByIds([joke.id]);
+      sortInboxIdx++;
+      saveState();
+      refreshViewsAfterJokeChange();
+      showToast(`Deleted "${joke.title}" (tap ↩ Undo to restore)`, 'info');
+    }
+
+    function undoSortInboxAction() {
+      const last = sortInboxHistory.pop();
+      if (!last) return;
+
+      if (last.type === 'move') {
+        const joke = state.jokes.find(j => j.id === last.jokeId);
+        if (joke) {
+          joke.status = last.prevStatus;
+          if (last.prevUpdatedAt !== null) joke.updatedAt = last.prevUpdatedAt;
+        }
+        saveState();
+      } else if (last.type === 'delete') {
+        const insertAt = Math.min(Math.max(0, last.jokeIndex), state.jokes.length);
+        state.jokes.splice(insertAt, 0, last.joke);
+        (last.setsBackup || []).forEach(sb => {
+          const s = state.sets.find(x => x.id === sb.id);
+          if (s) { s.jokeIds = sb.jokeIds; s.segues = sb.segues; s.updatedAt = sb.updatedAt; }
+        });
+        (last.callbacksBackup || []).forEach(cb => {
+          const j = state.jokes.find(x => x.id === cb.id);
+          if (j) { j.callbackIds = cb.callbackIds; j.updatedAt = cb.updatedAt; }
+        });
+        saveState();
+      }
+
+      sortInboxIdx = last.queueIdx;
+      refreshViewsAfterJokeChange();
+      showToast('Undone!', 'info');
+    }
     function toggleJokeGroup(groupKey) {
       const bodyEl = document.getElementById(`jokeGroupBody_${groupKey}`);
       const nextOpen = bodyEl ? !bodyEl.classList.contains('is-open') : !!state.collapsedJokeGroups[groupKey];
@@ -10076,8 +10577,8 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
           else if (!document.getElementById('qrStageModal').classList.contains('hidden')) closeStageQRModal();
           else if (!document.getElementById('setModal').classList.contains('hidden')) closeSetModal();
           else if (!document.getElementById('jokeModal').classList.contains('hidden')) closeJokeModal();
-          return;
-        }
+          else if (!document.getElementById('sortInboxModal').classList.contains('hidden')) closeSortInboxModal();
+          return;        }
 
         if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
         const target = e.target;
