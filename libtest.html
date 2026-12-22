@@ -994,66 +994,109 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         <div id="panel-backup" class="accordion-body">
           <div class="accordion-inner">
             <div class="px-4 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
-              <!-- JSON Backup Section -->
-              <div class="space-y-2.5">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Full App Backup (JSON)</label>
-                <div class="flex gap-2">
-                  <input id="backupFilenameInput" type="text" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
-                  <button type="button" onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95 shrink-0">
-                    Export JSON
+
+              <!-- Clean Segmented Switcher -->
+              <div class="p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 grid grid-cols-2 gap-1">
+                <button type="button" id="backupTabJson" onclick="switchBackupSubTab('json')" class="py-2 rounded-xl text-xs font-bold bg-brand-500 text-white shadow-sm transition">
+                  JSON Backup
+                </button>
+                <button type="button" id="backupTabNotes" onclick="switchBackupSubTab('notes')" class="py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+                  Notes &amp; Docs
+                </button>
+              </div>
+
+              <!-- PANE 1: JSON BACKUP & RESTORE -->
+              <div id="backupPaneJson" class="space-y-3.5">
+                <!-- Offline Local Vault Summary Card -->
+                <div class="rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-900 dark:text-white">Offline Local Vault</p>
+                    <p id="backupVaultMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">0 jokes • 0 sets • Backup: Never</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 shrink-0">
+                    Offline Ready
+                  </span>
+                </div>
+
+                <!-- Primary & Secondary Backup Actions -->
+                <div class="space-y-2">
+                  <button type="button" onclick="exportBackupJSON()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-brand-500 to-purple-600 hover:opacity-95 text-white text-sm font-bold shadow-sm shadow-brand-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+                    <span>Share / Save JSON</span>
+                  </button>
+                  <button type="button" onclick="copyBackupJSON()" class="w-full py-2.5 px-4 rounded-2xl bg-brand-50 dark:bg-brand-500/15 hover:bg-brand-100 dark:hover:bg-brand-500/25 border border-brand-200/60 dark:border-brand-500/25 text-brand-700 dark:text-brand-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span>Copy Raw JSON</span>
                   </button>
                 </div>
-                <p class="text-[11px] text-slate-400">Auto-dated for easy searching in your Files or Downloads (e.g., ComedyBackup11-28-26.json).</p>
-              </div>
 
-              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">Restore from JSON Backup</p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Merge or replace from a saved .json file</p>
-                </div>
-                <label class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-semibold cursor-pointer transition active:scale-95">
-                  <span>Import JSON</span>
-                  <input id="importJsonFile" type="file" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
-                </label>
-              </div>
-
-              <!-- Apple Notes Markdown Export Section -->
-              <div class="pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                                    <div>
-                    <p class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <span>📝 Export to Notes / Google Docs</span>
-                    </p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Includes bold/italics, premises, alternate endings, punch-up notes &amp; cutting room floor.
-                    </p>
+                <!-- Optional Filename Tweak (Tucked Away) -->
+                <details class="group">
+                  <summary class="text-[11px] font-semibold text-slate-400 hover:text-brand-500 cursor-pointer select-none list-none flex items-center justify-center gap-1">
+                    <span>Customize auto-dated filename</span>
+                    <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"></path></svg>
+                  </summary>
+                  <div class="pt-2">
+                    <input id="backupFilenameInput" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
                   </div>
+                </details>
 
+                <!-- Tactile Import Card -->
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Import Backup</p>
+                  <label class="rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-400 p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center transition active:scale-[0.99]">
+                    <span class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 flex items-center justify-center">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Choose a .json backup file</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Merge or replace — you’ll confirm before anything changes</span>
+                    <input id="importJsonFile" type="file" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
+                  </label>
                 </div>
+              </div>
 
-                <div class="flex items-center gap-2">
-                  <input id="mdFilenameInput" type="text" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono" />
-                  <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer select-none">
+              <!-- PANE 2: APPLE NOTES & GOOGLE DOCS EXPORT -->
+              <div id="backupPaneNotes" class="hidden space-y-3.5">
+                <div class="rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-900 dark:text-white">Formatted Export</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Keeps bold, italics, alts, punch-ups &amp; notes</p>
+                  </div>
+                  <label class="px-3 py-1.5 rounded-full bg-white dark:bg-brand-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shrink-0 cursor-pointer select-none">
                     <input id="mdIncludeSetsCheckbox" type="checkbox" checked class="rounded text-brand-500 focus:ring-brand-500" />
                     <span>+ Sets</span>
                   </label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button type="button" onclick="exportAppleNotesMarkdown()" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
-                    ⬇ Download .md
+                <div class="space-y-2">
+                  <button type="button" onclick="copyAppleNotesMarkdown()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-brand-500 to-purple-600 hover:opacity-95 text-white text-sm font-bold shadow-sm shadow-brand-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span>Copy Formatted for Notes / Docs</span>
                   </button>
-                  <button type="button" onclick="shareAppleNotesMarkdown()" class="py-2.5 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition active:scale-95">
-                    ↗ Share to Notes
-                  </button>
-                                    <button type="button" onclick="copyAppleNotesMarkdown()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95">
-                    📋 Copy for Notes
-                  </button>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="shareAppleNotesMarkdown()" class="py-2.5 px-3 rounded-2xl bg-brand-50 dark:bg-brand-500/15 hover:bg-brand-100 dark:hover:bg-brand-500/25 border border-brand-200/60 dark:border-brand-500/25 text-brand-700 dark:text-brand-200 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+                      <span>Share .md</span>
+                    </button>
+                    <button type="button" onclick="exportAppleNotesMarkdown()" class="py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                      <span>Download .md</span>
+                    </button>
+                  </div>
                 </div>
-                                <p class="text-[11px] text-slate-400">
-                  <b>📋 Copy for Notes</b> copies formatted rich text you can paste straight into Apple Notes or Google Docs, <b>↗ Share to Notes</b> opens your Share Sheet with a <code>.md</code> file attachment, and <b>⬇ Download .md</b> saves a raw Markdown file for Obsidian, Notion, or Docs import.
-                </p>
+
+                <!-- Optional .md Filename Tweak -->
+                <details class="group">
+                  <summary class="text-[11px] font-semibold text-slate-400 hover:text-brand-500 cursor-pointer select-none list-none flex items-center justify-center gap-1">
+                    <span>Customize .md filename</span>
+                    <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"></path></svg>
+                  </summary>
+                  <div class="pt-2">
+                    <input id="mdFilenameInput" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                  </div>
+                </details>
               </div>
+
             </div>
           </div>
         </div>
@@ -8961,6 +9004,76 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
 
 
 
+    function switchBackupSubTab(tab) {
+      const isJson = tab !== 'notes';
+      const jsonTab = document.getElementById('backupTabJson');
+      const notesTab = document.getElementById('backupTabNotes');
+      const jsonPane = document.getElementById('backupPaneJson');
+      const notesPane = document.getElementById('backupPaneNotes');
+      const activeCls = 'py-2 rounded-xl text-xs font-bold bg-brand-500 text-white shadow-sm transition';
+      const idleCls = 'py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+
+      if (jsonTab) jsonTab.className = isJson ? activeCls : idleCls;
+      if (notesTab) notesTab.className = !isJson ? activeCls : idleCls;
+      if (jsonPane) jsonPane.classList.toggle('hidden', !isJson);
+      if (notesPane) notesPane.classList.toggle('hidden', isJson);
+    }
+
+    function renderBackupVaultMeta() {
+      const el = document.getElementById('backupVaultMeta');
+      if (!el) return;
+      const days = getDaysSinceLastBackup();
+      const backupTxt = days === null ? 'Never' : days === 0 ? 'Today' : `${days}d ago`;
+      const jCount = state.jokes.length;
+      const sCount = state.sets.length;
+      el.textContent = `${jCount} ${jCount === 1 ? 'joke' : 'jokes'} • ${sCount} ${sCount === 1 ? 'set' : 'sets'} • Backup: ${backupTxt}`;
+    }
+
+    async function copyBackupJSON() {
+      const exportData = {
+        app: 'JokeLibraryPWA',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        jokes: state.jokes,
+        sets: state.sets,
+        tags: state.tags,
+        businessCard: state.businessCard,
+        stageSetsRun: state.stageSetsRun || 0
+      };
+      const jsonText = JSON.stringify(exportData, null, 2);
+
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(jsonText);
+          copied = true;
+        } catch (err) {}
+      }
+      if (!copied) {
+        const ta = document.createElement('textarea');
+        ta.value = jsonText;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, jsonText.length);
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      if (!copied) {
+        showToast('Could not copy automatically — tap Share / Save JSON instead', 'warn');
+        return;
+      }
+
+      state.lastBackupAt = Date.now();
+      state.backupNudgeDismissedAt = null;
+      saveState();
+      updateBackupNudgeUI();
+      showToast('Copied raw JSON backup!', 'success');
+    }
+
     function renderMoreView() {
       renderAnalyticsDashboard();
 
@@ -8970,6 +9083,7 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       renderQRPreview('qrCanvasBox', 164);
 
       refreshAutoFilenames();
+      renderBackupVaultMeta();
       renderTagsManager();
     }
 
@@ -9326,6 +9440,7 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
           : days === 0 ? 'Last JSON backup: Today' : `Last JSON backup: ${days}d ago`;
         subEl.textContent = `${lastTxt} · JSON restore & Notes/Docs export`;
       }
+      renderBackupVaultMeta();
     }
 
         function confirmDismissBackupNudge() {
