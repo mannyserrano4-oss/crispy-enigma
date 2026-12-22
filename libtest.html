@@ -1322,9 +1322,12 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
             </div>
             <h3 id="jokeModalHeaderTitle" class="font-bold text-base truncate">New Joke</h3>
           </div>
-          <button type="button" onclick="closeJokeModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition active:scale-95 shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="editJokePinBtn" onclick="toggleEditingJokePin()" title="Pin focus bit" aria-label="Pin focus bit" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-base leading-none transition active:scale-95">☆</button>
+            <button type="button" onclick="closeJokeModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition active:scale-95">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -4524,6 +4527,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         },
         callbackIds: [...(state.editingJokeCallbacks || [])],
         notes: (document.getElementById('editJokeNotes')?.value || '').trim(),
+        pinned: !!state.editingJokePinned,
         lastTestedAt: allReps > 0 ? (state.editingJokeLastTestedAt || null) : null
       };
     }
@@ -4574,9 +4578,10 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       if (notesBadge) notesBadge.textContent = (joke.notes || '').trim() ? 'Added' : 'Empty';
       document.getElementById('editJokeCutFloor').value = joke.cuttingRoom || '';
 
+      state.editingJokePinned = !!joke.pinned;
+      renderEditingJokePinBtn();
       state.editingJokeTags = [...(joke.tags || [])];
-      state.editingJokeAlts = (joke.alternates || []).map(a => ({ ...a }));
-      const st = getJokeStats(joke);
+      state.editingJokeAlts = (joke.alternates || []).map(a => ({ ...a }));      const st = getJokeStats(joke);
       state.editingJokeStats = { worked: st.worked, kinda: st.kinda, bombed: st.bombed, unrated: st.unrated };
       state.editingJokeLastTestedAt = getJokeLastTestedAt(joke);
 
@@ -5711,18 +5716,38 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       renderEditingJokeCallbacks();
     }
 
-          function refreshViewsAfterJokeChange() {
+    function renderEditingJokePinBtn() {
+      const btn = document.getElementById('editJokePinBtn');
+      if (!btn) return;
+      const on = !!state.editingJokePinned;
+      btn.textContent = on ? '★' : '☆';
+      btn.title = on ? 'Unpin focus bit' : 'Pin focus bit';
+      btn.className = on
+        ? 'w-8 h-8 rounded-full bg-yellow-400/20 border border-yellow-400/50 text-yellow-400 flex items-center justify-center text-base leading-none transition active:scale-95'
+        : 'w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-base leading-none transition active:scale-95';
+    }
+
+    function toggleEditingJokePin() {
+      state.editingJokePinned = !state.editingJokePinned;
+      renderEditingJokePinBtn();
+    }
+
+    function refreshViewsAfterJokeChange() {
       renderJokesView();
       if (state.activeTab === 'sets') renderSetsView();
       if (state.activeTab === 'more') renderAnalyticsDashboard();
+      if (typeof renderSortInboxCard === 'function' && !document.getElementById('sortInboxModal')?.classList.contains('hidden')) {
+        renderSortInboxCard();
+      }
     }
 
-        function saveJokeFromModal(silent = false) {
+    function saveJokeFromModal(silent = false) {
       const modalEl = document.getElementById('jokeModal');
       if (!silent && modalEl && !modalEl.classList.contains('is-open')) return;
 
       if (jokeTimerInterval) stopJokeTimer(true);
-      const draft = getJokeEditorDraftData();      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
+      const draft = getJokeEditorDraftData();
+      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
       const existingJoke = existingIdx !== -1 ? state.jokes[existingIdx] : null;
       const hasChanges = !existingJoke || JSON.stringify(draft) !== state.editingJokeInitialSnapshot;
 
@@ -5734,10 +5759,10 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       const payload = {
         id: state.editingJokeId || uid('j'),
         ...draft,
-        pinned: !!(existingJoke && existingJoke.pinned),
+        pinned: !!draft.pinned,
         updatedAt: (existingJoke && !hasChanges) ? (existingJoke.updatedAt || Date.now()) : Date.now()
       };
-            if (existingJoke) {
+      if (payload.pinned) state.collapsedJokeGroups.Pinned = false;            if (existingJoke) {
         state.jokes[existingIdx] = payload;
         if (!silent) showToast('Joke updated!', 'success');
       } else {
