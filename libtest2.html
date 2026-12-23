@@ -4162,12 +4162,11 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
     function getCurrentSortInboxJoke() {
       while (sortInboxIdx < sortInboxQueue.length) {
         const j = state.jokes.find(x => x.id === sortInboxQueue[sortInboxIdx]);
-        if (j) return j;
+        if (j && j.status === sortInboxSource) return j;
         sortInboxIdx++;
       }
       return null;
     }
-
     function renderSortInboxCard() {
       const bodyEl = document.getElementById('sortInboxBody');
       const footerEl = document.getElementById('sortInboxFooter');
@@ -5086,8 +5085,9 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       state.editingJokeTags = [...(joke.tags || [])];
       state.editingJokeAlts = (joke.alternates || []).map(a => ({ ...a }));      const st = getJokeStats(joke);
       state.editingJokeStats = { worked: st.worked, kinda: st.kinda, bombed: st.bombed, unrated: st.unrated };
-      state.editingJokeLastTestedAt = getJokeLastTestedAt(joke);
-
+      state.editingJokeOrigStatsTotal = st.allReps;
+      state.editingJokeOrigLastTestedAt = getJokeLastTestedAt(joke);
+      state.editingJokeLastTestedAt = state.editingJokeOrigLastTestedAt;
       state.editingJokePunchUps = (joke.punchUps || []).map(p => ({ ...p, factors: [...(p.factors || [])] }));
       state.selectedPunchUpFactors = [];
       const puInput = document.getElementById('editJokePunchUpInput');
@@ -5887,12 +5887,15 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
 
       if (totalReps === 0) {
         state.editingJokeLastTestedAt = null;
-      } else if (delta > 0) {
-        state.editingJokeLastTestedAt = Date.now();
+      } else if (totalReps > (state.editingJokeOrigStatsTotal || 0)) {
+        if (!state.editingJokeLastTestedAt || state.editingJokeLastTestedAt === state.editingJokeOrigLastTestedAt) {
+          state.editingJokeLastTestedAt = Date.now();
+        }
+      } else {
+        state.editingJokeLastTestedAt = state.editingJokeOrigLastTestedAt || null;
       }
       renderEditingJokePerformance();
     }
-
     function togglePunchUpFactor(factorId) {
       const idx = state.selectedPunchUpFactors.indexOf(factorId);
       if (idx === -1) state.selectedPunchUpFactors.push(factorId);
@@ -10185,6 +10188,7 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       const rawTags = Array.isArray(data.tags) ? data.tags.filter(t => t && typeof t === 'object' && typeof t.name === 'string' && t.name.trim()) : [];
       const rawJokes = Array.isArray(data.jokes) ? data.jokes.filter(j => j && typeof j === 'object') : [];
       const rawSets = Array.isArray(data.sets) ? data.sets.filter(s => s && typeof s === 'object') : [];
+      const safeTagColor = (c) => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c.trim())) ? c.trim() : getNextAutoTagColor();
 
       if (mode === 'replace') {
         const tagIdRemap = {};
@@ -10198,12 +10202,12 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
               tagIdRemap[tid] = seenNames.get(normName);
             } else {
               seenNames.set(normName, tid);
-              cleanTags.push({ id: tid, name: t.name.trim(), color: t.color || getNextAutoTagColor() });
+              cleanTags.push({ id: tid, name: t.name.trim(), color: safeTagColor(t.color) });
             }
           });
           state.tags = cleanTags;
         }
-        state.jokes = rawJokes.map(j => normalizeImportedJoke(j, tagIdRemap));
+                state.jokes = rawJokes.map(j => normalizeImportedJoke(j, tagIdRemap));
         state.sets = rawSets.map(normalizeImportedSet);
         if (data.businessCard && typeof data.businessCard === 'object') {
           state.businessCard = { ...state.businessCard, ...data.businessCard };
@@ -10230,9 +10234,8 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
         if (byName) {
           tagIdRemap[tid] = byName.id;
         } else {
-          state.tags.push({ id: tid, name: cleanName, color: t.color || getNextAutoTagColor() });
-        }
-      });
+          state.tags.push({ id: tid, name: cleanName, color: safeTagColor(t.color) });
+        }      });
 
       let addedCount = 0;
       let updatedCount = 0;
