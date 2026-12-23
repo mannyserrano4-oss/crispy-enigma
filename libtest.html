@@ -6291,26 +6291,12 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
             label: 'Delete',
             className: 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
             onClick: () => {
-              const delId = state.editingJokeId;
-              state.jokes = state.jokes.filter(j => j.id !== delId);
-              state.jokes.forEach(j => {
-                if (Array.isArray(j.callbackIds)) j.callbackIds = j.callbackIds.filter(id => id !== delId);
-              });
-              state.sets.forEach(s => {
-                s.jokeIds = (s.jokeIds || []).filter(id => id !== delId);
-                if (s.segues && typeof s.segues === 'object') {
-                  Object.keys(s.segues).forEach(k => {
-                    if (k.startsWith(`${delId}__`) || k.endsWith(`__${delId}`)) delete s.segues[k];
-                  });
-                }
-              });
-
+              deleteJokesByIds([state.editingJokeId]);
               saveState();
               closeJokeModal(true);
               refreshViewsAfterJokeChange();
               showToast('Joke deleted', 'info');
-            }
-          }
+            }          }
         ]
       });
     }
@@ -9717,15 +9703,14 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       }
 
       const topKillers = [...ratedJokes]
-        .filter(x => x.stats.hitRate >= 65)
+        .filter(x => x.stats.hitRate >= 70)
         .sort((a, b) => (b.stats.hitRate - a.stats.hitRate) || (b.stats.worked - a.stats.worked))
         .slice(0, 4);
 
       const needsWork = [...ratedJokes]
-        .filter(x => x.stats.hitRate < 65)
+        .filter(x => x.stats.hitRate < 70)
         .sort((a, b) => (a.stats.hitRate - b.stats.hitRate) || (b.stats.bombed - a.stats.bombed))
         .slice(0, 4);
-
       const topFactors = Object.entries(factorCounts)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 5)
@@ -10391,14 +10376,19 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
             label: 'Delete Tag',
             className: 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white',
             onClick: () => {
+              const now = Date.now();
               state.tags = state.tags.filter(t => t.id !== tagId);
-              state.jokes.forEach(j => { j.tags = (j.tags || []).filter(id => id !== tagId); });
+              state.jokes.forEach(j => {
+                if (Array.isArray(j.tags) && j.tags.includes(tagId)) {
+                  j.tags = j.tags.filter(id => id !== tagId);
+                  j.updatedAt = now;
+                }
+              });
               saveState();
               renderTagsManager();
               if (state.activeTab === 'jokes') renderJokesView();
               showToast(`Deleted tag "${tag.name}"`, 'info');
-            }
-          }
+            }          }
         ]
       });
     }
