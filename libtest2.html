@@ -227,9 +227,11 @@
     }
 
         .modal-fullscreen {
+      top: var(--vv-top, 0px) !important;
+      height: var(--vv-height, 100dvh) !important;
+      bottom: auto !important;
       opacity: 0;
-      pointer-events: none;
-      transform: translateY(28px);
+      pointer-events: none;      transform: translateY(28px);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
       will-change: transform, opacity;
     }
@@ -1965,9 +1967,8 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
   <!-- ==================== MODAL 6: QUICK THOUGHT CAPTURE SHEET ==================== -->
   <div id="quickThoughtModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeQuickThoughtModal()">
-    <div class="modal-sheet bg-white dark:bg-brand-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-200/60 dark:border-slate-800">
-      <div class="bg-teal-600 dark:bg-teal-700 text-white px-5 pt-2 pb-3.5">
-        <div class="w-10 h-1 rounded-full bg-white/30 mx-auto mb-2 sm:hidden"></div>
+    <div class="modal-sheet bg-white dark:bg-brand-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-slate-200/60 dark:border-slate-800">
+      <div class="bg-teal-600 dark:bg-teal-700 text-white px-5 pt-2 pb-3.5 shrink-0">        <div class="w-10 h-1 rounded-full bg-white/30 mx-auto mb-2 sm:hidden"></div>
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="text-lg">💭</span>
@@ -1981,7 +1982,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           </button>
         </div>
       </div>
-                  <div class="p-4 sm:p-5 sheet-footer-safe space-y-3">
+                  <div class="p-4 sm:p-5 sheet-footer-safe space-y-3 overflow-y-auto flex-1">
         <input id="quickThoughtTitle" type="text" placeholder="Optional quick title..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
         <textarea id="quickThoughtText" rows="4" placeholder="Write the raw idea, line, or observation before you forget it..." onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();saveQuickThought(false);}" class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40 resize-y"></textarea>
         <div class="flex items-center justify-between gap-2 pt-1">
