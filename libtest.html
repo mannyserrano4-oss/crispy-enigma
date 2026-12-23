@@ -3996,6 +3996,9 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         thoughtFab.classList.toggle('hidden', bulkSelectMode);
       }
 
+      const listContainer = document.getElementById('jokesListContainer');
+      if (listContainer) listContainer.classList.toggle('pb-28', bulkSelectMode);
+
       if (!bar) return;
       if (!bulkSelectMode) {
         bar.classList.add('hidden');
@@ -4003,15 +4006,14 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       }
 
       bar.classList.remove('hidden');
-      // Drop any IDs no longer in library
-      const validIds = new Set(state.jokes.map(j => j.id));
-      bulkSelectedIds.forEach(id => { if (!validIds.has(id)) bulkSelectedIds.delete(id); });
+      // Only keep IDs currently visible under active search/status/tag filters
+      const vis = Array.isArray(visibleList) ? visibleList : getFilteredJokes();
+      const visibleIdSet = new Set(vis.map(j => j.id));
+      bulkSelectedIds.forEach(id => { if (!visibleIdSet.has(id)) bulkSelectedIds.delete(id); });
 
       const count = bulkSelectedIds.size;
       const countEl = document.getElementById('bulkCountLabel');
       if (countEl) countEl.textContent = `${count} selected`;
-
-      const vis = Array.isArray(visibleList) ? visibleList : getFilteredJokes();
       const allVisSelected = vis.length > 0 && vis.every(j => bulkSelectedIds.has(j.id));
       const selAllBtn = document.getElementById('bulkSelectAllBtn');
       if (selAllBtn) selAllBtn.textContent = allVisSelected ? 'Clear' : 'Select All';
@@ -7339,9 +7341,8 @@ let stageTargetSec = 300;
 
     function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '', segues = {}, setNotes = '', pinSetNote = false) {
       stageActiveSetId = setId || null;
-      stageActiveJokeIds = [...(jokeIds || [])];
-      stageActiveTargetMin = parseInt(targetMinutes, 10) || 5;
-      stageActiveSegues = { ...(segues || {}) };
+      stageActiveJokeIds = [...(jokeIds || [])].filter(id => state.jokes.some(j => j.id === id));
+      stageActiveTargetMin = parseInt(targetMinutes, 10) || 5;      stageActiveSegues = { ...(segues || {}) };
       stageCurrentCue = (cuePhrase || '').trim();
       stageCueVisible = stageCurrentCue.length > 0;
       stageCueOnlyMode = false;
@@ -10134,11 +10135,11 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
           : { sources: [], note: '' },
         callbackIds: Array.isArray(j.callbackIds) ? j.callbackIds : [],
         notes: typeof j.notes === 'string' ? j.notes : '',
+        pinned: !!j.pinned,
         lastTestedAt: typeof j.lastTestedAt === 'number' ? j.lastTestedAt : null,
-        updatedAt: typeof j.updatedAt === 'number' ? j.updatedAt : Date.now()
+        updatedAt: typeof j.updatedAt === 'number' ? j.updatedAt : 0
       };
     }
-
     function normalizeImportedSet(s) {
       return {
         ...s,
