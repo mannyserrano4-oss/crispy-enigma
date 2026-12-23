@@ -179,11 +179,19 @@
 
         /* Native iOS-style Modal & Sheet Open/Close Transitions */
     .modal-overlay {
+      top: var(--vv-top, 0px) !important;
+      height: var(--vv-height, 100dvh) !important;
+      bottom: auto !important;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .modal-overlay.is-open {
+    .kb-open .modal-sheet {
+      max-height: calc(100% - var(--sat) - 6px) !important;
+    }
+    .kb-open .sheet-footer-safe {
+      padding-bottom: 12px !important;
+    }    .modal-overlay.is-open {
       opacity: 1;
       pointer-events: auto;
     }
@@ -1376,14 +1384,13 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Actual Runtime (Min &amp; Sec)</label>
             <div class="flex items-center gap-2">
               <div class="flex-1 flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
-                <input id="editJokeMin" type="number" min="0" max="60" value="0" class="w-full bg-transparent text-sm font-semibold text-center focus:outline-none" />
+                <input id="editJokeMin" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="60" value="0" class="w-full bg-transparent text-sm font-semibold text-center focus:outline-none" />
                 <span class="text-xs font-semibold text-slate-400 ml-1">m</span>
               </div>
               <div class="flex-1 flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
-                <input id="editJokeSec" type="number" min="0" max="59" value="45" class="w-full bg-transparent text-sm font-semibold text-center focus:outline-none" />
+                <input id="editJokeSec" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="59" value="45" class="w-full bg-transparent text-sm font-semibold text-center focus:outline-none" />
                 <span class="text-xs font-semibold text-slate-400 ml-1">s</span>
-              </div>
-              <button type="button" onclick="bumpJokeTime(15)" title="+15 seconds" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition active:scale-95">+15s</button>
+              </div>              <button type="button" onclick="bumpJokeTime(15)" title="+15 seconds" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition active:scale-95">+15s</button>
             </div>
           </div>
         </div>
@@ -1435,7 +1442,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
               <button type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="insertBeatMarker()" title="Insert Pause [beat] Cue (for comedic timing)" class="px-2 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/20 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-brand-600 dark:text-brand-300 text-[11px] font-bold transition">[beat]</button>
             </div>
           </div>
-          <div id="editJokeBody" contenteditable="true" data-placeholder="Write your bit here... Bold your punchlines, italicize inflections, or drop [beat] pause cues." class="rich-editor min-h-[140px] max-h-[300px] overflow-y-auto p-3.5 text-sm leading-relaxed bg-white dark:bg-brand-900 focus:outline-none"></div>
+          <div id="editJokeBody" contenteditable="true" data-placeholder="Write your bit here... Bold your punchlines, italicize inflections, or drop [beat] pause cues." class="rich-editor min-h-[140px] p-3.5 text-sm leading-relaxed bg-white dark:bg-brand-900 focus:outline-none"></div>
                     <!-- Live Word Count, Speaking Est. & Built-In Joke Timer -->
           <div class="px-3 py-2 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-200/70 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span id="scriptWordEstLabel" class="truncate">0 words · ~0s speaking est.</span>
@@ -1738,7 +1745,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           <div id="customSetMinRow" class="hidden mt-2.5 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold text-rose-700 dark:text-rose-300">Custom mins:</span>
-              <input id="editSetCustomMin" type="number" min="1" max="240" value="45" oninput="handleCustomSetMinInput(this.value)" class="w-20 px-2.5 py-1.5 rounded-lg bg-white dark:bg-brand-900 border border-rose-200 dark:border-rose-500/40 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-rose-400/50" />
+              <input id="editSetCustomMin" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="240" value="45" oninput="handleCustomSetMinInput(this.value)" class="w-20 px-2.5 py-1.5 rounded-lg bg-white dark:bg-brand-900 border border-rose-200 dark:border-rose-500/40 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-rose-400/50" />
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="setCustomMinutesQuick(40)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-brand-900 border border-rose-200 dark:border-rose-500/30 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100">40m</button>
@@ -9056,14 +9063,13 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
               ${['Thoughts', 'Unsorted', 'Premise', 'Development', 'Written', 'Material', 'Retired'].map(st => `<option value="${st}" ${item.status === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>
             <div class="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2">
-              <input type="number" min="0" value="${item.minutes}" oninput="state.importQueue[${idx}].minutes = parseInt(this.value,10)||0" class="w-full bg-transparent text-xs font-bold text-center py-2 focus:outline-none" />
+              <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="${item.minutes}" oninput="state.importQueue[${idx}].minutes = parseInt(this.value,10)||0" class="w-full bg-transparent text-xs font-bold text-center py-2 focus:outline-none" />
               <span class="text-[11px] text-slate-400">m</span>
             </div>
             <div class="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2">
-              <input type="number" min="0" max="59" value="${item.seconds}" oninput="state.importQueue[${idx}].seconds = parseInt(this.value,10)||0" class="w-full bg-transparent text-xs font-bold text-center py-2 focus:outline-none" />
+              <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="59" value="${item.seconds}" oninput="state.importQueue[${idx}].seconds = parseInt(this.value,10)||0" class="w-full bg-transparent text-xs font-bold text-center py-2 focus:outline-none" />
               <span class="text-[11px] text-slate-400">s</span>
-            </div>
-          </div>
+            </div>          </div>
 
                     <div>
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Premise (Optional)</label>
@@ -10419,12 +10425,23 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       updateBackupNudgeUI();
       renderJokesView();
 
+      if (window.visualViewport) {
+        const syncViewport = () => {
+          const vv = window.visualViewport;
+          document.documentElement.style.setProperty('--vv-height', `${vv.height}px`);
+          document.documentElement.style.setProperty('--vv-top', `${Math.max(0, vv.offsetTop)}px`);
+          document.documentElement.classList.toggle('kb-open', (window.innerHeight - vv.height) > 120);
+        };
+        window.visualViewport.addEventListener('resize', syncViewport);
+        window.visualViewport.addEventListener('scroll', syncViewport);
+        syncViewport();
+      }
+
       updateOnlineStatus();
       window.addEventListener('online', () => {
         updateOnlineStatus();
         showToast('Back online!', 'success');
-      });
-      window.addEventListener('offline', () => {
+      });      window.addEventListener('offline', () => {
         updateOnlineStatus();
         showToast('Offline mode — local fallbacks & cached QR active', 'info');
       });
