@@ -1905,7 +1905,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         </div>
         <p id="stageCueDisplay" class="font-display font-bold text-lg sm:text-xl text-amber-100 leading-snug tracking-wide break-words"></p>
         <div id="stageCueEditBox" class="hidden space-y-2 pt-1">
-          <textarea id="stageCueInlineInput" rows="2" placeholder='e.g., "Junkie cousins are racist when grandma is sad" or "J, C, R, G, S"' class="w-full px-3 py-2 rounded-xl bg-black/40 border border-amber-400/40 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50"></textarea>
+          <textarea id="stageCueInlineInput" rows="2" oninput="updateStageFooterUI()" placeholder='e.g., "Junkie cousins are racist when grandma is sad" or "J, C, R, G, S"' class="w-full px-3 py-2 rounded-xl bg-black/40 border border-amber-400/40 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50"></textarea>
           <div class="flex items-center justify-between gap-2">
             <button type="button" onclick="generateSetCueInitials('stageCueInlineInput', stageActiveJokeIds)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-200">✨ Auto-Initials</button>
             <div class="flex items-center gap-1.5">
@@ -6665,6 +6665,7 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
     function openSetModal(setId) {
 
       state.editingSetId = setId;
+      state.editingSetPendingTimesRun = 0;
       const isNew = !setId;
       const set = isNew
         ? { title: '', targetMinutes: 5, vibe: 'Clean', jokeIds: [] }
@@ -6797,6 +6798,7 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
       closeAnimatedModal('setModal', () => {
         state.editingSetId = null;
         state.editingSetInitialSnapshot = null;
+        state.editingSetPendingTimesRun = 0;
       });
     }
 
@@ -7350,7 +7352,7 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
         segues: cleanSegues,
         setNotes,
         pinSetNote,
-        timesRun: existingSet ? (existingSet.timesRun || 0) : 0,
+        timesRun: existingSet ? (existingSet.timesRun || 0) : (state.editingSetPendingTimesRun || 0),
         updatedAt: Date.now()
       };
 
@@ -7363,8 +7365,9 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
         if (!silent) showToast('Set created!', 'success');
       }
 
-          state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
-    saveState();
+      state.editingSetPendingTimesRun = 0;
+      state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
+      saveState();
     if (!silent) closeSetModal(true);
       renderSetsView();
       if (state.activeTab === 'jokes') renderJokesView();
@@ -8009,13 +8012,20 @@ let stageTargetSec = 300;
       syncStagePunchUpBtn(jokeId);
       updateStageFooterUI();
     }
+    function hasPendingStageCueEdit() {
+      const box = document.getElementById('stageCueEditBox');
+      const input = document.getElementById('stageCueInlineInput');
+      if (!box || box.classList.contains('hidden') || !input) return false;
+      return (input.value || '').trim() !== stageCurrentCue;
+    }
+
     function hasStageSessionChanges() {
       const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
       const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
       const skippedCount = Object.keys(stageSkippedIds || {}).length;
       const lineupChanged = JSON.stringify(stageActiveJokeIds || []) !== JSON.stringify(stageInitialJokeIds || []);
       const hasTimerActivity = stageElapsedSec > 0 || !!stageTimerInterval;
-      return ratedCount > 0 || noteCount > 0 || skippedCount > 0 || lineupChanged || hasTimerActivity || isStageSetNotesDirty();
+      return ratedCount > 0 || noteCount > 0 || skippedCount > 0 || lineupChanged || hasTimerActivity || isStageSetNotesDirty() || hasPendingStageCueEdit();
     }
     function updateStageFooterUI() {
       const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
@@ -8139,21 +8149,22 @@ let stageTargetSec = 300;
       document.getElementById('stageCueEditBox').classList.add('hidden');
       document.getElementById('stageCueDisplay').classList.remove('hidden');
       document.getElementById('stageCueEditBtn').classList.remove('hidden');
+      updateStageFooterUI();
     }
 
-    function saveStageCueInline() {
+    function saveStageCueInline(silent = false) {
       stageCurrentCue = (document.getElementById('stageCueInlineInput').value || '').trim();
       // Sync with Set Builder input if open
       const setModalOpen = !document.getElementById('setModal').classList.contains('hidden');
-          if (setModalOpen) {
-      const wasClean = !isSetEditorDirty();
-      document.getElementById('editSetCue').value = stageCurrentCue;
-      if (wasClean && stageActiveSetId && stageActiveSetId === state.editingSetId) {
-        state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
+      if (setModalOpen) {
+        const wasClean = !isSetEditorDirty();
+        document.getElementById('editSetCue').value = stageCurrentCue;
+        if (wasClean && stageActiveSetId && stageActiveSetId === state.editingSetId) {
+          state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
+        }
       }
-    }
       // Persist directly to saved set if editing an existing set
-            if (stageActiveSetId) {
+      if (stageActiveSetId) {
         const s = state.sets.find(x => x.id === stageActiveSetId);
         if (s) {
           s.cuePhrase = stageCurrentCue;
@@ -8164,7 +8175,7 @@ let stageTargetSec = 300;
       }
       cancelStageCueEditor();
       renderStageCueUI();
-      showToast('Stage cue updated!', 'success');
+      if (!silent) showToast('Stage cue updated!', 'success');
     }
 
           function toggleAllStageScripts() {
@@ -8312,7 +8323,13 @@ document.addEventListener('visibilitychange', () => {
       }
     }
 
-        function commitStageSession() {
+    function commitStageSession() {
+      const notesDirty = isStageSetNotesDirty();
+      const cueSaved = hasPendingStageCueEdit();
+      if (cueSaved) {
+        saveStageCueInline(true);
+      }
+
       const performedIds = [...new Set(stageActiveJokeIds || [])]
         .filter(id => !stageSkippedIds[id] && state.jokes.some(j => j.id === id));
       const now = Date.now();
@@ -8372,6 +8389,8 @@ document.addEventListener('visibilitychange', () => {
           }
           setObj.updatedAt = now;
         }
+      } else if (stageOpenedFromSetBuilder && performedIds.length > 0) {
+        state.editingSetPendingTimesRun = (state.editingSetPendingTimesRun || 0) + 1;
       }
 
       const setModalEl = document.getElementById('setModal');
@@ -8397,10 +8416,13 @@ document.addEventListener('visibilitychange', () => {
       finishCloseStageModal();
       const totalLogged = ratedCount + unratedCount;
       const noteSuffix = punchUpsAdded > 0 ? ` & ${punchUpsAdded} ${punchUpsAdded === 1 ? 'punch-up' : 'punch-ups'}` : '';
+      const fallbackMsg = cueSaved && notesDirty
+        ? 'Stage cue & set notes saved!'
+        : (cueSaved ? 'Stage cue saved!' : 'Set notes saved!');
       showToast(
         totalLogged > 0
           ? `Logged 1 set (${totalLogged} ${totalLogged === 1 ? 'bit' : 'bits'})${noteSuffix}!`
-          : 'Set notes saved!',
+          : fallbackMsg,
         'success'
       );
     }
@@ -8409,12 +8431,15 @@ document.addEventListener('visibilitychange', () => {
       const performedIds = [...new Set(stageActiveJokeIds || [])]
         .filter(id => !stageSkippedIds[id] && state.jokes.some(j => j.id === id));
 
-         if (performedIds.length === 0) {
-     if ((stageSetNotesDraft || '').trim() || isStageSetNotesDirty()) {
-       commitStageSession();
+      if (performedIds.length === 0) {
+        if (isStageSetNotesDirty() || hasPendingStageCueEdit()) {
+          commitStageSession();
         } else {
           finishCloseStageModal();
-          showToast('All bits were skipped — no reps logged', 'info');
+          showToast(
+            stageActiveJokeIds.length > 0 ? 'All bits were skipped — no reps logged' : 'No bits in set — nothing logged',
+            'info'
+          );
         }
         return;
       }
