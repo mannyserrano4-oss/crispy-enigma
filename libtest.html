@@ -271,6 +271,7 @@
       flex-direction: column;
       padding: 12px;
       overflow: hidden;
+      overscroll-behavior: contain;
     }
     #jokeModal.is-script-focus #jokeScriptCard {
       display: flex;
@@ -282,6 +283,7 @@
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
+      overscroll-behavior: contain;
       font-size: 0.95rem;
       line-height: 1.65;
     }
@@ -289,7 +291,7 @@
       height: 92vh;
     }
     .kb-open #jokeModal.is-script-focus .modal-sheet {
-      height: calc(var(--vv-height, 100dvh) - var(--sat) - 6px);
+      height: calc(var(--vv-height, 100dvh) - var(--sat) - 10px);
     }
 
     /* Stage View Lock (hides edit & rep controls on stage) */
@@ -5213,6 +5215,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
     function setScriptFocusMode(on) {
       scriptFocusMode = !!on;
       const modal = document.getElementById('jokeModal');
+      const scrollWrap = document.getElementById('jokeModalScrollBody');
       if (modal) modal.classList.toggle('is-script-focus', scriptFocusMode);
       const btn = document.getElementById('scriptFocusBtn');
       if (btn) {
@@ -5222,9 +5225,11 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           ? 'px-2 py-1 rounded-lg bg-brand-500 text-white text-[11px] font-bold shadow-sm transition active:scale-95'
           : 'px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700/80 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition active:scale-95';
       }
-      if (!scriptFocusMode) {
+      if (scriptFocusMode) {
+        if (scrollWrap) scrollWrap.scrollTop = 0;
+        if (typeof window.syncAppViewport === 'function') window.syncAppViewport();
+      } else {
         const card = document.getElementById('jokeScriptCard');
-        const scrollWrap = document.getElementById('jokeModalScrollBody');
         if (card && scrollWrap && modal && !modal.classList.contains('hidden')) {
           requestAnimationFrame(() => {
             const wrapRect = scrollWrap.getBoundingClientRect();
@@ -5240,7 +5245,10 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       setScriptFocusMode(!scriptFocusMode);
       if (scriptFocusMode) {
         const editor = document.getElementById('editJokeBody');
-        if (editor) editor.focus();
+        if (editor && document.activeElement !== editor) {
+          try { editor.focus({ preventScroll: true }); }
+          catch (err) { editor.focus(); }
+        }
       }
     }
 
@@ -11081,12 +11089,18 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       if (window.visualViewport) {
         const syncViewport = () => {
           const vv = window.visualViewport;
-          const kbPad = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+          const openOverlay = document.querySelector('.modal-overlay:not(.hidden), .modal-fullscreen:not(.hidden)');
+          const layoutH = openOverlay ? openOverlay.offsetHeight : (document.documentElement.clientHeight || window.innerHeight);
+          const kbHeight = Math.max(0, Math.round(layoutH - vv.height));
+          const isKbOpen = kbHeight > 120;
+          const vvTop = isKbOpen ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+          const kbPad = isKbOpen ? Math.max(0, Math.round(layoutH - vv.height - vvTop)) : 0;
           document.documentElement.style.setProperty('--vv-height', `${Math.round(vv.height)}px`);
-          document.documentElement.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+          document.documentElement.style.setProperty('--vv-top', `${vvTop}px`);
           document.documentElement.style.setProperty('--kb-pad', `${kbPad}px`);
-          document.documentElement.classList.toggle('kb-open', kbPad > 120);
+          document.documentElement.classList.toggle('kb-open', isKbOpen);
         };
+        window.syncAppViewport = syncViewport;
         window.visualViewport.addEventListener('resize', syncViewport);
         window.visualViewport.addEventListener('scroll', syncViewport);
         syncViewport();
