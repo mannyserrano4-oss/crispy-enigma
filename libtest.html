@@ -194,21 +194,23 @@
       box-shadow: 0 1px 3px rgba(245, 158, 11, 0.35);
     }
 
-        /* Native iOS-style Modal & Sheet Open/Close Transitions */
+    /* Native iOS-style Modal & Sheet Open/Close Transitions */
     .modal-overlay {
-      top: var(--vv-top, 0px) !important;
-      height: var(--vv-height, 100dvh) !important;
-      bottom: auto !important;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .kb-open .modal-overlay {
+      padding-top: var(--vv-top, 0px) !important;
+      padding-bottom: var(--kb-pad, 0px) !important;
+    }
     .kb-open .modal-sheet {
-      max-height: calc(100% - var(--sat) - 6px) !important;
+      max-height: calc(var(--vv-height, 100dvh) - var(--sat) - 6px) !important;
     }
     .kb-open .sheet-footer-safe {
       padding-bottom: 12px !important;
-    }    .modal-overlay.is-open {
+    }
+    .modal-overlay.is-open {
       opacity: 1;
       pointer-events: auto;
     }
@@ -243,14 +245,16 @@
       opacity: 1;
     }
 
-        .modal-fullscreen {
-      top: var(--vv-top, 0px) !important;
-      height: var(--vv-height, 100dvh) !important;
-      bottom: auto !important;
+    .modal-fullscreen {
       opacity: 0;
-      pointer-events: none;      transform: translateY(28px);
+      pointer-events: none;
+      transform: translateY(28px);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
       will-change: transform, opacity;
+    }
+    .kb-open .modal-fullscreen {
+      padding-top: var(--vv-top, 0px) !important;
+      padding-bottom: var(--kb-pad, 0px) !important;
     }
     .modal-fullscreen.is-open {
       opacity: 1;
@@ -1339,7 +1343,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
   </button>
 
   <!-- ==================== MODAL 1: JOKE EDITOR (Rich Text + Min/Sec + Alternates) ==================== -->
-  <div id="jokeModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeJokeModal()">
+  <div id="jokeModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeJokeModal()">
     <div class="modal-sheet bg-white dark:bg-brand-900 w-full max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-slate-200/50 dark:border-slate-800">
       <!-- Dark Top Sheet Bar (Single Clean Close Button) -->
       <div class="bg-[#16152B] text-white px-5 pt-2 pb-3.5 shrink-0">
@@ -1712,7 +1716,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
   </div>
 
   <!-- ==================== MODAL 2: SET BUILDER ==================== -->
-  <div id="setModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeSetModal()">
+  <div id="setModal" class="hidden modal-overlay fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeSetModal()">
     <div class="modal-sheet bg-white dark:bg-brand-900 w-full max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-slate-200/50 dark:border-slate-800">
       <!-- Set Modal Header (Single Clean Close Button) -->
       <div class="bg-[#16152B] text-white px-5 pt-2 pb-3.5 shrink-0">
@@ -5875,6 +5879,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       ['sec-set-picker', 'sec-set-notes']
     ];
     let editorSectionScrollTimer = null;
+    let editorSectionClampTimer = null;
 
     function toggleEditorSection(secId) {
       const el = document.getElementById(secId);
@@ -5885,13 +5890,29 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         clearTimeout(editorSectionScrollTimer);
         editorSectionScrollTimer = null;
       }
+      if (editorSectionClampTimer) {
+        clearTimeout(editorSectionClampTimer);
+        editorSectionClampTimer = null;
+      }
+
+      const card = el.parentElement || el;
+      const wasKbOpen = document.documentElement.classList.contains('kb-open');
+      let closingAboveHeight = 0;
 
       if (nextOpen) {
+        const cardTop = card.getBoundingClientRect().top;
         const group = EXCLUSIVE_EDITOR_GROUPS.find(g => g.includes(secId));
         if (group) {
           group.forEach(otherId => {
             if (otherId !== secId) {
-              setAccordionState(otherId, 'chev-' + otherId, false);
+              const otherEl = document.getElementById(otherId);
+              if (otherEl && otherEl.classList.contains('is-open')) {
+                const otherRect = otherEl.getBoundingClientRect();
+                if (otherRect.top < cardTop) {
+                  closingAboveHeight += otherRect.height;
+                }
+                setAccordionState(otherId, 'chev-' + otherId, false);
+              }
             }
           });
         }
@@ -5899,22 +5920,53 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
 
       setAccordionState(secId, 'chev-' + secId, nextOpen);
 
+      // Populate heavy pickers only when opened
+      if (nextOpen && secId === 'sec-callbacks') renderCallbackJokePicker();
+      if (nextOpen && secId === 'sec-set-picker') renderSetJokePicker();
+
       if (nextOpen) {
         const scrollWrap = el.closest('#jokeModalScrollBody, #setModal .overflow-y-auto');
         if (scrollWrap) {
-          editorSectionScrollTimer = setTimeout(() => {
-            editorSectionScrollTimer = null;
+          const runScroll = (subtractClosing) => {
             const modal = scrollWrap.closest('.modal-overlay');
             if (!modal || modal.classList.contains('hidden') || !el.classList.contains('is-open')) return;
 
-            const card = el.parentElement || el;
             const wrapRect = scrollWrap.getBoundingClientRect();
             const cardRect = card.getBoundingClientRect();
-            // Center shorter drawers; align taller drawers cleanly near the top so headers never clip
-            const topGap = Math.max(12, Math.round((wrapRect.height - cardRect.height) / 2));
-            const targetTop = scrollWrap.scrollTop + (cardRect.top - wrapRect.top) - topGap;
-            scrollWrap.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-          }, 280);
+            const inner = el.querySelector('.accordion-inner');
+            const headerH = card.firstElementChild ? card.firstElementChild.getBoundingClientRect().height : 44;
+            const finalCardHeight = headerH + (inner ? inner.scrollHeight : 0);
+            const finalCardTop = scrollWrap.scrollTop + (cardRect.top - wrapRect.top) - (subtractClosing ? closingAboveHeight : 0);
+            const topGap = Math.max(12, Math.round((wrapRect.height - finalCardHeight) / 2));
+            const targetTop = Math.max(0, finalCardTop - topGap);
+            const currentMaxScroll = Math.max(0, scrollWrap.scrollHeight - scrollWrap.clientHeight);
+
+            scrollWrap.scrollTo({ top: targetTop, behavior: 'smooth' });
+
+            // Only nudge at the end if the very bottom drawer expanded past the previous scroll limit
+            if (targetTop > currentMaxScroll + 8) {
+              editorSectionClampTimer = setTimeout(() => {
+                editorSectionClampTimer = null;
+                if (!el.classList.contains('is-open')) return;
+                const wRect = scrollWrap.getBoundingClientRect();
+                const cRect = card.getBoundingClientRect();
+                const gap = Math.max(12, Math.round((wRect.height - cRect.height) / 2));
+                const exactTop = Math.max(0, scrollWrap.scrollTop + (cRect.top - wRect.top) - gap);
+                if (Math.abs(scrollWrap.scrollTop - exactTop) > 16) {
+                  scrollWrap.scrollTo({ top: exactTop, behavior: 'smooth' });
+                }
+              }, 270);
+            }
+          };
+
+          if (wasKbOpen) {
+            editorSectionScrollTimer = setTimeout(() => {
+              editorSectionScrollTimer = null;
+              runScroll(false);
+            }, 260);
+          } else {
+            requestAnimationFrame(() => runScroll(true));
+          }
         }
       }
     }
@@ -6258,6 +6310,13 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
     }
 
     function renderCallbackJokePicker() {
+      const secEl = document.getElementById('sec-callbacks');
+      const pickerEl = document.getElementById('callbackPickerList');
+      if (secEl && !secEl.classList.contains('is-open')) {
+        state.callbackPickerShowAll = false;
+        if (pickerEl) pickerEl.innerHTML = '';
+        return;
+      }
       const q = (document.getElementById('callbackPickerSearch')?.value || '').trim().toLowerCase();
       const statusFilter = state.callbackPickerStatusFilter || 'All';
       const tagFilter = state.callbackPickerTagFilter || 'all';
@@ -6334,7 +6393,11 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         return;
       }
 
-      picker.innerHTML = candidates.map(j => {
+      const limit = (q || state.callbackPickerShowAll) ? candidates.length : 30;
+      const visible = candidates.slice(0, limit);
+      const moreCount = candidates.length - visible.length;
+
+      picker.innerHTML = visible.map(j => {
         const meta = STATUS_META[j.status] || STATUS_META.Unsorted;
         return `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
@@ -6349,7 +6412,11 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
             <button type="button" onclick="addCallbackToEditingJoke('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-500/30 shrink-0 transition active:scale-95">+ Link</button>
           </div>
         `;
-      }).join('');
+      }).join('') + (moreCount > 0 ? `
+        <button type="button" onclick="state.callbackPickerShowAll = true; renderCallbackJokePicker();" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition">
+          Show ${moreCount} more bits (or type above to search)
+        </button>
+      ` : '');
     }
 
         function renderEditingJokeCallbacks() {
@@ -6701,13 +6768,13 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
         document.getElementById('editSetCustomMin').value = targetMin;
         selectSetTargetMin('custom', targetMin);
       }
-      renderSetBuilderItems();
-      renderSetJokePicker();
-
-        // Start joke picker & set notes collapsed until tapped
+      // Start joke picker & set notes collapsed before rendering picker
       setAccordionState('sec-set-picker', 'chev-sec-set-picker', false);
       setAccordionState('sec-set-notes', 'chev-sec-set-notes', false);
 
+      renderSetBuilderItems();
+      renderSetJokePicker();
+      
       state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
       openAnimatedModal('setModal');
     }
@@ -7001,8 +7068,14 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
     }
 
     function renderSetJokePicker() {
-      const q = (document.getElementById('setPickerSearch').value || '').trim().toLowerCase();
-      const statusFilter = state.setPickerStatusFilter || 'All';
+      const secEl = document.getElementById('sec-set-picker');
+      const pickerEl = document.getElementById('setPickerList');
+      if (secEl && !secEl.classList.contains('is-open')) {
+        state.setPickerShowAll = false;
+        if (pickerEl) pickerEl.innerHTML = '';
+        return;
+      }
+      const q = (document.getElementById('setPickerSearch').value || '').trim().toLowerCase();      const statusFilter = state.setPickerStatusFilter || 'All';
       const tagFilter = state.setPickerTagFilter || 'all';
 
       // 1. Render tap-to-filter Status pills (stage-ready statuses first)
@@ -7075,7 +7148,11 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
         return;
       }
 
-      picker.innerHTML = candidates.map(j => {
+      const limit = (q || state.setPickerShowAll) ? candidates.length : 30;
+      const visible = candidates.slice(0, limit);
+      const moreCount = candidates.length - visible.length;
+
+      picker.innerHTML = visible.map(j => {
         const meta = STATUS_META[j.status] || STATUS_META.Unsorted;
         return `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
@@ -7090,7 +7167,11 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
             <button type="button" onclick="addJokeToSet('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 text-xs font-bold hover:bg-brand-100 shrink-0">+ Add</button>
           </div>
         `;
-      }).join('');
+      }).join('') + (moreCount > 0 ? `
+        <button type="button" onclick="state.setPickerShowAll = true; renderSetJokePicker();" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition">
+          Show ${moreCount} more bits (or type above to search)
+        </button>
+      ` : '');
     }
 
 
@@ -10889,9 +10970,11 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       if (window.visualViewport) {
         const syncViewport = () => {
           const vv = window.visualViewport;
-          document.documentElement.style.setProperty('--vv-height', `${vv.height}px`);
-          document.documentElement.style.setProperty('--vv-top', `${Math.max(0, vv.offsetTop)}px`);
-          document.documentElement.classList.toggle('kb-open', (window.innerHeight - vv.height) > 120);
+          const kbPad = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+          document.documentElement.style.setProperty('--vv-height', `${Math.round(vv.height)}px`);
+          document.documentElement.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+          document.documentElement.style.setProperty('--kb-pad', `${kbPad}px`);
+          document.documentElement.classList.toggle('kb-open', kbPad > 120);
         };
         window.visualViewport.addEventListener('resize', syncViewport);
         window.visualViewport.addEventListener('scroll', syncViewport);
