@@ -5851,11 +5851,53 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       updateWordCountEstimate();
     }
 
+    const EXCLUSIVE_EDITOR_GROUPS = [
+      ['sec-alts', 'sec-perf', 'sec-inspo', 'sec-callbacks', 'sec-notes', 'sec-cut'],
+      ['sec-set-picker', 'sec-set-notes']
+    ];
+    let editorSectionScrollTimer = null;
+
     function toggleEditorSection(secId) {
       const el = document.getElementById(secId);
       if (!el) return;
       const nextOpen = !el.classList.contains('is-open');
+
+      if (editorSectionScrollTimer) {
+        clearTimeout(editorSectionScrollTimer);
+        editorSectionScrollTimer = null;
+      }
+
+      if (nextOpen) {
+        const group = EXCLUSIVE_EDITOR_GROUPS.find(g => g.includes(secId));
+        if (group) {
+          group.forEach(otherId => {
+            if (otherId !== secId) {
+              setAccordionState(otherId, 'chev-' + otherId, false);
+            }
+          });
+        }
+      }
+
       setAccordionState(secId, 'chev-' + secId, nextOpen);
+
+      if (nextOpen) {
+        const scrollWrap = el.closest('#jokeModalScrollBody, #setModal .overflow-y-auto');
+        if (scrollWrap) {
+          editorSectionScrollTimer = setTimeout(() => {
+            editorSectionScrollTimer = null;
+            const modal = scrollWrap.closest('.modal-overlay');
+            if (!modal || modal.classList.contains('hidden') || !el.classList.contains('is-open')) return;
+
+            const card = el.parentElement || el;
+            const wrapRect = scrollWrap.getBoundingClientRect();
+            const cardRect = card.getBoundingClientRect();
+            // Center shorter drawers; align taller drawers cleanly near the top so headers never clip
+            const topGap = Math.max(12, Math.round((wrapRect.height - cardRect.height) / 2));
+            const targetTop = scrollWrap.scrollTop + (cardRect.top - wrapRect.top) - topGap;
+            scrollWrap.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+          }, 280);
+        }
+      }
     }
 
     function bumpJokeTime(deltaSec) {
