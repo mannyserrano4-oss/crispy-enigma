@@ -1747,7 +1747,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           <div id="customSetMinRow" class="hidden mt-2.5 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold text-rose-700 dark:text-rose-300">Custom mins:</span>
-              <input id="editSetCustomMin" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="240" value="45" oninput="handleCustomSetMinInput(this.value)" class="w-20 px-2.5 py-1.5 rounded-lg bg-white dark:bg-brand-900 border border-rose-200 dark:border-rose-500/40 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-rose-400/50" />
+              <input id="editSetCustomMin" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="240" value="45" oninput="handleCustomSetMinInput(this.value)" onblur="finalizeCustomSetMinInput(this)" class="w-20 px-2.5 py-1.5 rounded-lg bg-white dark:bg-brand-900 border border-rose-200 dark:border-rose-500/40 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-rose-400/50" />
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="setCustomMinutesQuick(40)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-brand-900 border border-rose-200 dark:border-rose-500/30 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100">40m</button>
@@ -3178,10 +3178,21 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       return st.allReps === 0 && !joke.lastTestedAt;
     }
 
+    function migrateLegacyLastTestedAt() {
+      let changed = false;
+      state.jokes.forEach(j => {
+        if (!j || (typeof j.lastTestedAt === 'number' && j.lastTestedAt > 0)) return;
+        if (getJokeStats(j).allReps > 0 && typeof j.updatedAt === 'number' && j.updatedAt > 0) {
+          j.lastTestedAt = j.updatedAt;
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
     function getJokeLastTestedAt(joke) {
       if (!joke) return null;
       if (typeof joke.lastTestedAt === 'number' && joke.lastTestedAt > 0) return joke.lastTestedAt;
-      if (getJokeStats(joke).allReps > 0 && typeof joke.updatedAt === 'number') return joke.updatedAt;
       return null;
     }
 
@@ -5102,7 +5113,19 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       return filtered;
     }
 
+    let jokeNavTimer = null;
+
+    function cancelPendingJokeNav() {
+      if (jokeNavTimer) {
+        clearTimeout(jokeNavTimer);
+        jokeNavTimer = null;
+      }
+      const scrollBody = document.getElementById('jokeModalScrollBody');
+      if (scrollBody) scrollBody.style.opacity = '1';
+    }
+
     function openJokeModal(jokeId) {
+      cancelPendingJokeNav();
       stopJokeTimer(false);
       state.editingJokeId = jokeId;
 
@@ -5198,6 +5221,8 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       const modalEl = document.getElementById('jokeModal');
       if (!modalEl || modalEl.classList.contains('hidden')) return;
 
+      cancelPendingJokeNav();
+
       if (!force && isJokeEditorDirty()) {
         showConfirmModal({
           title: 'Unsaved Changes',
@@ -5255,7 +5280,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
     }
 
     function navigateEditingJoke(delta) {
-      if (!state.editingJokeId) return;
+      if (!state.editingJokeId || jokeNavTimer) return;
       const list = getNavigableJokesList();
       const idx = list.findIndex(j => j.id === state.editingJokeId);
       const nextIdx = idx + delta;
@@ -5264,7 +5289,10 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       saveJokeFromModal(true);
       const scrollBody = document.getElementById('jokeModalScrollBody');
       if (scrollBody) scrollBody.style.opacity = '0.35';
-      setTimeout(() => {
+      jokeNavTimer = setTimeout(() => {
+        jokeNavTimer = null;
+        const modalEl = document.getElementById('jokeModal');
+        if (!modalEl || modalEl.classList.contains('hidden')) return;
         openJokeModal(targetId);
         if (scrollBody) scrollBody.style.opacity = '1';
       }, 90);
@@ -5660,9 +5688,33 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
           } else {
             const selFrag = range.extractContents();
             unwrapHighlightInFragment(selFrag);
+
+            // If the collapsed insertion point ended up inside a remaining highlight, step outside it first
+            const remainingHl = findHighlightAncestor(range.startContainer, editor);
+            if (remainingHl) {
+              const afterRange = document.createRange();
+              afterRange.setStart(range.startContainer, range.startOffset);
+              afterRange.setEnd(remainingHl, remainingHl.childNodes.length);
+              const afterFrag = afterRange.extractContents();
+              if (afterFrag.textContent.replace(/\u200B/g, '').length > 0 || afterFrag.querySelector('br, span')) {
+                const hlAfter = remainingHl.cloneNode(false);
+                hlAfter.appendChild(afterFrag);
+                remainingHl.parentNode.insertBefore(hlAfter, remainingHl.nextSibling);
+              }
+              range.setStartAfter(remainingHl);
+              range.collapse(true);
+            }
+
             const firstInserted = selFrag.firstChild;
             const lastInserted = selFrag.lastChild;
             range.insertNode(selFrag);
+
+            [startHl, endHl].forEach(hl => {
+              if (hl && hl.isConnected && hl.textContent.replace(/\u200B/g, '').length === 0 && !hl.querySelector('br, span')) {
+                hl.remove();
+              }
+            });
+
             if (firstInserted && lastInserted) {
               const newRange = document.createRange();
               newRange.setStartBefore(firstInserted);
@@ -5904,9 +5956,21 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
 
     function formatAltField(idx, cmd) {
       const el = document.getElementById(`altEditor_${idx}`);
-      if (el && !el.contains(document.activeElement)) el.focus();
+      if (!el) return;
+      const sel = window.getSelection();
+      const insideAlt = sel && sel.rangeCount > 0 && el.contains(sel.anchorNode) && el.contains(sel.focusNode);
+      if (!insideAlt) {
+        el.focus();
+        if (sel) {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
       document.execCommand(cmd, false, null);
-      if (el) state.editingJokeAlts[idx].body = el.innerHTML;
+      state.editingJokeAlts[idx].body = el.innerHTML;
     }
 
     function promoteAltToMain(idx) {
@@ -6241,6 +6305,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
     }
 
     function jumpToCallbackJoke(targetJokeId) {
+      if (jokeNavTimer) return;
       const target = state.jokes.find(j => j.id === targetJokeId);
       if (!target) {
         showToast('Linked joke was not found', 'warn');
@@ -6250,7 +6315,10 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       const fromId = state.editingJokeId;
       const scrollBody = document.getElementById('jokeModalScrollBody');
       if (scrollBody) scrollBody.style.opacity = '0.35';
-      setTimeout(() => {
+      jokeNavTimer = setTimeout(() => {
+        jokeNavTimer = null;
+        const modalEl = document.getElementById('jokeModal');
+        if (!modalEl || modalEl.classList.contains('hidden')) return;
         openJokeModal(targetJokeId);
         state.callbackJumpReturnId = fromId;
         syncCallbackReturnBar();
@@ -6678,9 +6746,23 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
     function handleCustomSetMinInput(rawVal) {
       const parsed = parseInt(rawVal, 10);
       if (!isNaN(parsed) && parsed > 0) {
-        state.editingSetTargetMin = Math.min(240, parsed);
+        const clamped = Math.min(240, parsed);
+        state.editingSetTargetMin = clamped;
+        const input = document.getElementById('editSetCustomMin');
+        if (input && parsed > 240) input.value = clamped;
         renderSetBuilderClock();
       }
+    }
+
+    function finalizeCustomSetMinInput(inputEl) {
+      if (!inputEl) return;
+      const parsed = parseInt(inputEl.value, 10);
+      const clamped = isNaN(parsed)
+        ? Math.min(240, Math.max(1, parseInt(state.editingSetTargetMin, 10) || 45))
+        : Math.min(240, Math.max(1, parsed));
+      inputEl.value = clamped;
+      state.editingSetTargetMin = clamped;
+      renderSetBuilderClock();
     }
 
     function setCustomMinutesQuick(mins) {
@@ -8979,6 +9061,16 @@ document.addEventListener('visibilitychange', () => {
         showToast('Add at least one association to your chain first!', 'warn');
         return;
       }
+      // Cancel any in-flight AI word leap so it can't tack on a hidden word or lock the input
+      assocChainSessionId++;
+      assocRequestInFlight = false;
+      const input = document.getElementById('assocInput');
+      const submitBtn = document.getElementById('assocSubmitBtn');
+      const hintEl = document.getElementById('assocStatusHint');
+      if (input) input.disabled = false;
+      if (submitBtn) submitBtn.disabled = false;
+      if (hintEl) hintEl.textContent = 'Type your immediate gut reaction & hit Enter';
+
       const chainText = state.assocChain.map(n => n.text).join(' → ');
       document.getElementById('assocSaveTitle').value = `${state.assocChain[0].text} → ${state.assocChain[state.assocChain.length - 1].text}`;
       document.getElementById('assocSaveBody').value = `Word Association Chain:\n${chainText}\n\nPremise Idea: `;
@@ -9084,15 +9176,25 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         }
 
         const firstLine = (bodyLines[0] || '').replace(/^[-*•\d.)\s]+/, '').trim();
-const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+)(.+)$/);
+        const inlineMatch = firstLine.match(/^([^:–—.!?]{2,28}?)(?::\s+|\s+[–—-]\s+)(.+)$/);
+        const inlinePrefix = inlineMatch ? inlineMatch[1].trim() : '';
+        const inlineWords = inlinePrefix ? inlinePrefix.split(/\s+/).filter(Boolean) : [];
+        const looksLikeSentenceStart = /\b(?:said|says|asked|asks|goes|went|like|told|replied|yelled|screamed|whispered|thought|means|meant|is|was|are|were|be|have|has|had|do|does|did|can|could|will|would|should|if|when|so|then|because|that|but|and)$/i.test(inlinePrefix);
+        const isInlineTitle = !!(
+          inlineMatch &&
+          inlineWords.length >= 1 &&
+          inlineWords.length <= 4 &&
+          !/^(premise|note|setup|tag)$/i.test(inlinePrefix) &&
+          !looksLikeSentenceStart
+        );
 
         if (bodyLines.length > 1 && firstLine.length <= 48 && !/[.!?]$/.test(firstLine)) {
           // Case 1: Clean short title on Line 1, transcript on Lines 2+
           title = firstLine.replace(/:\s*$/, '');
           bodyLines = bodyLines.slice(1);
-        } else if (inlineMatch && !/^(premise|note|setup|tag)$/i.test(inlineMatch[1].trim())) {
+        } else if (isInlineTitle) {
           // Case 2: Inline "Title: joke text..." or "Title — joke text..."
-          title = inlineMatch[1].trim();
+          title = inlinePrefix;
           bodyLines[0] = inlineMatch[2].trim();
         } else {
           // Case 3: Plain paragraph — keep full text in transcript, build a clean working title
@@ -10233,9 +10335,12 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
         callbackIds: Array.isArray(j.callbackIds) ? j.callbackIds : [],
         notes: typeof j.notes === 'string' ? j.notes : '',
         pinned: !!j.pinned,
-        lastTestedAt: typeof j.lastTestedAt === 'number' ? j.lastTestedAt : null,
-        updatedAt: typeof j.updatedAt === 'number' ? j.updatedAt : 0
-      };
+        lastTestedAt: (typeof j.lastTestedAt === 'number' && j.lastTestedAt > 0)
+          ? j.lastTestedAt
+          : ((Math.max(0, parseInt(st.worked, 10) || 0) + Math.max(0, parseInt(st.kinda, 10) || 0) + Math.max(0, parseInt(st.bombed, 10) || 0) + Math.max(0, parseInt(st.unrated, 10) || 0)) > 0 && typeof j.updatedAt === 'number' && j.updatedAt > 0
+            ? j.updatedAt
+            : null),
+        updatedAt: typeof j.updatedAt === 'number' ? j.updatedAt : 0      };
     }
     function normalizeImportedSet(s) {
       return {
@@ -10575,8 +10680,11 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       document.getElementById('backupFilenameInput').value = getAutoBackupFilename();
       const mdInput = document.getElementById('mdFilenameInput');
       if (mdInput) mdInput.value = getAutoMarkdownFilename();
+      const didMigrateTested = loadStatus !== 'corrupt' ? migrateLegacyLastTestedAt() : false;
       if (loadStatus !== 'corrupt' && !state.lastBackupAt && !state.backupNudgeDismissedAt) {
         state.backupNudgeDismissedAt = Date.now();
+        saveState();
+      } else if (didMigrateTested) {
         saveState();
       }
       updateBackupNudgeUI();
