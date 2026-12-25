@@ -262,6 +262,44 @@
       transform: translateY(0);
     }
 
+    /* Joke Editor Script Focus Mode (pure visual toggle) */
+    #jokeModal.is-script-focus #jokeModalScrollBody > :not(#jokeScriptCard) {
+      display: none !important;
+    }
+    #jokeModal.is-script-focus #jokeModalScrollBody {
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      overflow: hidden;
+    }
+    #jokeModal.is-script-focus #jokeScriptCard {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    #jokeModal.is-script-focus #editJokeBody {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      font-size: 0.95rem;
+      line-height: 1.65;
+    }
+    #jokeModal.is-script-focus .modal-sheet {
+      height: 92vh;
+    }
+    .kb-open #jokeModal.is-script-focus .modal-sheet {
+      height: calc(var(--vv-height, 100dvh) - var(--sat) - 6px);
+    }
+
+    /* Stage View Lock (hides edit & rep controls on stage) */
+    #stageModal.stage-is-locked .stage-lock-hide {
+      display: none !important;
+    }
+    #stageModal:not(.stage-is-locked) .stage-lock-only {
+      display: none !important;
+    }
+
     /* Smooth Accordion Glide (0fr -> 1fr) */
     .accordion-body {
       display: grid;
@@ -1449,10 +1487,13 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         </div>
 
         <!-- Rich Text Script / Transcript Editor -->
-        <div class="border border-slate-200/80 dark:border-slate-700 rounded-2xl overflow-hidden">
+        <div id="jokeScriptCard" class="border border-slate-200/80 dark:border-slate-700 rounded-2xl overflow-hidden">
           <div class="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200/80 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Script / Transcript</span>
-            <!-- Rich Text Formatting Toolbar (Toggleable Active States) -->
+            <div class="flex items-center justify-between gap-2 w-full sm:w-auto">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Script / Transcript</span>
+              <button type="button" id="scriptFocusBtn" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="toggleScriptFocusMode()" title="Toggle Script Focus Mode" aria-pressed="false" class="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700/80 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition active:scale-95">⤢ Focus</button>
+            </div>
+                        <!-- Rich Text Formatting Toolbar (Toggleable Active States) -->
             <div class="flex items-center gap-1 flex-wrap">
               <button id="btn-bold" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('bold')" title="Bold (Punchline)" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm flex items-center justify-center transition">B</button>
               <button id="btn-italic" type="button" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="execRichCmd('italic')" title="Italic (Inflection / Act-out)" aria-pressed="false" class="rich-btn w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 italic font-serif text-sm flex items-center justify-center transition">I</button>
@@ -1886,12 +1927,13 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         <p id="stageSetMeta" class="text-xs text-slate-400">5m target • 3 bits</p>
       </div>
       <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+        <button type="button" onclick="toggleStageLock()" id="stageLockBtn" title="Lock Stage View (hide edit &amp; rep buttons on stage)" aria-pressed="false" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition active:scale-95">🔓</button>
         <button type="button" onclick="toggleStageCueBanner()" id="stageCueToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold transition">💡 Cue</button>
         <button type="button" onclick="toggleAllStageScripts()" id="stageExpandBtn" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">Expand All</button>
         <button type="button" onclick="toggleStageTimer()" id="stageTimerBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-mono text-base sm:text-lg font-extrabold tracking-tight transition">
           ▶ 00:00
         </button>
-        <button type="button" onclick="resetStageTimer()" title="Reset Timer" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">↺</button>
+        <button type="button" onclick="resetStageTimer()" title="Reset Timer" class="stage-lock-hide px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">↺</button>
       </div>
     </div>
 
@@ -1904,7 +1946,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
           <span class="text-[11px] font-bold uppercase tracking-widest text-amber-300">💡 Memory Cue / Mnemonic</span>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="toggleStageCueOnlyMode()" id="stageCueOnlyBtn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white transition">Cue Only</button>
-            <button type="button" onclick="openStageCueEditor()" id="stageCueEditBtn" class="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-[11px] font-bold text-amber-200 transition">Edit</button>
+            <button type="button" onclick="openStageCueEditor()" id="stageCueEditBtn" class="stage-lock-hide px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-[11px] font-bold text-amber-200 transition">Edit</button>
           </div>
         </div>
         <p id="stageCueDisplay" class="font-display font-bold text-lg sm:text-xl text-amber-100 leading-snug tracking-wide break-words"></p>
@@ -1939,12 +1981,17 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
         <!-- Bottom Stage Save / Exit Bar (Uniform: Close Left, Save & Exit Right) -->
     <div class="px-4 sm:px-5 pt-3.5 sheet-footer-safe border-t border-white/10 bg-[#121126]/95 backdrop-blur-md shrink-0">
-      <div class="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
+      <div class="stage-lock-hide max-w-2xl mx-auto flex items-center justify-between gap-2.5">
         <button type="button" id="stageDiscardBtn" onclick="closeStageModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95">
           Close
         </button>
         <button type="button" id="stageSaveExitBtn" onclick="saveAndCloseStageModal()" class="ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">
           ✓ Save &amp; Exit
+        </button>
+      </div>
+      <div class="stage-lock-only max-w-2xl mx-auto flex items-center justify-center">
+        <button type="button" onclick="toggleStageLock()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition active:scale-95">
+          🔓 Unlock Stage View (Log Reps &amp; Exit)
         </button>
       </div>
     </div>
@@ -5161,10 +5208,47 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       if (scrollBody) scrollBody.style.opacity = '1';
     }
 
+    let scriptFocusMode = false;
+
+    function setScriptFocusMode(on) {
+      scriptFocusMode = !!on;
+      const modal = document.getElementById('jokeModal');
+      if (modal) modal.classList.toggle('is-script-focus', scriptFocusMode);
+      const btn = document.getElementById('scriptFocusBtn');
+      if (btn) {
+        btn.setAttribute('aria-pressed', scriptFocusMode ? 'true' : 'false');
+        btn.textContent = scriptFocusMode ? '⤡ Exit Focus' : '⤢ Focus';
+        btn.className = scriptFocusMode
+          ? 'px-2 py-1 rounded-lg bg-brand-500 text-white text-[11px] font-bold shadow-sm transition active:scale-95'
+          : 'px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700/80 hover:bg-brand-100 dark:hover:bg-brand-500/30 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition active:scale-95';
+      }
+      if (!scriptFocusMode) {
+        const card = document.getElementById('jokeScriptCard');
+        const scrollWrap = document.getElementById('jokeModalScrollBody');
+        if (card && scrollWrap && modal && !modal.classList.contains('hidden')) {
+          requestAnimationFrame(() => {
+            const wrapRect = scrollWrap.getBoundingClientRect();
+            const cardRect = card.getBoundingClientRect();
+            const targetTop = Math.max(0, scrollWrap.scrollTop + (cardRect.top - wrapRect.top) - 14);
+            scrollWrap.scrollTo({ top: targetTop, behavior: 'instant' });
+          });
+        }
+      }
+    }
+
+    function toggleScriptFocusMode() {
+      setScriptFocusMode(!scriptFocusMode);
+      if (scriptFocusMode) {
+        const editor = document.getElementById('editJokeBody');
+        if (editor) editor.focus();
+      }
+    }
+
     function openJokeModal(jokeId, preserveNav = false) {
       cancelPendingJokeNav();
       stopJokeTimer(false);
       if (!preserveNav) {
+        setScriptFocusMode(false);
         jokeNavSnapshotIds = jokeId ? getNavigableJokesList().map(j => j.id) : null;
       }
       state.editingJokeId = jokeId;
@@ -5289,6 +5373,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
 
       stopJokeTimer(false);
       closeAnimatedModal('jokeModal', () => {
+        setScriptFocusMode(false);
         state.editingJokeId = null;
         state.editingJokeInitialSnapshot = null;
         jokeNavSnapshotIds = null;
@@ -7710,6 +7795,7 @@ let stageTargetSec = 300;
         }
       }
 
+      setStageLock(false);
       renderStageSetList();
       cancelStageCueEditor();
       renderStageCueUI();
@@ -7717,6 +7803,33 @@ let stageTargetSec = 300;
       resetStageTimer();
       acquireStageWakeLock();
       openAnimatedModal('stageModal');
+    }
+
+    let stageViewLocked = false;
+
+    function setStageLock(locked) {
+      stageViewLocked = !!locked;
+      const modal = document.getElementById('stageModal');
+      if (modal) modal.classList.toggle('stage-is-locked', stageViewLocked);
+      if (stageViewLocked && !hasPendingStageCueEdit()) {
+        cancelStageCueEditor();
+      }
+      const btn = document.getElementById('stageLockBtn');
+      if (btn) {
+        btn.setAttribute('aria-pressed', stageViewLocked ? 'true' : 'false');
+        btn.textContent = stageViewLocked ? '🔒 Locked' : '🔓';
+        btn.title = stageViewLocked ? 'Unlock Stage View' : 'Lock Stage View (hide edit & rep buttons on stage)';
+        btn.className = stageViewLocked
+          ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm transition active:scale-95'
+          : 'px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition active:scale-95';
+      }
+    }
+
+    function toggleStageLock() {
+      setStageLock(!stageViewLocked);
+      const tc = document.getElementById('toastContainer');
+      if (tc) tc.innerHTML = '';
+      showToast(stageViewLocked ? '🔒 Stage locked — edit & rep buttons hidden' : '🔓 Stage unlocked', 'info');
     }
 
     function getStagePunchUpSummaryCount(jokeId) {
@@ -7801,7 +7914,7 @@ let stageTargetSec = 300;
 
               <!-- Quick Post-Show Rep Tally Bar -->
               ${!isSkipped ? `
-                <div data-stage-rep-bar="${j.id}" class="px-4 py-2 bg-black/25 border-t border-white/5 flex items-center justify-between gap-2">
+                <div data-stage-rep-bar="${j.id}" class="stage-lock-hide px-4 py-2 bg-black/25 border-t border-white/5 flex items-center justify-between gap-2">
                   <span class="stage-rep-label text-[10px] uppercase tracking-wider font-bold ${activeOutcome ? 'text-emerald-300' : 'text-slate-400'}">${activeOutcome ? 'Ready to save ✓' : "Log tonight's rep"}</span>
                   <div class="flex items-center gap-1.5">
                     <button type="button" data-outcome="worked" onclick="logStageRep('${j.id}', 'worked')" class="${getStageRepBtnClasses('worked', activeOutcome === 'worked')}">🔥 <span class="rep-count">${st.worked + (activeOutcome === 'worked' ? 1 : 0)}</span></button>
@@ -7812,7 +7925,7 @@ let stageTargetSec = 300;
               ` : ''}
 
               <!-- Compact On-Stage Actions Row: Punch-Up Note, Swap Bit, Skip Bit -->
-              <div class="px-4 py-2 bg-black/35 border-t border-white/5 flex items-center justify-between gap-2">
+              <div class="stage-lock-hide px-4 py-2 bg-black/35 border-t border-white/5 flex items-center justify-between gap-2">
                 ${!isSkipped ? `
                   <button type="button" id="stagePuBtn_${j.id}" onclick="toggleStagePunchUpDrawer('${j.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition active:scale-95 ${
                     puCount > 0 || isPuOpen
@@ -7834,8 +7947,8 @@ let stageTargetSec = 300;
 
                             <!-- Inline Swap Bit Search Picker (Session Only — Preserves Saved Set) -->
               ${isSwapOpen ? `
-                <div class="px-4 py-3 bg-brand-950/90 border-t border-brand-400/30 space-y-2">
-                  <div class="flex items-center justify-between">
+                <div class="stage-lock-hide px-4 py-3 bg-brand-950/90 border-t border-brand-400/30 space-y-2">
+                                 <div class="flex items-center justify-between">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-brand-300">Swap "${escapeHtml(j.title)}" for tonight:</span>
                     <button type="button" onclick="toggleStageSwapPicker(${i})" class="text-xs text-slate-400 hover:text-white font-bold">✕</button>
                   </div>
@@ -7849,10 +7962,9 @@ let stageTargetSec = 300;
                 </div>
               ` : ''}
 
-              <!-- Inline Per-Joke Punch-Up Drawer (Saves directly into this Joke's punchUps on Save & Exit) -->
+                     <!-- Inline Per-Joke Punch-Up Drawer (Saves directly into this Joke's punchUps on Save & Exit) -->
               ${!isSkipped ? `
-                <div id="stagePunchUpBox_${j.id}" class="${isPuOpen ? '' : 'hidden'} px-4 py-3 bg-emerald-950/40 border-t border-emerald-400/25 space-y-2.5">
-                  <div class="flex items-center justify-between gap-2">
+                <div id="stagePunchUpBox_${j.id}" class="stage-lock-hide ${isPuOpen ? '' : 'hidden'} px-4 py-3 bg-emerald-950/40 border-t border-emerald-400/25 space-y-2.5">         <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">What Punched It Up? (Saves to this joke)</span>
                     <button type="button" onclick="toggleStagePunchUpDrawer('${j.id}')" class="text-xs text-slate-400 hover:text-white font-bold">Done</button>
                   </div>
@@ -7888,8 +8000,8 @@ let stageTargetSec = 300;
       const addCandidates = stageAddBitOpen
         ? state.jokes.filter(c => !stageActiveJokeIds.includes(c.id) && c.status !== 'Retired')
         : [];
-      const addBitHtml = `
-        <div class="pt-1">
+            const addBitHtml = `
+        <div class="stage-lock-hide pt-1">
           ${!stageAddBitOpen ? `
             <button type="button" onclick="toggleStageAddBitPicker()" class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-white/15 hover:border-brand-400/60 bg-white/[0.03] hover:bg-white/[0.06] text-xs font-bold text-slate-300 transition active:scale-95">
               + Add Another Bit You Did Tonight
@@ -7914,8 +8026,7 @@ let stageTargetSec = 300;
 
       // Optional Set-Level Notes card at the bottom of Stage View
       const setNotesHtml = `
-        <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+        <div class="stage-lock-hide rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2.5">          <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">📝 Set Notes (Optional)</span>
             <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 cursor-pointer select-none">
                             <input type="checkbox" ${stagePinNoteDraft ? 'checked' : ''} onchange="stagePinNoteDraft = this.checked; updateStageFooterUI();" class="rounded text-sky-500 focus:ring-sky-500" />
@@ -8393,7 +8504,7 @@ document.addEventListener('visibilitychange', () => {
       stageAddBitOpen = false;
       resetStageTimer();
       releaseStageWakeLock();
-      closeAnimatedModal('stageModal');
+      closeAnimatedModal('stageModal', () => setStageLock(false));
     }
 
     function discardAndCloseStageModal() {
