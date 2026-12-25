@@ -9417,6 +9417,7 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
           case 'strike':
           case 'del': return wrapMd(inner, '~~');
           case 'u': return wrapMd(inner, '__');
+          case 'mark': return wrapMd(inner, '==');
           case 'li': return `- ${inner.trim()}\n`;
           case 'ul':
           case 'ol': return `\n${inner}\n`;
@@ -9503,8 +9504,29 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             lines.push('');
           }
 
-                    if (joke.notes && joke.notes.trim()) {
-            lines.push(`#### Notes / Joke Diary`);
+          const inspoLabels = (joke.inspo?.sources || [])
+            .map(sid => INSPO_SOURCES.find(s => s.id === sid)?.label || sid);
+          const inspoNote = (joke.inspo?.note || '').trim();
+          if (inspoLabels.length > 0 || inspoNote) {
+            lines.push(`#### Inspiration`);
+            const inspoParts = [];
+            if (inspoLabels.length > 0) inspoParts.push(inspoLabels.join(', '));
+            if (inspoNote) inspoParts.push(inspoNote);
+            lines.push(inspoParts.join(' — '));
+            lines.push('');
+          }
+
+          const cbTitles = (joke.callbackIds || [])
+            .map(cid => state.jokes.find(x => x.id === cid)?.title)
+            .filter(Boolean);
+          if (cbTitles.length > 0) {
+            lines.push(`#### Callbacks / Pairs With`);
+            cbTitles.forEach(t => lines.push(`- 🔗 ${t}`));
+            lines.push('');
+          }
+
+          if (joke.notes && joke.notes.trim()) {
+              lines.push(`#### Notes / Joke Diary`);
             lines.push(joke.notes.trim());
             lines.push('');
           }
@@ -9681,8 +9703,29 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             parts.push(`</ul>`);
           }
 
-          if (joke.notes && joke.notes.trim()) {
+          const inspoLabels = (joke.inspo?.sources || [])
+            .map(sid => INSPO_SOURCES.find(s => s.id === sid)?.label || sid);
+          const inspoNote = (joke.inspo?.note || '').trim();
+          if (inspoLabels.length > 0 || inspoNote) {
             parts.push(GAP);
+            const inspoParts = [];
+            if (inspoLabels.length > 0) inspoParts.push(escapeHtml(inspoLabels.join(', ')));
+            if (inspoNote) inspoParts.push(escapeHtml(inspoNote));
+            parts.push(`<h4>Inspiration</h4><p>${inspoParts.join(' — ')}</p>`);
+          }
+
+          const cbTitles = (joke.callbackIds || [])
+            .map(cid => state.jokes.find(x => x.id === cid)?.title)
+            .filter(Boolean);
+          if (cbTitles.length > 0) {
+            parts.push(GAP);
+            parts.push(`<h4>Callbacks / Pairs With</h4><ul>`);
+            cbTitles.forEach(t => parts.push(`<li>🔗 ${escapeHtml(t)}</li>`));
+            parts.push(`</ul>`);
+          }
+
+          if (joke.notes && joke.notes.trim()) {
+                      parts.push(GAP);
             parts.push(`<h4>Notes / Joke Diary</h4><p>${escapeHtml(joke.notes.trim()).replace(/\n/g, '<br>')}</p>`);
           }
 
