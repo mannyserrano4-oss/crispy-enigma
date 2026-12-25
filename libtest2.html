@@ -3322,14 +3322,15 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
         if (sortBy === 'popular') {
           const sa = getJokeStats(a);
           const sb = getJokeStats(b);
-          const aHas = sa.total > 0 ? 1 : 0;
-          const bHas = sb.total > 0 ? 1 : 0;
-          if (aHas !== bHas) return bHas - aHas;
           const scoreA = (sa.worked * 2) + (sa.kinda * 0.5) - (sa.bombed * 0.5);
           const scoreB = (sb.worked * 2) + (sb.kinda * 0.5) - (sb.bombed * 0.5);
+          const tierA = scoreA > 0 ? 2 : (sa.total === 0 ? 1 : 0);
+          const tierB = scoreB > 0 ? 2 : (sb.total === 0 ? 1 : 0);
+          if (tierB !== tierA) return tierB - tierA;
           if (scoreB !== scoreA) return scoreB - scoreA;
           if ((sb.hitRate ?? -1) !== (sa.hitRate ?? -1)) return (sb.hitRate ?? -1) - (sa.hitRate ?? -1);
-          return sb.worked - sa.worked;
+          if (sb.worked !== sa.worked) return sb.worked - sa.worked;
+          return indexMap.get(a.id) - indexMap.get(b.id);
         }
         if (sortBy === 'needsWork') {
           const sa = getJokeStats(a);
@@ -6099,9 +6100,17 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         document.getElementById('perfBarKinda').style.width = '0%';
         document.getElementById('perfBarBombed').style.width = '0%';
       } else {
-        labelEl.textContent = `Worked ${Math.round((st.worked / total) * 100)}% · Kinda ${Math.round((st.kinda / total) * 100)}% · Didn't ${Math.round((st.bombed / total) * 100)}%`;
+        const rawPcts = [st.worked, st.kinda, st.bombed].map(n => (n / total) * 100);
+        const floorPcts = rawPcts.map(Math.floor);
+        const rem = 100 - (floorPcts[0] + floorPcts[1] + floorPcts[2]);
+        rawPcts
+          .map((val, idx) => ({ idx, frac: val - floorPcts[idx] }))
+          .sort((a, b) => b.frac - a.frac)
+          .slice(0, rem)
+          .forEach(item => { floorPcts[item.idx]++; });
+        labelEl.textContent = `Worked ${floorPcts[0]}% · Kinda ${floorPcts[1]}% · Didn't ${floorPcts[2]}%`;
         scoreEl.textContent = `${hitRate}% Hit Rate`;
-        scoreEl.className = `font-mono font-bold ${hitRate >= 70 ? 'text-emerald-600 dark:text-emerald-400' : hitRate >= 40 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`;
+                scoreEl.className = `font-mono font-bold ${hitRate >= 70 ? 'text-emerald-600 dark:text-emerald-400' : hitRate >= 40 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`;
         document.getElementById('perfBarWorked').style.width = `${(st.worked / total) * 100}%`;
         document.getElementById('perfBarKinda').style.width = `${(st.kinda / total) * 100}%`;
         document.getElementById('perfBarBombed').style.width = `${(st.bombed / total) * 100}%`;
@@ -9900,12 +9909,19 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         return;
       }
 
-      const topKillers = [...ratedJokes]
+      const activeRatedJokes = ratedJokes.filter(x => x.joke.status !== 'Retired');
+      const killerConfidence = (st) => (st.worked + st.kinda * 0.5 + 1) / (st.total + 3);
+
+      const topKillers = [...activeRatedJokes]
         .filter(x => x.stats.hitRate >= 70)
-        .sort((a, b) => (b.stats.hitRate - a.stats.hitRate) || (b.stats.worked - a.stats.worked))
+        .sort((a, b) =>
+          (killerConfidence(b.stats) - killerConfidence(a.stats)) ||
+          (b.stats.hitRate - a.stats.hitRate) ||
+          (b.stats.worked - a.stats.worked)
+        )
         .slice(0, 4);
 
-      const needsWork = [...ratedJokes]
+      const needsWork = [...activeRatedJokes]
         .filter(x => x.stats.hitRate < 70)
         .sort((a, b) => (a.stats.hitRate - b.stats.hitRate) || (b.stats.bombed - a.stats.bombed))
         .slice(0, 4);
