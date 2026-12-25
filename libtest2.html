@@ -2710,28 +2710,58 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       }
     }
 
+    let storageCorruptBackupKey = null;
+
+    function downloadCorruptRecoveryFile() {
+      const raw = storageCorruptBackupKey
+        ? localStorage.getItem(storageCorruptBackupKey)
+        : localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        showToast('No raw recovery data found.', 'warn');
+        return;
+      }
+      const blob = new Blob([raw], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ComedyRecovery_${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      showToast('Saved raw recovery file!', 'success');
+    }
+
     function loadState() {
+      let raw = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return false;
+        raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return 'empty';
         const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') throw new Error('Invalid state root');
         if (Array.isArray(saved.jokes)) state.jokes = saved.jokes;
         if (Array.isArray(saved.sets)) state.sets = saved.sets;
-        if (Array.isArray(saved.tags) && saved.tags.length > 0) state.tags = saved.tags;
+        if (Array.isArray(saved.tags)) state.tags = saved.tags;
         if (saved.businessCard) state.businessCard = { ...state.businessCard, ...saved.businessCard };
         if (typeof saved.darkMode === 'boolean') state.darkMode = saved.darkMode;
         if (typeof saved.showSetBanner === 'boolean') state.showSetBanner = saved.showSetBanner;
         if (typeof saved.customApiKey === 'string') state.customApiKey = saved.customApiKey;
         if (saved.collapsedJokeGroups) state.collapsedJokeGroups = saved.collapsedJokeGroups;
-                if (saved.collapsedSetGroups) state.collapsedSetGroups = saved.collapsedSetGroups;
+        if (saved.collapsedSetGroups) state.collapsedSetGroups = saved.collapsedSetGroups;
         if (typeof saved.jokeSortBy === 'string') state.jokeSortBy = saved.jokeSortBy;
         if (typeof saved.lastBackupAt === 'number') state.lastBackupAt = saved.lastBackupAt;
         if (typeof saved.backupNudgeDismissedAt === 'number') state.backupNudgeDismissedAt = saved.backupNudgeDismissedAt;
         if (typeof saved.stageSetsRun === 'number') state.stageSetsRun = Math.max(0, saved.stageSetsRun);
-        return true;
-
+        return 'ok';
       } catch (e) {
-        return false;
+        if (raw) {
+          try {
+            storageCorruptBackupKey = `${STORAGE_KEY}_corrupt_${Date.now()}`;
+            localStorage.setItem(storageCorruptBackupKey, raw);
+          } catch (copyErr) {}
+          return 'corrupt';
+        }
+        return 'empty';
       }
     }
 
@@ -5100,7 +5130,8 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       state.selectedPunchUpFactors = [];
       const puInput = document.getElementById('editJokePunchUpInput');
       if (puInput) puInput.value = '';
-
+      const newTagInput = document.getElementById('editJokeNewTagInput');
+      if (newTagInput) newTagInput.value = '';
       state.editingJokeInspoSources = [...(joke.inspo?.sources || [])];
       const inspoNoteEl = document.getElementById('editJokeInspoNote');
       if (inspoNoteEl) inspoNoteEl.value = joke.inspo?.note || '';
@@ -5142,12 +5173,15 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       updateRichToolbarState();
     }
 
-          function isJokeEditorDirty() {
+    function isJokeEditorDirty() {
       if (jokeTimerInterval) return true;
+      const pendingPunchUp = (document.getElementById('editJokePunchUpInput')?.value || '').trim();
+      const pendingFactors = (state.selectedPunchUpFactors || []).length > 0;
+      const pendingTag = (document.getElementById('editJokeNewTagInput')?.value || '').trim();
+      if (pendingPunchUp || pendingFactors || pendingTag) return true;
       if (!state.editingJokeInitialSnapshot) return false;
       return JSON.stringify(getJokeEditorDraftData()) !== state.editingJokeInitialSnapshot;
     }
-
     function closeJokeModal(force = false) {
       const modalEl = document.getElementById('jokeModal');
       if (!modalEl || modalEl.classList.contains('hidden')) return;
@@ -5793,16 +5827,16 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       renderEditingJokeTags();
     }
 
-    function createAndAttachTag() {
+    function createAndAttachTag(silent = false) {
       const input = document.getElementById('editJokeNewTagInput');
-      const name = input.value.trim();
+      const name = (input?.value || '').trim();
       if (!name) return;
       let existing = state.tags.find(t => t.name.toLowerCase() === name.toLowerCase());
       if (!existing) {
         existing = { id: uid('t'), name, color: getNextAutoTagColor() };
         state.tags.push(existing);
         saveState();
-        showToast(`Created tag "${name}" with auto-color`, 'success');
+        if (!silent) showToast(`Created tag "${name}" with auto-color`, 'success');
       }
       if (!state.editingJokeTags.includes(existing.id)) {
         state.editingJokeTags.push(existing.id);
@@ -5810,7 +5844,6 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       input.value = '';
       renderEditingJokeTags();
     }
-
     // Alternate Jokes & Endings inside Joke Editor
     function renderEditingJokeAlts() {
       const listEl = document.getElementById('editJokeAltsList');
@@ -6260,8 +6293,26 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       if (!silent && modalEl && !modalEl.classList.contains('is-open')) return;
 
       if (jokeTimerInterval) stopJokeTimer(true);
-      const draft = getJokeEditorDraftData();
-      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
+
+      // Commit any typed new tag or punch-up text/chips so tapping Save Joke never drops them
+      const pendingTagEl = document.getElementById('editJokeNewTagInput');
+      if (pendingTagEl && pendingTagEl.value.trim()) {
+        createAndAttachTag(true);
+      }
+      const pendingPuEl = document.getElementById('editJokePunchUpInput');
+      if ((pendingPuEl && pendingPuEl.value.trim()) || (state.selectedPunchUpFactors && state.selectedPunchUpFactors.length > 0)) {
+        const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        state.editingJokePunchUps.unshift({
+          id: uid('pu'),
+          factors: [...(state.selectedPunchUpFactors || [])],
+          note: (pendingPuEl?.value || '').trim(),
+          date: dateStr
+        });
+        if (pendingPuEl) pendingPuEl.value = '';
+        state.selectedPunchUpFactors = [];
+      }
+
+      const draft = getJokeEditorDraftData();      const existingIdx = state.editingJokeId ? state.jokes.findIndex(j => j.id === state.editingJokeId) : -1;
       const existingJoke = existingIdx !== -1 ? state.jokes[existingIdx] : null;
       const hasChanges = !existingJoke || JSON.stringify(draft) !== state.editingJokeInitialSnapshot;
 
@@ -6545,6 +6596,7 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
       const builderList = document.getElementById('setBuilderItems');
       if (builderList) {
         builderList.classList.remove('is-reordering');
+        builderList.style.pointerEvents = '';
         builderList.querySelectorAll('.set-drag-row').forEach(r => {
           r.classList.remove('is-dragging-source');
           r.style.transform = '';
@@ -7060,27 +7112,33 @@ const jokes = (set.jokeIds || []).map(id => state.jokes.find(j => j.id === id)).
       window.removeEventListener('touchmove', preventTouchScrollDuringSetDrag);
       document.body.style.userSelect = '';
 
-            // Smoothly glide the floating card right into the dashed landing slot
+      // Commit new order immediately so tapping Save Set or Stage View right away keeps it
+      const didMove = sess.targetIdx !== sess.fromIdx;
+      if (didMove) {
+        const [moved] = state.editingSetJokeIds.splice(sess.fromIdx, 1);
+        state.editingSetJokeIds.splice(sess.targetIdx, 0, moved);
+      }
+
+      // Smoothly glide the floating card right into the dashed landing slot
       const destTop = sess.landingTops[sess.targetIdx] - (sess.scrollEl ? sess.scrollEl.scrollTop : 0);
       sess.ghost.classList.remove('is-lifted');
       sess.ghost.classList.add('is-settling');
       sess.ghost.style.top = `${destTop}px`;
       sess.ghost.style.left = `${sess.initialLeft}px`;
+      sess.listEl.style.pointerEvents = 'none';
 
       setDragSettleTimer = setTimeout(() => {
         setDragSettleTimer = null;
         sess.ghost.remove();
         sess.listEl.classList.remove('is-reordering');
+        sess.listEl.style.pointerEvents = '';
         sess.rowEl.classList.remove('is-dragging-source');
         sess.rows.forEach(r => { r.style.transform = ''; });
 
-        if (sess.targetIdx !== sess.fromIdx) {
-          const [moved] = state.editingSetJokeIds.splice(sess.fromIdx, 1);
-          state.editingSetJokeIds.splice(sess.targetIdx, 0, moved);
+        if (didMove) {
           renderSetBuilderItems();
         }
-      }, 190);
-    }
+      }, 190);    }
 
 
 
@@ -7289,15 +7347,17 @@ let stageTargetSec = 300;
     let stageSetNotesDraft = '';
     let stagePinNoteDraft = false;
 
-      let stageInitialSetNotes = '';
-  let stageInitialPinNote = false;
+    let stageInitialSetNotes = '';
+    let stageInitialPinNote = false;
+    let stageInitialJokeIds = [];
+    let stageOpenedFromSetBuilder = false;
+    let stageSetBuilderHadUnsavedNotes = false;
 
-  function isStageSetNotesDirty() {
-    const curNotes = (stageSetNotesDraft || '').trim();
-    const curPin = !!(stagePinNoteDraft && curNotes);
-    return curNotes !== stageInitialSetNotes || curPin !== stageInitialPinNote;
-  }
-
+    function isStageSetNotesDirty() {
+      const curNotes = (stageSetNotesDraft || '').trim();
+      const curPin = !!(stagePinNoteDraft && curNotes);
+      return curNotes !== stageInitialSetNotes || curPin !== stageInitialPinNote;
+    }
     function generateSetCueInitials(targetInputId, jokeIds) {
       const jokes = (jokeIds || []).map(id => state.jokes.find(j => j.id === id)).filter(Boolean);
       if (jokes.length === 0) {
@@ -7321,7 +7381,8 @@ let stageTargetSec = 300;
       if (!set) return;
       openStageViewWithData(
         set.id, set.title, set.targetMinutes || 5, set.jokeIds || [],
-        set.cuePhrase || '', set.segues || {}, set.setNotes || '', !!set.pinSetNote
+        set.cuePhrase || '', set.segues || {}, set.setNotes || '', !!set.pinSetNote,
+        false, false
       );
     }
 
@@ -7329,17 +7390,27 @@ let stageTargetSec = 300;
       const title = document.getElementById('editSetTitle').value.trim() || `${document.getElementById('editSetVibe').value} ${state.editingSetTargetMin}`;
       const cue = (document.getElementById('editSetCue').value || '').trim();
       const notes = (document.getElementById('editSetNotes')?.value || '').trim();
-      const pinned = !!(document.getElementById('editSetPinNote')?.checked);
+      const pinned = !!(document.getElementById('editSetPinNote')?.checked && notes);
+      const savedSet = state.editingSetId ? state.sets.find(s => s.id === state.editingSetId) : null;
+      const savedNotes = (savedSet?.setNotes || '').trim();
+      const savedPin = !!(savedSet?.pinSetNote && savedNotes);
+      const hasUnsavedBuilderNotes = !savedSet || notes !== savedNotes || pinned !== savedPin;
+
       openStageViewWithData(
         state.editingSetId, title, state.editingSetTargetMin || 5, state.editingSetJokeIds,
-        cue, state.editingSetSegues || {}, notes, pinned
+        cue, state.editingSetSegues || {}, notes, pinned,
+        true, hasUnsavedBuilderNotes
       );
     }
 
-    function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '', segues = {}, setNotes = '', pinSetNote = false) {
+    function openStageViewWithData(setId, title, targetMinutes, jokeIds, cuePhrase = '', segues = {}, setNotes = '', pinSetNote = false, fromSetBuilder = false, setBuilderHadUnsavedNotes = false) {
       stageActiveSetId = setId || null;
       stageActiveJokeIds = [...(jokeIds || [])].filter(id => state.jokes.some(j => j.id === id));
-      stageActiveTargetMin = parseInt(targetMinutes, 10) || 5;      stageActiveSegues = { ...(segues || {}) };
+      stageInitialJokeIds = [...stageActiveJokeIds];
+      stageOpenedFromSetBuilder = !!fromSetBuilder;
+      stageSetBuilderHadUnsavedNotes = !!setBuilderHadUnsavedNotes;
+      stageActiveTargetMin = parseInt(targetMinutes, 10) || 5;
+      stageActiveSegues = { ...(segues || {}) };
       stageCurrentCue = (cuePhrase || '').trim();
       stageCueVisible = stageCurrentCue.length > 0;
       stageCueOnlyMode = false;
@@ -7355,9 +7426,8 @@ let stageTargetSec = 300;
       stageSetNotesDraft = (setNotes || '').trim();
       stagePinNoteDraft = !!(pinSetNote && stageSetNotesDraft);
 
-          stageInitialSetNotes = stageSetNotesDraft;
-    stageInitialPinNote = stagePinNoteDraft;
-
+      stageInitialSetNotes = stageSetNotesDraft;
+      stageInitialPinNote = stagePinNoteDraft;
       stageTargetSec = Math.max(60, stageActiveTargetMin * 60);
       stageAllExpanded = false;
       document.getElementById('stageExpandBtn').textContent = 'Expand All';
@@ -7762,10 +7832,10 @@ let stageTargetSec = 300;
       const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
       const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
       const skippedCount = Object.keys(stageSkippedIds || {}).length;
+      const lineupChanged = JSON.stringify(stageActiveJokeIds || []) !== JSON.stringify(stageInitialJokeIds || []);
       const hasTimerActivity = stageElapsedSec > 0 || !!stageTimerInterval;
-      return ratedCount > 0 || noteCount > 0 || skippedCount > 0 || hasTimerActivity || isStageSetNotesDirty();
+      return ratedCount > 0 || noteCount > 0 || skippedCount > 0 || lineupChanged || hasTimerActivity || isStageSetNotesDirty();
     }
-
     function updateStageFooterUI() {
       const ratedCount = Object.keys(stageSessionReps || {}).filter(id => !stageSkippedIds[id]).length;
       const noteCount = Object.keys(stageSessionPunchUps || {}).filter(id => !stageSkippedIds[id] && getStagePunchUpSummaryCount(id) > 0).length;
@@ -8104,14 +8174,18 @@ document.addEventListener('visibilitychange', () => {
         state.stageSetsRun = (parseInt(state.stageSetsRun, 10) || 0) + 1;
       }
 
-      // Save Set-level notes, Stage View pin & per-set run count back to the Set
+      // Save Set-level notes only if they weren't an unsaved draft from Set Builder
       const cleanSetNotes = (stageSetNotesDraft || '').trim();
       const cleanPin = !!(stagePinNoteDraft && cleanSetNotes);
-            if (stageActiveSetId) {
+      const shouldPersistSetNotes = !stageOpenedFromSetBuilder || (!stageSetBuilderHadUnsavedNotes && isStageSetNotesDirty());
+
+      if (stageActiveSetId) {
         const setObj = state.sets.find(s => s.id === stageActiveSetId);
         if (setObj) {
-          setObj.setNotes = cleanSetNotes;
-          setObj.pinSetNote = cleanPin;
+          if (shouldPersistSetNotes) {
+            setObj.setNotes = cleanSetNotes;
+            setObj.pinSetNote = cleanPin;
+          }
           if (performedIds.length > 0) {
             setObj.timesRun = (setObj.timesRun || 0) + 1;
           }
@@ -8120,20 +8194,19 @@ document.addEventListener('visibilitychange', () => {
       }
 
       const setModalEl = document.getElementById('setModal');
-          if (setModalEl && !setModalEl.classList.contains('hidden')) {
-      const wasClean = !isSetEditorDirty();
-      const notesEl = document.getElementById('editSetNotes');
-      const pinEl = document.getElementById('editSetPinNote');
-      if (notesEl) notesEl.value = cleanSetNotes;
-      if (pinEl) pinEl.checked = cleanPin;
-      if (wasClean && stageActiveSetId && stageActiveSetId === state.editingSetId) {
-        state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
+      if (setModalEl && !setModalEl.classList.contains('hidden')) {
+        const wasClean = !isSetEditorDirty();
+        const notesEl = document.getElementById('editSetNotes');
+        const pinEl = document.getElementById('editSetPinNote');
+        if (notesEl) notesEl.value = cleanSetNotes;
+        if (pinEl) pinEl.checked = cleanPin;
+        if (shouldPersistSetNotes && wasClean && stageActiveSetId && stageActiveSetId === state.editingSetId) {
+          state.editingSetInitialSnapshot = JSON.stringify(getSetEditorDraftData());
+        }
+        syncSetNotesBadge();
+        renderSetBuilderItems();
+        renderSetJokePicker();
       }
-      syncSetNotesBadge();
-      renderSetBuilderItems();
-      renderSetJokePicker();
-    }
-
       saveState();
 
       if (state.activeTab === 'jokes') renderJokesView();
@@ -9826,8 +9899,22 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       renderAnalyticsDashboard();
     }
 
-        let qrUpdateTimer = null;
+    let qrUpdateTimer = null;
     let businessCardSaveTimer = null;
+    let businessCardSavePending = false;
+
+    function flushPendingBusinessCardSave() {
+      if (!businessCardSavePending) return;
+      clearTimeout(businessCardSaveTimer);
+      businessCardSaveTimer = null;
+      businessCardSavePending = false;
+      saveState();
+    }
+
+    window.addEventListener('pagehide', flushPendingBusinessCardSave);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingBusinessCardSave();
+    });
 
     function updateBusinessCard() {
       const nextName = document.getElementById('qrNameInput').value;
@@ -9844,8 +9931,10 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
       if (previewName) previewName.textContent = nextName || 'Your Stage Name';
       if (previewTagline) previewTagline.textContent = nextTagline || '';
 
+      businessCardSavePending = true;
       clearTimeout(businessCardSaveTimer);
       businessCardSaveTimer = setTimeout(() => {
+        businessCardSavePending = false;
         saveState();
       }, 250);
 
@@ -9856,7 +9945,6 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
         }, 280);
       }
     }
-
     function renderQRPreview(elementId, size) {
       const box = document.getElementById(elementId);
       if (!box) return;
@@ -10217,9 +10305,15 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
                 state.jokes = rawJokes.map(j => normalizeImportedJoke(j, tagIdRemap));
         state.sets = rawSets.map(normalizeImportedSet);
         if (data.businessCard && typeof data.businessCard === 'object') {
+          const prevUrl = (state.businessCard.url || '').trim();
+          const nextUrl = (data.businessCard.url || '').trim();
           state.businessCard = { ...state.businessCard, ...data.businessCard };
-        }
-        if (typeof data.stageSetsRun === 'number') {
+          const cacheMismatch = state.businessCard.cachedQrForUrl && state.businessCard.cachedQrForUrl !== nextUrl;
+          if ((nextUrl !== prevUrl && !data.businessCard.cachedQrDataUrl) || cacheMismatch) {
+            state.businessCard.cachedQrDataUrl = '';
+            state.businessCard.cachedQrForUrl = '';
+          }
+        }        if (typeof data.stageSetsRun === 'number') {
           state.stageSetsRun = Math.max(0, data.stageSetsRun);
         }
         saveState();
@@ -10254,10 +10348,53 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
           state.jokes.push(incoming);
           addedCount++;
         } else {
-          const localTime = Number(state.jokes[existingIdx].updatedAt) || 0;
+          const local = state.jokes[existingIdx];
+          const localTime = Number(local.updatedAt) || 0;
           const incomingTime = Number(incoming.updatedAt) || 0;
-          if (incomingTime > localTime) {
-            state.jokes[existingIdx] = incoming;
+          const incomingNewer = incomingTime > localTime;
+          const base = incomingNewer ? incoming : local;
+          const other = incomingNewer ? local : incoming;
+
+          // Keep the highest rep counts from either device (idempotent if re-imported)
+          const ls = getJokeStats(local);
+          const is = getJokeStats(incoming);
+          const mergedStats = {
+            worked: Math.max(ls.worked, is.worked),
+            kinda: Math.max(ls.kinda, is.kinda),
+            bombed: Math.max(ls.bombed, is.bombed),
+            unrated: Math.max(ls.unrated, is.unrated)
+          };
+          const statsImproved =
+            mergedStats.worked !== ls.worked ||
+            mergedStats.kinda !== ls.kinda ||
+            mergedStats.bombed !== ls.bombed ||
+            mergedStats.unrated !== ls.unrated;
+
+          // Keep the most recent performance timestamp
+          const localTested = Number(local.lastTestedAt) || 0;
+          const incomingTested = Number(incoming.lastTestedAt) || 0;
+          const mergedLastTestedAt = Math.max(localTested, incomingTested) || null;
+          const testedImproved = mergedLastTestedAt !== (local.lastTestedAt || null);
+
+          // Combine unique Punch-Up notes by ID so neither device loses logged cues
+          const seenPu = new Set();
+          const mergedPunchUps = [];
+          [...(base.punchUps || []), ...(other.punchUps || [])].forEach(pu => {
+            if (!pu || typeof pu !== 'object') return;
+            const key = pu.id || `${pu.date || ''}|${pu.note || ''}|${(pu.factors || []).join(',')}`;
+            if (seenPu.has(key)) return;
+            seenPu.add(key);
+            mergedPunchUps.push({ ...pu, factors: [...(pu.factors || [])] });
+          });
+          const punchUpsImproved = mergedPunchUps.length > (local.punchUps || []).length;
+
+          if (incomingNewer || statsImproved || testedImproved || punchUpsImproved) {
+            state.jokes[existingIdx] = {
+              ...base,
+              stats: mergedStats,
+              lastTestedAt: mergedLastTestedAt,
+              punchUps: mergedPunchUps
+            };
             updatedCount++;
           }
         }
@@ -10270,15 +10407,20 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
           state.sets.push(incoming);
           addedCount++;
         } else {
-          const localTime = Number(state.sets[existingIdx].updatedAt) || 0;
+          const local = state.sets[existingIdx];
+          const localTime = Number(local.updatedAt) || 0;
           const incomingTime = Number(incoming.updatedAt) || 0;
-          if (incomingTime > localTime) {
-            state.sets[existingIdx] = incoming;
+          const incomingNewer = incomingTime > localTime;
+          const mergedTimesRun = Math.max(local.timesRun || 0, incoming.timesRun || 0);
+          if (incomingNewer || mergedTimesRun !== (local.timesRun || 0)) {
+            state.sets[existingIdx] = {
+              ...(incomingNewer ? incoming : local),
+              timesRun: mergedTimesRun
+            };
             updatedCount++;
           }
         }
       });
-
       if (data.businessCard && typeof data.businessCard === 'object') {
         const isDefaultName = !state.businessCard.name || state.businessCard.name === 'Your Stage Name';
         const isDefaultUrl = !state.businessCard.url || state.businessCard.url === 'https://instagram.com/yourcomedyhandle';
@@ -10407,25 +10549,46 @@ const inlineMatch = firstLine.match(/^([^:–—]{2,40}?)(?::\s+|\s+[–—-]\s+
        12. INITIALIZATION ON LOAD
     ========================================================================= */
     window.addEventListener('DOMContentLoaded', () => {
-      const hadSaved = loadState();
-      if (!hadSaved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            const loadStatus = loadState();
+      if (loadStatus === 'empty' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         state.darkMode = true;
       }
       applyTheme();
-            if (state.customApiKey) {
+      if (state.customApiKey) {
         document.getElementById('customApiKeyInput').value = state.customApiKey;
       }
       syncAiControlsVisibility();
-            document.getElementById('backupFilenameInput').value = getAutoBackupFilename();
+      document.getElementById('backupFilenameInput').value = getAutoBackupFilename();
       const mdInput = document.getElementById('mdFilenameInput');
       if (mdInput) mdInput.value = getAutoMarkdownFilename();
-      if (!state.lastBackupAt && !state.backupNudgeDismissedAt) {
+      if (loadStatus !== 'corrupt' && !state.lastBackupAt && !state.backupNudgeDismissedAt) {
         state.backupNudgeDismissedAt = Date.now();
         saveState();
       }
       updateBackupNudgeUI();
       renderJokesView();
 
+      if (loadStatus === 'corrupt') {
+        showConfirmModal({
+          title: 'Saved Data Needs Recovery',
+          message: 'Your local library file could not be read, so we paused auto-saving and set aside a copy of the raw data. Download it now or restore from a JSON backup.',
+          buttons: [
+            {
+              label: 'Download Raw File',
+              className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950',
+              onClick: () => downloadCorruptRecoveryFile()
+            },
+            {
+              label: 'Import Backup',
+              className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-500 text-white',
+              onClick: () => {
+                switchTab('more');
+                setAccordionState('panel-backup', 'chevron-panel-backup', true);
+              }
+            }
+          ]
+        });
+      }
       if (window.visualViewport) {
         const syncViewport = () => {
           const vv = window.visualViewport;
