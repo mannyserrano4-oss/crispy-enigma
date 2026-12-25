@@ -287,6 +287,9 @@
       font-size: 0.95rem;
       line-height: 1.65;
     }
+    #jokeModal.is-script-focus {
+      background-color: #0E0D1B !important;
+    }
     #jokeModal.is-script-focus .modal-sheet {
       height: 92vh;
     }
@@ -3071,12 +3074,37 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
     const modalCloseTimers = {};
 
+    let bodyScrollLocked = false;
+    let savedBodyScrollY = 0;
+
     function syncBodyScrollLock() {
-      const ids = ['jokeModal', 'setModal', 'stageModal', 'qrStageModal', 'confirmModal', 'quickThoughtModal', 'quickMicModal', 'sortInboxModal'];      const anyOpen = ids.some(id => {
+      const ids = ['jokeModal', 'setModal', 'stageModal', 'qrStageModal', 'confirmModal', 'quickThoughtModal', 'quickMicModal', 'sortInboxModal'];
+      const anyOpen = ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden') && el.classList.contains('is-open');
       });
-      document.body.style.overflow = anyOpen ? 'hidden' : '';
+
+      if (anyOpen && !bodyScrollLocked) {
+        savedBodyScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+        bodyScrollLocked = true;
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${savedBodyScrollY}px`;
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+      } else if (!anyOpen && bodyScrollLocked) {
+        bodyScrollLocked = false;
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        window.scrollTo(0, savedBodyScrollY);
+      }
     }
 
     function openAnimatedModal(id) {
@@ -3313,7 +3341,12 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       });
 
       if (prevTab !== tab) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        savedBodyScrollY = 0;
+        if (bodyScrollLocked) {
+          document.body.style.top = '0px';
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
       }
 
       const subtitles = {
