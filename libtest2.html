@@ -51,8 +51,23 @@
     };
   </script>
 
-  <!-- QR Code Library -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+  <!-- Apply saved Light/Dark background immediately before paint to reduce launch flash -->
+  <script>
+    try {
+      const s = JSON.parse(localStorage.getItem('jokeLibraryPWA_state_v1') || 'null');
+      const isDark = (s && typeof s.darkMode === 'boolean')
+        ? s.darkMode
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        const m = document.getElementById('themeColorMeta');
+        if (m) m.setAttribute('content', '#0E0D1B');
+      }
+    } catch (e) {}
+  </script>
+
+  <!-- QR Code Library (deferred so it doesn't block app startup) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
   <style>
     /* Safe area & mobile scroll optimization */
@@ -60,6 +75,8 @@
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
     }
+    html { background-color: #F5F4FA; }
+    html.dark { background-color: #0E0D1B; }
 
     .hidden {
       display: none !important;
