@@ -5139,6 +5139,14 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
     }
 
     let jokeNavTimer = null;
+    let jokeNavSnapshotIds = null;
+
+    function getActiveNavJokeIds() {
+      const ids = Array.isArray(jokeNavSnapshotIds)
+        ? jokeNavSnapshotIds
+        : getNavigableJokesList().map(j => j.id);
+      return ids.filter(id => state.jokes.some(j => j.id === id));
+    }
 
     function cancelPendingJokeNav() {
       if (jokeNavTimer) {
@@ -5149,9 +5157,12 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
       if (scrollBody) scrollBody.style.opacity = '1';
     }
 
-    function openJokeModal(jokeId) {
+    function openJokeModal(jokeId, preserveNav = false) {
       cancelPendingJokeNav();
       stopJokeTimer(false);
+      if (!preserveNav) {
+        jokeNavSnapshotIds = jokeId ? getNavigableJokesList().map(j => j.id) : null;
+      }
       state.editingJokeId = jokeId;
 
       const isNew = !jokeId;
@@ -5276,6 +5287,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       closeAnimatedModal('jokeModal', () => {
         state.editingJokeId = null;
         state.editingJokeInitialSnapshot = null;
+        jokeNavSnapshotIds = null;
         state.callbackJumpReturnId = null;
         syncCallbackReturnBar();
         lastEditorRange = null;
@@ -5291,9 +5303,9 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         navWrap.classList.remove('flex');
         return;
       }
-      const list = getNavigableJokesList();
-      const idx = list.findIndex(j => j.id === state.editingJokeId);
-      if (idx === -1 || list.length <= 1) {
+      const ids = getActiveNavJokeIds();
+      const idx = ids.indexOf(state.editingJokeId);
+      if (idx === -1 || ids.length <= 1) {
         navWrap.classList.add('hidden');
         navWrap.classList.remove('flex');
         return;
@@ -5301,16 +5313,16 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
       navWrap.classList.remove('hidden');
       navWrap.classList.add('flex');
       prevBtn.disabled = idx <= 0;
-      nextBtn.disabled = idx >= list.length - 1;
+      nextBtn.disabled = idx >= ids.length - 1;
     }
 
     function navigateEditingJoke(delta) {
       if (!state.editingJokeId || jokeNavTimer) return;
-      const list = getNavigableJokesList();
-      const idx = list.findIndex(j => j.id === state.editingJokeId);
+      const ids = getActiveNavJokeIds();
+      const idx = ids.indexOf(state.editingJokeId);
       const nextIdx = idx + delta;
-      if (nextIdx < 0 || nextIdx >= list.length) return;
-      const targetId = list[nextIdx].id;
+      if (nextIdx < 0 || nextIdx >= ids.length) return;
+      const targetId = ids[nextIdx];
       saveJokeFromModal(true);
       const scrollBody = document.getElementById('jokeModalScrollBody');
       if (scrollBody) scrollBody.style.opacity = '0.35';
@@ -5318,7 +5330,7 @@ state.editingJokeInitialSnapshot = JSON.stringify(getJokeEditorDraftData());
         jokeNavTimer = null;
         const modalEl = document.getElementById('jokeModal');
         if (!modalEl || modalEl.classList.contains('hidden')) return;
-        openJokeModal(targetId);
+        openJokeModal(targetId, true);
         if (scrollBody) scrollBody.style.opacity = '1';
       }, 90);
     }
@@ -9962,17 +9974,21 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       const container = document.getElementById('analyticsDashboardBody');
       if (!container) return;
 
-      let totalWorked = 0, totalKinda = 0, totalBombed = 0, totalUnrated = 0;
+      let totalReps = 0;
+      let activeWorked = 0, activeKinda = 0, activeBombed = 0, activeUnrated = 0;
       const factorCounts = {};
       const inspoMap = {};
       const ratedJokes = [];
 
       state.jokes.forEach(j => {
         const st = getJokeStats(j);
-        totalWorked += st.worked;
-        totalKinda += st.kinda;
-        totalBombed += st.bombed;
-        totalUnrated += st.unrated;
+        totalReps += st.allReps;
+        if (j.status !== 'Retired') {
+          activeWorked += st.worked;
+          activeKinda += st.kinda;
+          activeBombed += st.bombed;
+          activeUnrated += st.unrated;
+        }
         if (st.total > 0) ratedJokes.push({ joke: j, stats: st });
 
         (j.punchUps || []).forEach(pu => {
@@ -9991,10 +10007,9 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
         });
       });
 
-      const totalRatedReps = totalWorked + totalKinda + totalBombed;
-      const totalReps = totalRatedReps + totalUnrated;
-      const overallHitRate = totalRatedReps > 0
-        ? `${Math.round(((totalWorked + totalKinda * 0.5) / totalRatedReps) * 100)}%`
+      const activeRatedReps = activeWorked + activeKinda + activeBombed;
+      const overallHitRate = activeRatedReps > 0
+        ? `${Math.round(((activeWorked + activeKinda * 0.5) / activeRatedReps) * 100)}%`
         : '—';
 
       const topInspos = Object.entries(inspoMap)
@@ -10057,13 +10072,13 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
             <div class="font-display font-bold text-xl text-slate-900 dark:text-white">${totalReps}</div>
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">🎯 Joke Reps</div>
           </div>
-          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/30 text-center">
+             <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/30 text-center">
             <div class="font-display font-bold text-xl text-emerald-700 dark:text-emerald-300">${overallHitRate}</div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">Hit Rate</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">Active Hit Rate</div>
           </div>
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-center">
-            <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-7">🔥${totalWorked} 😐${totalKinda} 💀${totalBombed}${totalUnrated > 0 ? ` 🎤${totalUnrated}` : ''}</div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Breakdown</div>
+            <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-7">🔥${activeWorked} 😐${activeKinda} 💀${activeBombed}${activeUnrated > 0 ? ` 🎤${activeUnrated}` : ''}</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Active Breakdown</div>
           </div>
         </div>
 
