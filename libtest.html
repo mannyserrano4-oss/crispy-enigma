@@ -2685,13 +2685,20 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
 
       importQueue: []
     };
-
     // Automatic localStorage persistence so your jokes stay saved on iPhone / GitHub Pages
-        let lastStorageErrorToastAt = 0;
+    let lastStorageErrorToastAt = 0;
+    let autoSavePaused = false;
 
     function saveState() {
-      const buildSnapshot = (includeQrCache = true) => ({
-        jokes: state.jokes,
+      if (autoSavePaused) {
+        const now = Date.now();
+        if (now - lastStorageErrorToastAt > 6000 && typeof showToast === 'function') {
+          lastStorageErrorToastAt = now;
+          showToast('Recovery mode: auto-save paused until you import a backup.', 'warn');
+        }
+        return false;
+      }
+      const buildSnapshot = (includeQrCache = true) => ({        jokes: state.jokes,
         sets: state.sets,
         tags: state.tags,
         businessCard: includeQrCache
@@ -3521,7 +3528,7 @@ Why does self-checkout accuse me of theft when I just set my keys down?" class="
               <button type="button" onclick="onJokeSortChange('default')" class="text-xs font-semibold text-brand-500 hover:underline shrink-0">Reset</button>
             </div>
             <div class="p-2.5 sm:p-3 space-y-2.5 bg-slate-50/70 dark:bg-brand-950/50">
-              ${filtered.map(joke => renderJokeRowHTML(joke)).join('')}
+              ${filtered.map(joke => renderJokeRowHTML(joke, 'sorted_')).join('')}
             </div>
           </div>
         `;
@@ -10521,9 +10528,9 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       const rawJokes = Array.isArray(data.jokes) ? data.jokes.filter(j => j && typeof j === 'object') : [];
       const rawSets = Array.isArray(data.sets) ? data.sets.filter(s => s && typeof s === 'object') : [];
       const safeTagColor = (c) => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c.trim())) ? c.trim() : getNextAutoTagColor();
+      autoSavePaused = false;
 
-      if (mode === 'replace') {
-        const tagIdRemap = {};
+      if (mode === 'replace') {        const tagIdRemap = {};
         if (Array.isArray(data.tags)) {
           const cleanTags = [];
           const seenNames = new Map();
@@ -10809,18 +10816,28 @@ My dad still grips the passenger door handle like I'm drifting through a canyon 
       renderJokesView();
 
       if (loadStatus === 'corrupt') {
+        autoSavePaused = true;
         showConfirmModal({
           title: 'Saved Data Needs Recovery',
-          message: 'Your local library file could not be read, so we paused auto-saving and set aside a copy of the raw data. Download it now or restore from a JSON backup.',
+          message: 'Your local library file could not be read, so we paused auto-saving and set aside a copy of the raw data. Download it now, import a JSON backup, or start fresh.',
           buttons: [
             {
-              label: 'Download Raw File',
-              className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950',
+              label: 'Download',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950',
               onClick: () => downloadCorruptRecoveryFile()
             },
             {
-              label: 'Import Backup',
-              className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-500 text-white',
+              label: 'Start Fresh',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200',
+              onClick: () => {
+                autoSavePaused = false;
+                saveState();
+                showToast('Auto-save resumed', 'info');
+              }
+            },
+            {
+              label: 'Import',
+              className: 'px-3 py-2 rounded-xl text-xs font-bold bg-brand-500 text-white',
               onClick: () => {
                 switchTab('more');
                 setAccordionState('panel-backup', 'chevron-panel-backup', true);
