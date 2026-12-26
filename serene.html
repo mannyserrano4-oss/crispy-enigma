@@ -479,16 +479,17 @@
           <div id="home-custom-mixes" class="space-y-2.5"></div>
         </div>
 
-        <!-- Quick Stage 2 Notice Card -->
-        <div class="rounded-2xl bg-gradient-to-r from-indigo-900/40 to-purple-900/40 border border-indigo-400/20 p-4 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-semibold text-indigo-200">Stage 2 Ready: Binaural &amp; Solfeggio Hz</p>
-            <p class="text-xs text-indigo-200/70 mt-0.5">Read the Hz guide in Info now—we'll wire up the live Hz engine next.</p>
+                <!-- Live Binaural & Solfeggio Hz Quick Card -->
+        <div class="rounded-2xl bg-gradient-to-r from-purple-900/45 to-indigo-900/45 border border-purple-400/25 p-4 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-purple-100">Binaural Beats &amp; Solfeggio Hz</p>
+            <p id="home-hz-status" class="text-xs text-indigo-200/75 mt-0.5 truncate">Play pure Hz solo or bake into any soundscape.</p>
           </div>
-          <button onclick="openModal('modal-info', 'info-hz')" class="shrink-0 px-3 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/40 text-xs font-medium text-white tap-card">
-            Hz Guide
+          <button onclick="openModal('modal-hz')" class="shrink-0 px-3.5 py-2 rounded-xl bg-purple-500/40 hover:bg-purple-500/55 text-xs font-semibold text-white tap-card">
+            Open Hz
           </button>
         </div>
+
       </section>
 
       <!-- =====================================================
@@ -563,6 +564,20 @@
 
         </div>
 
+        <!-- Live Hz & Binaural Overlay Switch inside Mixer -->
+        <div class="rounded-2xl glass p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500/30 to-sky-500/30 border border-white/10 flex items-center justify-center text-xs font-bold text-purple-100 shrink-0">Hz</div>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-white truncate">Binaural &amp; Solfeggio Hz Layer</p>
+              <p id="mixer-hz-summary" class="text-xs text-indigo-200/70 truncate">Off &bull; Bake Hz into your mix</p>
+            </div>
+          </div>
+          <button onclick="openModal('modal-hz')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white tap-card">
+            Configure
+          </button>
+        </div>
+
         <!-- Mixer Channel Grid -->
         <div id="mixer-channels" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
@@ -589,15 +604,20 @@
            TAB 3: SLEEP & SOUNDSCAPES
            ===================================================== -->
       <section id="tab-sleep" class="tab-view space-y-6 pt-2">
-        <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between">
           <div>
-            <h1 class="text-2xl font-semibold text-white">Sleep &amp; Worlds</h1>
-            <p class="text-xs text-indigo-200/70 mt-0.5">Infinite soundscapes, noise colors &amp; sleep audio</p>
+            <h1 class="text-2xl font-semibold text-white">Sleep &amp; Hz</h1>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Soundscapes, infinite music &amp; binaural frequencies</p>
           </div>
-          <button onclick="openModal('modal-timer')" class="px-3.5 py-2 rounded-xl glass text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
-            <span id="sleep-tab-timer-label">Timer</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="openModal('modal-hz')" class="px-3 py-2 rounded-xl bg-purple-500/30 border border-purple-400/30 text-xs font-semibold text-purple-100 tap-card">
+              Custom Hz
+            </button>
+            <button onclick="openModal('modal-timer')" class="px-3.5 py-2 rounded-xl glass text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+              <span id="sleep-tab-timer-label">Timer</span>
+            </button>
+          </div>
         </div>
 
         <!-- Filter Pills (Fixed Uniform Pill Shape) -->
@@ -606,8 +626,10 @@
           <button data-filter="worlds" onclick="setSleepFilter('worlds')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Imaginative Worlds</button>
           <button data-filter="nature" onclick="setSleepFilter('nature')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Nature &amp; Noise</button>
           <button data-filter="music" onclick="setSleepFilter('music')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Infinite Music</button>
+          <button data-filter="hz" onclick="setSleepFilter('hz')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Hz &amp; Binaural</button>
           <button data-filter="imports" onclick="setSleepFilter('imports')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">My Imports</button>
         </div>
+
 
         <!-- Soundscape Cards Grid -->
         <div id="sleep-cards-grid" class="grid grid-cols-2 gap-3.5"></div>
@@ -704,14 +726,21 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
       <span id="player-timer-badge" class="hidden px-3 py-1.5 rounded-full glass text-xs font-medium text-indigo-100"></span>
-      <button id="player-breath-btn" onclick="togglePlayerBreathing(event)" aria-label="Breathing Exercise"
-              class="h-11 px-3.5 rounded-full glass flex items-center gap-1.5 text-white text-xs font-medium tap-card transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 9 9 0 000-18z"/>
-          <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.35"/>
-        </svg>
-        <span>Breathe</span>
-      </button>
+            <div class="flex items-center gap-2">
+        <button id="player-hz-btn" onclick="openModalFromPlayer(event, 'modal-hz')" aria-label="Hz & Binaural Overlay"
+                class="h-11 px-3 rounded-full glass flex items-center gap-1 text-white text-xs font-medium tap-card transition-colors">
+          <span id="player-hz-btn-label">Hz</span>
+        </button>
+        <button id="player-breath-btn" onclick="togglePlayerBreathing(event)" aria-label="Breathing Exercise"
+                class="h-11 px-3.5 rounded-full glass flex items-center gap-1.5 text-white text-xs font-medium tap-card transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 9 9 0 000-18z"/>
+            <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.35"/>
+          </svg>
+          <span>Breathe</span>
+        </button>
+      </div>
+
     </div>
 
     <!-- Center Area (Swaps smoothly between Title and In-Player Breathing Overlay) -->
@@ -1188,8 +1217,136 @@
   </div>
 
   <!-- =========================================================
+       MODAL 7.5: BINAURAL BEATS & SOLFEGGIO HZ ENGINE
+       ========================================================= -->
+  <div id="modal-hz" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-hz')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Binaural &amp; Solfeggio Hz</h3>
+          <p class="text-xs text-indigo-200/70">Play standalone or bake subtly into any soundscape</p>
+        </div>
+        <button onclick="closeModal('modal-hz')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.8rem + var(--safe-bottom));">
+        <!-- Master Hz On/Off Toggle -->
+        <div class="rounded-2xl bg-purple-500/15 border border-purple-400/25 p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Hz Frequency Layer</p>
+            <p id="hz-modal-active-label" class="text-xs text-purple-200/80 mt-0.5">Off</p>
+          </div>
+          <button id="hz-master-toggle" onclick="toggleHzLayer()"
+                  class="w-12 h-7 rounded-full bg-white/15 relative transition-colors duration-300 shrink-0" aria-label="Toggle Hz Layer">
+            <span class="block w-5 h-5 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300"></span>
+          </button>
+        </div>
+
+        <!-- Mode Selector: Binaural (Stereo Headphones) vs Pure Solfeggio Hz -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black/25 border border-white/10">
+          <button id="hz-mode-binaural" onclick="setHzMode('binaural')" class="py-2.5 rounded-xl text-xs font-semibold bg-purple-500 text-white transition">
+            Binaural Beats<br/><span class="text-[10px] font-normal opacity-80">Stereo Headphones</span>
+          </button>
+          <button id="hz-mode-pure" onclick="setHzMode('pure')" class="py-2.5 rounded-xl text-xs font-semibold text-indigo-200/80 transition">
+            Pure / Solfeggio Hz<br/><span class="text-[10px] font-normal opacity-80">Speakers or Headphones</span>
+          </button>
+        </div>
+
+        <!-- Binaural Controls -->
+        <div id="hz-binaural-controls" class="space-y-4">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="applyHzQuick('binaural', 2, 140)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">2 Hz Delta</p>
+              <p class="text-[10px] text-indigo-200/70">Deep dreamless sleep</p>
+            </button>
+            <button onclick="applyHzQuick('binaural', 4, 160)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">4 Hz Theta</p>
+              <p class="text-[10px] text-indigo-200/70">Drifting off to sleep</p>
+            </button>
+            <button onclick="applyHzQuick('binaural', 6, 180)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">6 Hz Theta</p>
+              <p class="text-[10px] text-indigo-200/70">Deep meditation &amp; calm</p>
+            </button>
+            <button onclick="applyHzQuick('binaural', 10, 200)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">10 Hz Alpha</p>
+              <p class="text-[10px] text-indigo-200/70">Stress relief &amp; focus</p>
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-3">
+            <div class="flex justify-between text-xs">
+              <span class="text-indigo-200">Beat Frequency (L/R Diff)</span>
+              <span id="hz-beat-readout" class="font-semibold text-white tabular-nums">4.0 Hz</span>
+            </div>
+            <input type="range" id="hz-beat-slider" min="0.5" max="30" step="0.5" value="4" oninput="setHzBeat(this.value)" />
+
+            <div class="flex justify-between text-xs pt-1">
+              <span class="text-indigo-200">Base Carrier Tone</span>
+              <span id="hz-carrier-readout" class="font-semibold text-white tabular-nums">160 Hz</span>
+            </div>
+            <input type="range" id="hz-carrier-slider" min="100" max="340" step="2" value="160" oninput="setHzCarrier(this.value)" />
+          </div>
+        </div>
+
+        <!-- Pure / Solfeggio Hz Controls -->
+        <div id="hz-pure-controls" class="hidden space-y-4">
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="applyHzQuick('pure', 174)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">174 Hz</p>
+              <p class="text-[10px] text-indigo-200/70">Grounding</p>
+            </button>
+            <button onclick="applyHzQuick('pure', 285)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">285 Hz</p>
+              <p class="text-[10px] text-indigo-200/70">Restorative</p>
+            </button>
+            <button onclick="applyHzQuick('pure', 396)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">396 Hz</p>
+              <p class="text-[10px] text-indigo-200/70">Stress Relief</p>
+            </button>
+            <button onclick="applyHzQuick('pure', 432)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">432 Hz</p>
+              <p class="text-[10px] text-indigo-200/70">Deep Calm</p>
+            </button>
+            <button onclick="applyHzQuick('pure', 528)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">528 Hz</p>
+              <p class="text-[10px] text-indigo-200/70">Clarity</p>
+            </button>
+            <button onclick="applyHzQuick('pure', 639)" class="p-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-left tap-card">
+              <p class="text-xs font-semibold text-white">639 Hz</p>
+              <p class="text-[10px] text-indigo-200/70">Harmony</p>
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-indigo-200">Custom Pure Tone</span>
+              <span id="hz-pure-readout" class="font-semibold text-white tabular-nums">432 Hz</span>
+            </div>
+            <input type="range" id="hz-pure-slider" min="60" max="963" step="1" value="432" oninput="setHzPure(this.value)" />
+          </div>
+        </div>
+
+        <!-- Independent Hz Blend Volume Slider -->
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-indigo-200">Hz Volume Blend</span>
+            <span id="hz-vol-readout" class="font-semibold text-white tabular-nums">28%</span>
+          </div>
+          <input type="range" id="hz-vol-slider" min="0.02" max="0.8" step="0.02" value="0.28" oninput="setHzVolume(this.value)" />
+        </div>
+
+        <button onclick="closeModal('modal-hz'); setTimeout(() => openModal('modal-info', 'info-hz'), 240);"
+                class="w-full py-2.5 rounded-xl bg-white/8 hover:bg-white/12 text-xs font-medium text-indigo-200 tap-card">
+          What does each Hz frequency do? Open Hz Guide &rsaquo;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODAL 8: UNIVERSAL SMOOTH CONFIRMATION DIALOG (Replaces confirm/alert)
        ========================================================= -->
+
   <div id="modal-confirm" class="modal-backdrop center-desktop" style="z-index: 80;" onclick="backdropClose(event, 'modal-confirm')">
     <div class="modal-sheet max-w-sm">
       <div class="p-6 text-center space-y-3">
@@ -1286,8 +1443,10 @@
       pagoda: svgIcon('<path d="M12 3l-5 4h10l-5-4zM5 11h14M7 7v4m10-4v4M4 16h16M6 11v5m12-5v5M5 21h14M8 16v5m8-5v5"/>'),
       crystal: svgIcon('<path d="M12 2l6 7-6 13-6-13 6-7z"/><path d="M6 9h12M12 2v20"/>'),
       lighthouse: svgIcon('<path d="M9 21l1.5-12h3L15 21M8 21h8M9.5 9h5M10 9V6l2-2 2 2v3M4 7l3 1M20 7l-3 1"/>'),
-      bowl: svgIcon('<path d="M4 12a8 8 0 0016 0H4z"/><path d="M8 20h8M15 7l5-3"/>')
+            bowl: svgIcon('<path d="M4 12a8 8 0 0016 0H4z"/><path d="M8 20h8M15 7l5-3"/>'),
+      hz: svgIcon('<path d="M2 12c1.5-5 3.5-5 5 0s3.5 5 5 0 3.5-5 5 0 3.5 5 5 0"/>')
     };
+
 
     /* =========================================================
        [CTRL+F: GITHUB_AUDIO_OVERRIDES]
@@ -1741,7 +1900,7 @@
         generative: true,
         genStyle: 'ocarina'
       },
-      {
+            {
         id: 'mus-tibetan',
         title: 'Himalayan Monastery Bowls',
         category: 'music',
@@ -1753,8 +1912,156 @@
         layers: {},
         generative: true,
         genStyle: 'tibetan'
+      },
+      // Binaural Beats & Solfeggio Hz Presets (Standalone & Baked-In)
+      {
+        id: 'hz-delta-2',
+        title: '2 Hz Delta — Deep Sleep',
+        category: 'hz',
+        badge: 'Binaural • Headphones',
+        scene: 'space',
+        icon: ICONS.hz,
+        grad: 'from-indigo-900/85 via-purple-950/85 to-slate-950/95',
+        desc: 'Pure 2 Hz Delta stereo binaural beat (140 Hz carrier) for deep dreamless sleep.',
+        layers: {},
+        hz: { enabled: true, mode: 'binaural', binauralHz: 2, carrierHz: 140, volume: 0.32 }
+      },
+      {
+        id: 'hz-theta-4',
+        title: '4 Hz Theta — Drift to Sleep',
+        category: 'hz',
+        badge: 'Binaural • Headphones',
+        scene: 'clouds',
+        icon: ICONS.hz,
+        grad: 'from-violet-900/85 via-indigo-950/85 to-slate-950/95',
+        desc: 'Gentle 4 Hz Theta beat (160 Hz carrier) to ease the transition from wakefulness into sleep.',
+        layers: {},
+        hz: { enabled: true, mode: 'binaural', binauralHz: 4, carrierHz: 160, volume: 0.30 }
+      },
+      {
+        id: 'hz-theta-6',
+        title: '6 Hz Theta — Deep Meditation',
+        category: 'hz',
+        badge: 'Binaural • Headphones',
+        scene: 'peaks',
+        icon: ICONS.hz,
+        grad: 'from-purple-900/85 via-fuchsia-950/80 to-slate-950/95',
+        desc: '6 Hz Theta binaural state for deep meditation, stillness, and creative calm.',
+        layers: {},
+        hz: { enabled: true, mode: 'binaural', binauralHz: 6, carrierHz: 180, volume: 0.30 }
+      },
+      {
+        id: 'hz-alpha-10',
+        title: '10 Hz Alpha — Calm Focus',
+        category: 'hz',
+        badge: 'Binaural • Headphones',
+        scene: 'aurora',
+        icon: ICONS.hz,
+        grad: 'from-teal-900/80 via-indigo-950/85 to-slate-950/95',
+        desc: '10 Hz Alpha wave for stress reduction, relaxed wakefulness, and quiet reading.',
+        layers: {},
+        hz: { enabled: true, mode: 'binaural', binauralHz: 10, carrierHz: 200, volume: 0.28 }
+      },
+      {
+        id: 'hz-beta-14',
+        title: '14 Hz Beta — Clear Focus',
+        category: 'hz',
+        badge: 'Binaural • Headphones',
+        scene: 'glacier',
+        icon: ICONS.hz,
+        grad: 'from-sky-900/80 via-indigo-950/85 to-slate-950/95',
+        desc: 'Low-Beta 14 Hz binaural rhythm for calm alertness and steady concentration.',
+        layers: {},
+        hz: { enabled: true, mode: 'binaural', binauralHz: 14, carrierHz: 220, volume: 0.26 }
+      },
+      {
+        id: 'hz-pure-174',
+        title: '174 Hz — Grounding Comfort',
+        category: 'hz',
+        badge: 'Pure Solfeggio Hz',
+        scene: 'fireplace',
+        icon: ICONS.hz,
+        grad: 'from-amber-900/80 via-stone-900/85 to-slate-950/95',
+        desc: 'Deep 174 Hz warm pure tone to soothe physical tension and ground the nervous system.',
+        layers: {},
+        hz: { enabled: true, mode: 'pure', pureHz: 174, volume: 0.30 }
+      },
+      {
+        id: 'hz-pure-396',
+        title: '396 Hz — Release Stress',
+        category: 'hz',
+        badge: 'Pure Solfeggio Hz',
+        scene: 'forest',
+        icon: ICONS.hz,
+        grad: 'from-emerald-900/80 via-teal-950/85 to-slate-950/95',
+        desc: 'Pure 396 Hz tone designed for letting go of worry, heaviness, and daytime stress.',
+        layers: {},
+        hz: { enabled: true, mode: 'pure', pureHz: 396, volume: 0.26 }
+      },
+      {
+        id: 'hz-pure-432',
+        title: '432 Hz — Deep Relaxation',
+        category: 'hz',
+        badge: 'Pure Hz Tone',
+        scene: 'lake',
+        icon: ICONS.hz,
+        grad: 'from-indigo-800/80 via-slate-900/85 to-slate-950/95',
+        desc: 'Warm 432 Hz natural tuning tone favored for peaceful unwinding and nighttime rest.',
+        layers: {},
+        hz: { enabled: true, mode: 'pure', pureHz: 432, volume: 0.24 }
+      },
+      {
+        id: 'hz-pure-528',
+        title: '528 Hz — Clarity & Balance',
+        category: 'hz',
+        badge: 'Pure Solfeggio Hz',
+        scene: 'lantern',
+        icon: ICONS.hz,
+        grad: 'from-purple-800/80 via-indigo-950/85 to-slate-950/95',
+        desc: 'Pure 528 Hz resonant frequency for soothing emotional balance and restorative calm.',
+        layers: {},
+        hz: { enabled: true, mode: 'pure', pureHz: 528, volume: 0.22 }
+      },
+      {
+        id: 'hz-pure-639',
+        title: '639 Hz — Calm Harmony',
+        category: 'hz',
+        badge: 'Pure Solfeggio Hz',
+        scene: 'sakura',
+        icon: ICONS.hz,
+        grad: 'from-pink-900/80 via-purple-950/85 to-slate-950/95',
+        desc: 'Pure 639 Hz tone for gentle warmth, quiet reflection, and heart-centered calm.',
+        layers: {},
+        hz: { enabled: true, mode: 'pure', pureHz: 639, volume: 0.20 }
+      },
+      {
+        id: 'hz-baked-432-music',
+        title: '432 Hz + Infinite Drift',
+        category: 'hz',
+        badge: 'Hz Baked Into Music',
+        scene: 'aurora',
+        icon: ICONS.infinity,
+        grad: 'from-indigo-700/80 via-purple-900/85 to-slate-950/95',
+        desc: 'Warm 432 Hz pure harmonic subtly baked underneath endless evolving ambient pads.',
+        layers: {},
+        generative: true,
+        genStyle: 'drift',
+        hz: { enabled: true, mode: 'pure', pureHz: 432, volume: 0.14 }
+      },
+      {
+        id: 'hz-baked-delta-rain',
+        title: '2 Hz Delta + Midnight Rain',
+        category: 'hz',
+        badge: 'Binaural + Rain',
+        scene: 'monsoon',
+        icon: ICONS.rain,
+        grad: 'from-slate-800/85 via-indigo-950/85 to-slate-950/95',
+        desc: '2 Hz Delta deep-sleep binaural beat softly layered beneath gentle steady rainfall.',
+        layers: { lightRain: 0.45, brownNoise: 0.16 },
+        hz: { enabled: true, mode: 'binaural', binauralHz: 2, carrierHz: 140, volume: 0.20 }
       }
     ];
+
 
 
 
@@ -1866,8 +2173,11 @@
             mixerValues: {},       // [CTRL+F: USER_MIXER_STATE] your personal Mixer sliders (0..1)
       userGenerativeOn: false, // your personal Mixer infinite music toggle
       userGenStyle: 'drift',   // selected generative style inside Mixer
-      sampleBuffers: {},     // cached decoded AudioBuffers for GitHub & IndexedDB mixer layers
+            sampleBuffers: {},     // cached decoded AudioBuffers for GitHub & IndexedDB mixer layers
+      hzState: { enabled: false, mode: 'binaural', binauralHz: 4, carrierHz: 160, pureHz: 432, volume: 0.28 },
+      hzNodes: null,
       generativeOn: false,   // currently playing generative state
+
       generativeTimer: null,
       specialMode: null,
       specialTimer: null,
@@ -3318,7 +3628,7 @@
       },
 
 
-      stopSpecial() {
+           stopSpecial() {
         this.specialMode = null;
         if (this.specialTimer) { clearInterval(this.specialTimer); this.specialTimer = null; }
         this.specialNodes.forEach(n => {
@@ -3328,7 +3638,81 @@
         this.specialNodes = [];
       },
 
-            /* Play a Preset Soundscape or Saved Custom Mix (keeps your Mixer sliders untouched!) */
+      /* [CTRL+F: HZ_BINAURAL_ENGINE] True Stereo Binaural & Pure Solfeggio Engine */
+      startHz() {
+        this.ensureContext();
+        this.stopHz(false);
+        const now = this.ctx.currentTime;
+        const hzGain = this.ctx.createGain();
+        hzGain.gain.setValueAtTime(0.0001, now);
+        hzGain.gain.setTargetAtTime(this.hzState.volume * 0.45, now, 0.25);
+        hzGain.connect(this.masterGain);
+
+        if (this.hzState.mode === 'binaural') {
+          const oscL = this.ctx.createOscillator();
+          const oscR = this.ctx.createOscillator();
+          oscL.type = 'sine';
+          oscR.type = 'sine';
+          oscL.frequency.value = this.hzState.carrierHz;
+          oscR.frequency.value = this.hzState.carrierHz + this.hzState.binauralHz;
+
+          if (typeof this.ctx.createStereoPanner === 'function') {
+            const panL = this.ctx.createStereoPanner(); panL.pan.value = -1;
+            const panR = this.ctx.createStereoPanner(); panR.pan.value = 1;
+            oscL.connect(panL).connect(hzGain);
+            oscR.connect(panR).connect(hzGain);
+            this.hzNodes = { mode: 'binaural', oscL, oscR, panL, panR, hzGain };
+          } else {
+            const merger = this.ctx.createChannelMerger(2);
+            oscL.connect(merger, 0, 0);
+            oscR.connect(merger, 0, 1);
+            merger.connect(hzGain);
+            this.hzNodes = { mode: 'binaural', oscL, oscR, merger, hzGain };
+          }
+          oscL.start(now);
+          oscR.start(now);
+        } else {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = this.hzState.pureHz;
+          osc.connect(hzGain);
+          osc.start(now);
+          this.hzNodes = { mode: 'pure', osc, hzGain };
+        }
+        this.hzState.enabled = true;
+      },
+
+      updateHzParams() {
+        if (!this.hzState.enabled || !this.hzNodes || !this.ctx) return;
+        if (this.hzNodes.mode !== this.hzState.mode) {
+          this.startHz();
+          return;
+        }
+        const now = this.ctx.currentTime;
+        this.hzNodes.hzGain.gain.setTargetAtTime(this.hzState.volume * 0.45, now, 0.12);
+        if (this.hzState.mode === 'binaural') {
+          this.hzNodes.oscL.frequency.setTargetAtTime(this.hzState.carrierHz, now, 0.08);
+          this.hzNodes.oscR.frequency.setTargetAtTime(this.hzState.carrierHz + this.hzState.binauralHz, now, 0.08);
+        } else {
+          this.hzNodes.osc.frequency.setTargetAtTime(this.hzState.pureHz, now, 0.08);
+        }
+      },
+
+      stopHz(clearEnabled = true) {
+        if (clearEnabled) this.hzState.enabled = false;
+        if (!this.hzNodes) return;
+        const ref = this.hzNodes;
+        this.hzNodes = null;
+        try {
+          if (this.ctx) ref.hzGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
+        } catch (_) {}
+        setTimeout(() => {
+          [ref.oscL, ref.oscR, ref.osc].forEach(o => { try { if (o) { o.stop(); o.disconnect(); } } catch (_) {} });
+          [ref.panL, ref.panR, ref.merger, ref.hzGain].forEach(n => { try { if (n) n.disconnect(); } catch (_) {} });
+        }, 320);
+      },
+
+      /* Play a Preset Soundscape or Saved Custom Mix (keeps your Mixer sliders untouched!) */
       playPreset(preset) {
         this.ensureContext();
         this.stopAllSynth(false);
@@ -3352,8 +3736,14 @@
           if (v > 0.01) this.startChannel(k, v);
         });
 
-                if (preset.generative) this.startGenerative(preset.genStyle || 'drift');
+        if (preset.generative) this.startGenerative(preset.genStyle || 'drift');
         if (preset.special) this.startSpecial(preset.special);
+        if (preset.hz && preset.hz.enabled) {
+          this.hzState = { ...this.hzState, ...preset.hz, enabled: true };
+          this.startHz();
+        }
+        syncHzUI();
+
 
                 if (document.body.classList.contains('player-open')) {
           playerActiveScene = preset.scene || appState.activeScene;
@@ -3425,15 +3815,16 @@
         }
       },
 
-      checkIfStillActive() {
+            checkIfStillActive() {
         const anyLayer = Object.keys(this.activeNodes).length > 0;
-        if (!anyLayer && !this.generativeOn && !this.specialMode && this.mode === 'synth') {
+        if (!anyLayer && !this.generativeOn && !this.specialMode && !this.hzState.enabled && this.mode === 'synth') {
           this.isPlaying = false;
           this.setAnchorPlaying(false);
           this.flushSessionMinutes();
           updatePlayerUI();
         }
       },
+
 
       ensureSessionTracking() {
         if (!this.sessionStartTs) {
@@ -4437,8 +4828,9 @@
     }
 
 
-    function stopAllAudio() {
+        function stopAllAudio() {
       AudioEngine.stopAllSynth(false); // keeps your Mixer sliders intact!
+      AudioEngine.stopHz(true);
       AudioEngine.stopImportedIfRunning();
       AudioEngine.isPlaying = false;
       AudioEngine.mode = 'none';
@@ -4447,9 +4839,160 @@
       AudioEngine.currentTrack = null;
       AudioEngine.setAnchorPlaying(false);
       AudioEngine.flushSessionMinutes();
+      syncHzUI();
       syncMixerUI();
       updatePlayerUI();
     }
+
+    /* Hz & Binaural UI Controls */
+    function getHzShortLabel() {
+      if (!AudioEngine.hzState.enabled) return 'Off';
+      return AudioEngine.hzState.mode === 'binaural'
+        ? `${AudioEngine.hzState.binauralHz} Hz Binaural`
+        : `${AudioEngine.hzState.pureHz} Hz Pure`;
+    }
+
+    function ensureHzPlaybackContext() {
+      AudioEngine.ensureContext();
+      if (!AudioEngine.isPlaying) {
+        AudioEngine.mode = 'synth';
+        AudioEngine.isPlaying = true;
+        AudioEngine.setAnchorPlaying(true);
+        AudioEngine.ensureSessionTracking();
+        if (!AudioEngine.currentTrack) {
+          AudioEngine.currentTrack = {
+            id: 'hz-live',
+            title: getHzShortLabel(),
+            category: AudioEngine.hzState.mode === 'binaural' ? 'Binaural • Headphones' : 'Pure Hz Tone',
+            desc: 'Pure live frequency synthesis',
+            icon: ICONS.hz,
+            scene: appState.activeScene
+          };
+          AudioEngine.updateMediaSession(AudioEngine.currentTrack.title, AudioEngine.currentTrack.category);
+        }
+        updatePlayerUI();
+      } else if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === 'hz-live') {
+        AudioEngine.currentTrack.title = getHzShortLabel();
+        updatePlayerUI();
+      }
+    }
+
+    function toggleHzLayer() {
+      if (AudioEngine.hzState.enabled) {
+        AudioEngine.stopHz(true);
+        AudioEngine.checkIfStillActive();
+      } else {
+        AudioEngine.startHz();
+        ensureHzPlaybackContext();
+      }
+      syncHzUI();
+    }
+
+    function setHzMode(mode) {
+      AudioEngine.hzState.mode = mode;
+      if (AudioEngine.hzState.enabled) {
+        AudioEngine.startHz();
+        ensureHzPlaybackContext();
+      }
+      syncHzUI();
+    }
+
+    function applyHzQuick(mode, val, carrier = null) {
+      AudioEngine.hzState.mode = mode;
+      if (mode === 'binaural') {
+        AudioEngine.hzState.binauralHz = val;
+        if (carrier) AudioEngine.hzState.carrierHz = carrier;
+      } else {
+        AudioEngine.hzState.pureHz = val;
+      }
+      AudioEngine.startHz();
+      ensureHzPlaybackContext();
+      syncHzUI();
+      showToast(`Active: ${getHzShortLabel()}`);
+    }
+
+    function setHzBeat(val) {
+      AudioEngine.hzState.binauralHz = parseFloat(val);
+      AudioEngine.updateHzParams();
+      if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === 'hz-live') {
+        AudioEngine.currentTrack.title = getHzShortLabel();
+        updatePlayerUI();
+      }
+      syncHzUI();
+    }
+
+    function setHzCarrier(val) {
+      AudioEngine.hzState.carrierHz = parseInt(val, 10);
+      AudioEngine.updateHzParams();
+      syncHzUI();
+    }
+
+    function setHzPure(val) {
+      AudioEngine.hzState.pureHz = parseInt(val, 10);
+      AudioEngine.updateHzParams();
+      if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === 'hz-live') {
+        AudioEngine.currentTrack.title = getHzShortLabel();
+        updatePlayerUI();
+      }
+      syncHzUI();
+    }
+
+    function setHzVolume(val) {
+      AudioEngine.hzState.volume = parseFloat(val);
+      AudioEngine.updateHzParams();
+      syncHzUI();
+    }
+
+    function syncHzUI() {
+      const s = AudioEngine.hzState;
+      const on = s.enabled;
+      const label = getHzShortLabel();
+
+      const tBtn = document.getElementById('hz-master-toggle');
+      if (tBtn) {
+        const knob = tBtn.querySelector('span');
+        tBtn.classList.toggle('bg-purple-500', on);
+        tBtn.classList.toggle('bg-white/15', !on);
+        knob.classList.toggle('translate-x-5', on);
+      }
+
+      const activeLbl = document.getElementById('hz-modal-active-label');
+      if (activeLbl) activeLbl.textContent = on ? `Playing: ${label}` : 'Off';
+
+      const binBtn = document.getElementById('hz-mode-binaural');
+      const pureBtn = document.getElementById('hz-mode-pure');
+      if (binBtn && pureBtn) {
+        const isBin = s.mode === 'binaural';
+        binBtn.className = isBin ? 'py-2.5 rounded-xl text-xs font-semibold bg-purple-500 text-white transition' : 'py-2.5 rounded-xl text-xs font-semibold text-indigo-200/80 transition';
+        pureBtn.className = !isBin ? 'py-2.5 rounded-xl text-xs font-semibold bg-purple-500 text-white transition' : 'py-2.5 rounded-xl text-xs font-semibold text-indigo-200/80 transition';
+        document.getElementById('hz-binaural-controls').classList.toggle('hidden', !isBin);
+        document.getElementById('hz-pure-controls').classList.toggle('hidden', isBin);
+      }
+
+      const bSl = document.getElementById('hz-beat-slider');
+      const cSl = document.getElementById('hz-carrier-slider');
+      const pSl = document.getElementById('hz-pure-slider');
+      const vSl = document.getElementById('hz-vol-slider');
+      if (bSl) { bSl.value = s.binauralHz; document.getElementById('hz-beat-readout').textContent = `${s.binauralHz.toFixed(1)} Hz`; }
+      if (cSl) { cSl.value = s.carrierHz; document.getElementById('hz-carrier-readout').textContent = `${s.carrierHz} Hz`; }
+      if (pSl) { pSl.value = s.pureHz; document.getElementById('hz-pure-readout').textContent = `${s.pureHz} Hz`; }
+      if (vSl) { vSl.value = s.volume; document.getElementById('hz-vol-readout').textContent = `${Math.round(s.volume * 100)}%`; }
+
+      const pHzBtn = document.getElementById('player-hz-btn');
+      const pHzLbl = document.getElementById('player-hz-btn-label');
+      if (pHzBtn && pHzLbl) {
+        pHzLbl.textContent = on ? (s.mode === 'binaural' ? `${s.binauralHz} Hz` : `${s.pureHz} Hz`) : 'Hz';
+        pHzBtn.classList.toggle('bg-purple-500/40', on);
+        pHzBtn.classList.toggle('border-purple-300/50', on);
+      }
+
+      const mixSum = document.getElementById('mixer-hz-summary');
+      if (mixSum) mixSum.textContent = on ? `Active • ${label}` : 'Off • Bake Hz into your mix';
+
+      const homeStat = document.getElementById('home-hz-status');
+      if (homeStat) homeStat.textContent = on ? `Active: ${label}` : 'Play pure Hz solo or bake into any soundscape.';
+    }
+
 
 
     function setMasterVolume(val) {
@@ -4604,10 +5147,12 @@
           scene,
           badge: 'Custom Mix',
           icon: '&#127899;',
-                    layers: activeLayers,
+          layers: activeLayers,
           generative: AudioEngine.userGenerativeOn,
-          genStyle: AudioEngine.userGenStyle || 'drift'
+          genStyle: AudioEngine.userGenStyle || 'drift',
+          hz: AudioEngine.hzState.enabled ? { ...AudioEngine.hzState } : null
         });
+
 
         showToast('Custom soundscape saved!');
       }
