@@ -1718,13 +1718,21 @@
       sessionStartTs: null,
       iosAnchorReady: false,
 
-      ensureContext() {
+            ensureContext() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AC();
           this.masterGain = this.ctx.createGain();
           this.masterGain.gain.value = appState.masterVolume;
-          this.masterGain.connect(this.ctx.destination);
+          // Soft limiter prevents any digital clipping or speaker crackle
+          const limiter = this.ctx.createDynamicsCompressor();
+          limiter.threshold.value = -6;
+          limiter.knee.value = 18;
+          limiter.ratio.value = 8;
+          limiter.attack.value = 0.005;
+          limiter.release.value = 0.15;
+          this.masterGain.connect(limiter);
+          limiter.connect(this.ctx.destination);
           this.buildNoiseBuffers();
           this.prepareIosAnchor();
         }
@@ -1733,12 +1741,13 @@
         }
       },
 
-      /* Generates a tiny silent WAV data URI to keep iOS Lock Screen & Control Center active */
+      /* Generates a clean 44.1kHz silent WAV to keep iOS Lock Screen active without resampling glitches */
       prepareIosAnchor() {
         if (this.iosAnchorReady) return;
         try {
-          const sampleRate = 8000;
-          const numSamples = sampleRate * 2;
+          const sampleRate = 44100;
+          const numSamples = sampleRate;
+
           const buffer = new ArrayBuffer(44 + numSamples * 2);
           const view = new DataView(buffer);
           const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
@@ -2162,30 +2171,43 @@
       },
 
 
-            /* [CTRL+F: GENERATIVE_MUSIC_ENGINES] 5 Distinct Non-Repeating Generative Styles */
+      /* [CTRL+F: GENERATIVE_MUSIC_ENGINES] 10 Distinct Non-Repeating Generative Styles */
       startGenerative(style = 'drift') {
         this.ensureContext();
         if (this.generativeOn) this.stopGenerative();
         this.generativeOn = true;
 
-        // Lush Stereo Feedback Delay for ambient depth
-        const delayL = this.ctx.createDelay(); delayL.delayTime.value = style === 'unwind' ? 0.38 : 0.52;
-        const delayR = this.ctx.createDelay(); delayR.delayTime.value = style === 'unwind' ? 0.57 : 0.72;
-        const fbL = this.ctx.createGain(); fbL.gain.value = style === 'space' ? 0.48 : 0.36;
-        const fbR = this.ctx.createGain(); fbR.gain.value = style === 'space' ? 0.48 : 0.36;
-        const wetFilter = this.ctx.createBiquadFilter(); wetFilter.type = 'lowpass';
-        wetFilter.frequency.value = style === 'unwind' ? 1600 : style === 'cyberpunk' ? 820 : 1050;
-        const genBus = this.ctx.createGain(); genBus.gain.value = style === 'space' ? 0.24 : 0.30;
+        // Clean, Independent Dual-Tap Ambient Delay (Zero feedback buildup or disconnect clicks)
+        const genOut = this.ctx.createGain();
+        genOut.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        genOut.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.25);
+        genOut.connect(this.masterGain);
 
-        genBus.connect(this.masterGain);
+        const delayL = this.ctx.createDelay(2.0); delayL.delayTime.value = style === 'unwind' ? 0.36 : 0.48;
+        const delayR = this.ctx.createDelay(2.0); delayR.delayTime.value = style === 'unwind' ? 0.54 : 0.68;
+        const fbL = this.ctx.createGain(); fbL.gain.value = 0.28;
+        const fbR = this.ctx.createGain(); fbR.gain.value = 0.28;
+        const lpL = this.ctx.createBiquadFilter(); lpL.type = 'lowpass';
+        lpL.frequency.value = style === 'unwind' ? 1400 : style === 'cyberpunk' ? 780 : 980;
+        const lpR = this.ctx.createBiquadFilter(); lpR.type = 'lowpass';
+        lpR.frequency.value = lpL.frequency.value;
+        const wetGain = this.ctx.createGain(); wetGain.gain.value = 0.42;
+
+        const genBus = this.ctx.createGain();
+        genBus.gain.value = style === 'space' ? 0.24 : 0.28;
+
+        genBus.connect(genOut);
         genBus.connect(delayL);
         genBus.connect(delayR);
-        delayL.connect(fbL).connect(wetFilter).connect(delayR);
-        delayR.connect(fbR).connect(wetFilter).connect(delayL);
-        wetFilter.connect(this.masterGain);
+        delayL.connect(lpL).connect(fbL).connect(delayL);
+        delayR.connect(lpR).connect(fbR).connect(delayR);
+        lpL.connect(wetGain);
+        lpR.connect(wetGain);
+        wetGain.connect(genOut);
 
-        this._genBus = genBus;
-        this._genExtras = [delayL, delayR, fbL, fbR, wetFilter];
+        this._genBus = genOut;
+        this._genExtras = [genBus, delayL, delayR, fbL, fbR, lpL, lpR, wetGain];
+
 
         let lastIdx = -1;
 
