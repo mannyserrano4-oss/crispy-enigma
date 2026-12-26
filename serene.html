@@ -866,7 +866,33 @@
         </div>
         <button onclick="closeModal('modal-scenes')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
       </div>
-      <div id="scenes-grid" class="p-5 grid grid-cols-2 gap-3 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.5rem + var(--safe-bottom));"></div>
+      <div class="p-5 space-y-4 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.5rem + var(--safe-bottom));">
+        <!-- Collapsible AI Custom Scene Creator -->
+        <div id="ai-scene-creator-wrap" class="accordion-item rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/12 overflow-hidden">
+          <button onclick="toggleAISceneCreator()" class="w-full px-4 py-3 flex items-center justify-between text-left">
+            <div>
+              <p class="text-xs font-semibold text-fuchsia-100">Create AI Custom Scene</p>
+              <p class="text-[11px] text-indigo-200/70">Generate a live animated background in Serene's style</p>
+            </div>
+            <svg class="accordion-chevron w-4 h-4 text-fuchsia-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-2.5">
+              <input type="text" id="ai-scene-prompt" maxlength="90"
+                     placeholder="e.g., Rainy Kyoto bamboo shrine at midnight..."
+                     class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/15 text-xs text-white placeholder-indigo-200/45 focus:outline-none focus:border-fuchsia-400" />
+              <button onclick="generateAIScene()" id="btn-gen-ai-scene"
+                      class="w-full py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-xs font-semibold text-white shadow-lg tap-card">
+                Generate Animated Scene
+              </button>
+              <p class="text-[10px] text-indigo-200/65">Uses your optional Gemini API key from Profile &amp; Backups. Saved scenes work 100% offline forever.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="scenes-grid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
     </div>
   </div>
 
@@ -1064,12 +1090,44 @@
           </div>
         </div>
 
+        <!-- Optional Gemini AI Settings (Private on-device key, never in JSON backups) -->
+        <div class="rounded-2xl bg-gradient-to-br from-fuchsia-500/12 to-indigo-500/12 border border-fuchsia-300/20 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-semibold text-white">Optional Gemini AI</h4>
+              <p class="text-[11px] text-indigo-200/70">Fresh background quotes &amp; custom animated scenes</p>
+            </div>
+            <span id="gemini-status-pill" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-indigo-200">Not Set</span>
+          </div>
+
+          <div class="flex gap-2">
+            <input type="password" id="gemini-key-input" placeholder="Paste Gemini API key..." autocomplete="off"
+                   class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/15 text-xs text-white placeholder-indigo-200/40 focus:outline-none focus:border-fuchsia-400" />
+            <button onclick="saveGeminiKey()" class="px-3.5 py-2.5 rounded-xl bg-fuchsia-500/80 hover:bg-fuchsia-500 text-xs font-semibold text-white shrink-0 tap-card">
+              Save
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <button onclick="prefetchGeminiQuotesIfNeeded(true)" id="btn-refresh-quotes"
+                    class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-medium text-indigo-100 tap-card">
+              Refresh Quotes Now
+            </button>
+            <button onclick="clearGeminiKey()" id="btn-clear-gemini"
+                    class="hidden px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-[11px] font-medium text-rose-200 tap-card">
+              Remove Key
+            </button>
+          </div>
+          <p class="text-[10px] text-indigo-200/55 leading-relaxed">Stored strictly on this device. Never uploaded to GitHub or included in exported JSON backups.</p>
+        </div>
+
         <!-- Reset Data Option with Confirmation -->
         <div class="pt-1">
           <button onclick="requestResetAllData()" class="w-full py-3 rounded-xl bg-rose-500/15 border border-rose-400/25 text-xs font-medium text-rose-200 hover:bg-rose-500/25 tap-card">
             Reset Stats &amp; Custom Data
           </button>
         </div>
+
       </div>
     </div>
   </div>
@@ -2091,7 +2149,7 @@
     let confirmCallback = null;
     let pendingImportFile = null;
 
-    function loadState() {
+        function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -2105,7 +2163,10 @@
       } catch (e) {
         console.warn('Could not load saved state:', e);
       }
+      if (!Array.isArray(appState.customScenes)) appState.customScenes = [];
+      if (!Array.isArray(appState.aiQuotes)) appState.aiQuotes = [];
     }
+
 
     function saveState() {
       try {
@@ -4088,10 +4149,137 @@
         this.draw(playerActiveScene || appState.activeScene);
       },
 
+            drawCustomRecipe(r) {
+        const { ctx, w, h, t } = this;
+        const glow = r.glow || {};
+        const hor = r.horizon || {};
+        const pt = r.particles || {};
+
+        // 1. Celestial / Atmospheric Glow
+        const gx = w * (typeof glow.x === 'number' ? glow.x : 0.65);
+        const gy = h * (typeof glow.y === 'number' ? glow.y : 0.24);
+        const gr = Math.max(80, Math.min(w * 0.75, glow.r || 140));
+        if (glow.type === 'aurora') {
+          for (let i = 0; i < 2; i++) {
+            const ay = h * (0.24 + i * 0.12);
+            const ag = ctx.createLinearGradient(0, ay - 90, 0, ay + 110);
+            ag.addColorStop(0, 'rgba(0,0,0,0)');
+            ag.addColorStop(0.5, i === 0 ? (glow.color || 'rgba(52,211,153,0.28)') : (glow.coreColor || 'rgba(167,139,250,0.22)'));
+            ag.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = ag;
+            ctx.beginPath(); ctx.moveTo(0, ay + 90);
+            for (let x = 0; x <= w; x += Math.max(40, w / 8)) {
+              ctx.lineTo(x, ay + Math.sin(x * 0.008 + t * (0.6 + i * 0.25) + i) * 30 - 45);
+            }
+            ctx.lineTo(w, ay + 110); ctx.closePath(); ctx.fill();
+          }
+        } else {
+          const pulse = glow.type === 'hearth' ? (1 + Math.sin(t * 3.8) * 0.08) : 1;
+          const mg = ctx.createRadialGradient(gx, gy, 8, gx, gy, gr * pulse);
+          mg.addColorStop(0, glow.coreColor || 'rgba(224,231,255,0.72)');
+          mg.addColorStop(0.42, glow.color || 'rgba(165,180,252,0.24)');
+          mg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath(); ctx.arc(gx, gy, gr * pulse, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 2. Horizon Silhouette
+        const backC = hor.backColor || 'rgba(24,20,52,0.72)';
+        const frontC = hor.frontColor || 'rgba(12,10,28,0.9)';
+        if (hor.style === 'dunes') {
+          ctx.fillStyle = backC;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.60);
+          ctx.quadraticCurveTo(w * 0.42, h * 0.48, w, h * 0.62);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = frontC;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.72);
+          ctx.quadraticCurveTo(w * 0.58, h * 0.60, w, h * 0.70);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        } else if (hor.style === 'forest') {
+          ctx.fillStyle = backC;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.62);
+          for (let x = 0; x <= w; x += 28) ctx.lineTo(x, h * 0.58 + (x % 56 === 0 ? -18 : 6));
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = frontC;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.73);
+          for (let x = 0; x <= w; x += 22) ctx.lineTo(x, h * 0.69 + (x % 44 === 0 ? -24 : 8));
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        } else if (hor.style === 'skyline') {
+          ctx.fillStyle = frontC;
+          [0, 0.14, 0.28, 0.44, 0.62, 0.78, 0.9].forEach((bx, idx) => {
+            const bh = [0.26, 0.36, 0.22, 0.40, 0.30, 0.35, 0.25][idx];
+            ctx.fillRect(bx * w, h * (1 - bh), w * 0.15, h * bh);
+          });
+        } else if (hor.style === 'ocean') {
+          ctx.fillStyle = frontC;
+          ctx.fillRect(0, h * 0.64, w, h * 0.36);
+          ctx.strokeStyle = hor.rippleColor || 'rgba(224,231,255,0.18)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 6; i++) {
+            const ry = h * 0.68 + i * 24;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.18 + Math.sin(t + i) * 16, ry);
+            ctx.lineTo(w * 0.82 + Math.cos(t + i) * 16, ry);
+            ctx.stroke();
+          }
+        } else if (hor.style !== 'none') {
+          // Default: layered mountains
+          ctx.fillStyle = backC;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.58);
+          ctx.lineTo(w * 0.28, h * 0.40); ctx.lineTo(w * 0.58, h * 0.52);
+          ctx.lineTo(w * 0.84, h * 0.38); ctx.lineTo(w, h * 0.50);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = frontC;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.68);
+          ctx.lineTo(w * 0.24, h * 0.52); ctx.lineTo(w * 0.52, h * 0.64);
+          ctx.lineTo(w * 0.78, h * 0.48); ctx.lineTo(w, h * 0.64);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+
+        // 3. Animated Particles
+        const pColor = pt.color || '#e0e7ff';
+        const pMode = pt.mode || 'stars';
+        this.particles.forEach((p) => {
+          ctx.save();
+          if (pMode === 'rain') {
+            p.y += p.vy * 4.0;
+            if (p.y > 1) { p.y = 0; p.x = Math.random(); }
+            ctx.globalAlpha = 0.28; ctx.strokeStyle = pColor; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(p.x * w, p.y * h); ctx.lineTo(p.x * w - 2, p.y * h + 16); ctx.stroke();
+          } else if (pMode === 'snow') {
+            p.y += p.vy * 0.85; p.x += 0.0008 + Math.sin(t + p.phase) * 0.0003;
+            if (p.y > 1) p.y = 0; if (p.x > 1) p.x = 0;
+            ctx.globalAlpha = 0.45; ctx.fillStyle = pColor;
+            ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r * 1.1, 0, Math.PI * 2); ctx.fill();
+          } else if (pMode === 'embers' || pMode === 'spores' || pMode === 'fireflies') {
+            p.y -= p.vy * (pMode === 'embers' ? 1.05 : 0.45);
+            p.x += Math.sin(t * 1.1 + p.phase) * 0.0006;
+            if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+            ctx.globalAlpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2 + p.phase));
+            ctx.fillStyle = pColor;
+            ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r * 1.25, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.globalAlpha = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 + p.phase));
+            ctx.fillStyle = pColor;
+            ctx.beginPath(); ctx.arc(p.x * w, p.y * h * 0.65, p.r * 0.85, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        });
+      },
+
       getSkyGradient(scene) {
         const key = `${scene}_${this.h}`;
         if (this.cachedSkyKey === key && this.cachedSkyGrad) return this.cachedSkyGrad;
         const grad = this.ctx.createLinearGradient(0, 0, 0, this.h);
+        const customSc = getAllScenes().find(s => s.id === scene && s.recipe);
+        if (customSc && customSc.recipe && Array.isArray(customSc.recipe.sky)) {
+          grad.addColorStop(0, customSc.recipe.sky[0] || '#12102b');
+          grad.addColorStop(0.55, customSc.recipe.sky[1] || '#231f4c');
+          grad.addColorStop(1, customSc.recipe.sky[2] || '#0f0c24');
+          this.cachedSkyKey = key;
+          this.cachedSkyGrad = grad;
+          return grad;
+        }
         if (scene === 'lake') {
           grad.addColorStop(0, '#12102b'); grad.addColorStop(0.5, '#231f4c'); grad.addColorStop(1, '#141736');
         } else if (scene === 'dinosaur') {
@@ -4144,10 +4332,17 @@
         return grad;
       },
 
-      draw(scene) {
+       draw(scene) {
         const { ctx, w, h, t } = this;
         ctx.fillStyle = this.getSkyGradient(scene);
         ctx.fillRect(0, 0, w, h);
+
+        const customSc = getAllScenes().find(s => s.id === scene && s.recipe);
+        if (customSc) {
+          this.drawCustomRecipe(customSc.recipe);
+          return;
+        }
+
 
 
         // Scene-Specific Silhouettes & Celestial Elements
@@ -4563,14 +4758,19 @@
     }
 
 
+        function getAllScenes() {
+      return [...SCENES, ...(appState.customScenes || [])];
+    }
+
     function applyBreathSceneTheme(sceneId) {
-      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      const sc = getAllScenes().find(s => s.id === sceneId) || SCENES[0];
       const orb = document.getElementById('breath-orb');
       if (orb && sc.orb) {
         orb.style.background = `linear-gradient(135deg, ${sc.orb[0]}, ${sc.orb[1]})`;
         orb.style.boxShadow = `0 0 44px ${sc.glow}`;
       }
     }
+
 
     function toggleInlineBreathInfo() {
       const wrap = document.getElementById('breath-inline-info-wrap');
@@ -5491,14 +5691,15 @@
     /* =========================================================
        14. RENDERING HELPERS
        ========================================================= */
-    function setActiveScene(sceneId) {
-      const found = SCENES.find(s => s.id === sceneId);
+        function setActiveScene(sceneId) {
+      const found = getAllScenes().find(s => s.id === sceneId);
       if (!found) return;
       appState.activeScene = sceneId;
       document.getElementById('header-subtitle').textContent = found.name;
       saveState();
       renderScenesModal();
     }
+
 
     function recordRecent(id) {
       appState.recentIds = [id, ...appState.recentIds.filter(x => x !== id)].slice(0, 6);
@@ -5588,7 +5789,7 @@
       return null;
     }
 
-    function renderGreeting() {
+        function renderGreeting() {
       const now = new Date();
       const h = now.getHours();
       const special = getHolidayOrBirthday(now);
@@ -5598,16 +5799,354 @@
       const headEl = document.getElementById('greeting-headline');
       if (headEl) headEl.textContent = special ? special.headline : 'Unwind Offline';
 
-      // Pick a non-repeating quote instantly (0ms delay)
+      // Combine built-in offline quotes + any background-fetched AI quotes (0ms instant load!)
       const quoteEl = document.getElementById('daily-quote-text');
       if (quoteEl) {
+        const pool = [...OFFLINE_QUOTES, ...(appState.aiQuotes || [])];
         const lastIdx = parseInt(localStorage.getItem('serene_last_quote_idx') || '-1', 10);
-        let idx = Math.floor(Math.random() * OFFLINE_QUOTES.length);
-        if (idx === lastIdx) idx = (idx + 1) % OFFLINE_QUOTES.length;
+        let idx = Math.floor(Math.random() * pool.length);
+        if (idx === lastIdx && pool.length > 1) idx = (idx + 1) % pool.length;
         localStorage.setItem('serene_last_quote_idx', String(idx));
-        quoteEl.textContent = `"${OFFLINE_QUOTES[idx]}"`;
+        quoteEl.textContent = `"${pool[idx]}"`;
       }
     }
+
+    /* =========================================================
+       OPTIONAL GEMINI AI ENGINE (Zero-Delay Quotes + Custom Scenes)
+       ========================================================= */
+    const GEMINI_KEY_STORAGE = 'serene_gemini_api_key';
+
+    function getGeminiKey() {
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
+    }
+
+    function syncGeminiSettingsUI() {
+      const key = getGeminiKey();
+      const pill = document.getElementById('gemini-status-pill');
+      const input = document.getElementById('gemini-key-input');
+      const clearBtn = document.getElementById('btn-clear-gemini');
+      if (!pill) return;
+      if (key) {
+        pill.textContent = 'Connected';
+        pill.className = 'text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/30';
+        if (input) input.value = key;
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        pill.textContent = 'Not Set';
+        pill.className = 'text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-indigo-200';
+        if (input) input.value = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+    }
+
+    function saveGeminiKey() {
+      const val = (document.getElementById('gemini-key-input').value || '').trim();
+      if (!val) { showToast('Paste a Gemini API key first', 'rose'); return; }
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      syncGeminiSettingsUI();
+      renderInfoGuide();
+      showToast('Gemini API key saved on this device!');
+      prefetchGeminiQuotesIfNeeded(true);
+    }
+
+    async function clearGeminiKey() {
+      const ok = await showConfirm({
+        title: 'Remove Gemini API Key?',
+        message: 'Serene will continue working 100% offline with built-in quotes and any AI scenes you already created.',
+        okText: 'Remove Key',
+        danger: true
+      });
+      if (!ok) return;
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      syncGeminiSettingsUI();
+      renderInfoGuide();
+      showToast('API key removed');
+    }
+
+    async function callGeminiJSON(promptText) {
+      const apiKey = getGeminiKey();
+      if (!apiKey) throw new Error('NO_KEY');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.9 }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP_${res.status}`);
+      const data = await res.json();
+      let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      raw = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      return JSON.parse(raw);
+    }
+
+    async function prefetchGeminiQuotesIfNeeded(force = false) {
+      const apiKey = getGeminiKey();
+      if (!apiKey || !navigator.onLine) {
+        if (force) showToast(apiKey ? 'Connect to WiFi to refresh AI quotes' : 'Add a Gemini API key first', 'rose');
+        return;
+      }
+      const lastFetch = parseInt(localStorage.getItem('serene_ai_quotes_ts') || '0', 10);
+      const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+      if (!force && (Date.now() - lastFetch < threeDaysMs) && (appState.aiQuotes || []).length >= 10) return;
+
+      const btn = document.getElementById('btn-refresh-quotes');
+      if (force && btn) { btn.textContent = 'Refreshing...'; btn.disabled = true; }
+      try {
+        const result = await callGeminiJSON(
+          'Return a JSON array of 10 short, original, deeply soothing mindfulness and stress-relief quotes (each 8 to 20 words, no author names, no quotation marks inside the strings). Focus on letting go of anxiety, breathing, and peaceful sleep.'
+        );
+        if (Array.isArray(result) && result.length) {
+          const clean = result.filter(q => typeof q === 'string' && q.trim().length > 10).map(q => q.trim().replace(/^["']|["']$/g, ''));
+          if (clean.length) {
+            appState.aiQuotes = [...clean, ...(appState.aiQuotes || [])].slice(0, 40);
+            localStorage.setItem('serene_ai_quotes_ts', String(Date.now()));
+            saveState();
+            if (force) {
+              renderGreeting();
+              showToast(`Added ${clean.length} fresh AI quotes!`);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Background quote fetch skipped:', err);
+        if (force) showToast('Could not reach Gemini (check API key)', 'rose');
+      } finally {
+        if (force && btn) { btn.textContent = 'Refresh Quotes Now'; btn.disabled = false; }
+      }
+    }
+
+    function toggleAISceneCreator() {
+      const wrap = document.getElementById('ai-scene-creator-wrap');
+      if (wrap) wrap.classList.toggle('open');
+    }
+
+    async function generateAIScene() {
+      const apiKey = getGeminiKey();
+      if (!apiKey) {
+        showToast('Add your Gemini API key in Profile & Backups first', 'rose');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('WiFi needed to generate a new AI scene', 'rose');
+        return;
+      }
+      const input = document.getElementById('ai-scene-prompt');
+      const prompt = (input.value || '').trim();
+      if (!prompt) { showToast('Describe the scene you want first', 'rose'); return; }
+
+      const btn = document.getElementById('btn-gen-ai-scene');
+      btn.textContent = 'Creating Scene...';
+      btn.disabled = true;
+
+      try {
+        const sysPrompt = `Create a dark twilight ambient canvas scene recipe matching a calm night-mode sleep app for: "${prompt}".
+Return STRICT JSON with this exact shape:
+{
+  "name": "Short poetic 2-4 word title",
+  "tag": "1-word tag",
+  "orb": ["#hex1", "#hex2"],
+  "orbGlow": "rgba(r,g,b,0.5)",
+  "recipe": {
+    "sky": ["#darkTopHex", "#midTwilightHex", "#deepBottomHex"],
+    "glow": { "type": "moon|sun|nebula|aurora|hearth", "x": 0.2-0.8, "y": 0.15-0.7, "r": 110-190, "coreColor": "rgba(r,g,b,0.72)", "color": "rgba(r,g,b,0.24)" },
+    "horizon": { "style": "mountains|dunes|forest|skyline|ocean|none", "backColor": "rgba(r,g,b,0.72)", "frontColor": "rgba(r,g,b,0.92)", "rippleColor": "rgba(r,g,b,0.2)" },
+    "particles": { "mode": "stars|snow|rain|embers|spores|fireflies", "color": "#lightHex" }
+  }
+}
+Keep sky colors rich, deep, and restful for nighttime viewing (never bright white).`;
+
+        const data = await callGeminiJSON(sysPrompt);
+        if (!data || !data.recipe || !Array.isArray(data.recipe.sky)) throw new Error('BAD_SCHEMA');
+
+        const newScene = {
+          id: 'ai-' + Date.now(),
+          name: String(data.name || prompt).slice(0, 32),
+          tag: String(data.tag || 'AI Scene').slice(0, 14),
+          accent: 'from-indigo-950 to-slate-950',
+          orb: Array.isArray(data.orb) && data.orb.length === 2 ? data.orb : ['#a78bfa', '#38bdf8'],
+          glow: data.orbGlow || 'rgba(167,139,250,0.5)',
+          recipe: data.recipe
+        };
+
+        appState.customScenes = [newScene, ...(appState.customScenes || [])];
+        saveState();
+        input.value = '';
+        setActiveScene(newScene.id);
+        toggleAISceneCreator();
+        showToast(`Created scene: ${newScene.name}!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Could not generate scene (check API key)', 'rose');
+      } finally {
+        btn.textContent = 'Generate Animated Scene';
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteCustomScene(sceneId) {
+      const sc = (appState.customScenes || []).find(s => s.id === sceneId);
+      if (!sc) return;
+      const ok = await showConfirm({
+        title: 'Delete AI Scene?',
+        message: `Remove "${sc.name}" permanently from your Visual Scenes?`,
+        okText: 'Delete',
+        danger: true
+      });
+      if (!ok) return;
+      appState.customScenes = appState.customScenes.filter(s => s.id !== sceneId);
+      if (appState.activeScene === sceneId) appState.activeScene = 'lake';
+      saveState();
+      renderScenesModal();
+      const cur = getAllScenes().find(s => s.id === appState.activeScene);
+      if (cur) document.getElementById('header-subtitle').textContent = cur.name;
+      showToast('AI scene deleted');
+    }
+
+    /* =========================================================
+       ROBUST COLOR-CODED INTERACTIVE INFO GUIDE (Zero Walls of Text)
+       ========================================================= */
+    function renderInfoGuide() {
+      const container = document.getElementById('info-accordion-scroll');
+      if (!container) return;
+      const aiOn = !!getGeminiKey();
+      const customSceneCount = (appState.customScenes || []).length;
+
+      const sections = [
+        {
+          id: 'info-pwa',
+          border: 'border-indigo-400/30', bg: 'bg-indigo-500/15', iconBg: 'bg-indigo-500/30',
+          titleCol: 'text-indigo-100', subCol: 'text-indigo-200/70',
+          icon: '&#128241;', title: 'iPhone, iPad & Lock Screen Tips',
+          sub: 'Offline install, Control Center & sleep timer behavior',
+          body: `
+            <div class="grid grid-cols-1 gap-2">
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Install as an App:</strong> Open your GitHub Pages link in Safari &rarr; tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Lock Screen Tip:</strong> If iOS pauses audio on your very first lock, unlock once and tap <strong>Play</strong> inside Serene—Apple then hands the audio session to Control Center smoothly.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>AirPlay Speakers:</strong> Swipe down iOS Control Center and tap the AirPlay icon on the Now Playing card.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Synced Sleep Timer:</strong> Pausing audio pauses your timer; resuming picks up right where you left off, with a gentle 10s fade-out.</div>
+            </div>`
+        },
+        {
+          id: 'info-hz',
+          border: 'border-purple-400/30', bg: 'bg-purple-500/15', iconBg: 'bg-purple-500/30',
+          titleCol: 'text-purple-100', subCol: 'text-purple-200/70',
+          icon: '&#127911;', title: 'Binaural Beats & Solfeggio Hz Guide',
+          sub: 'What each Hz level does + how to bake Hz into music',
+          body: `
+            <div class="p-2.5 rounded-xl bg-purple-950/50 border border-purple-400/20 text-[11px]">
+              <strong>Headphones vs. Speakers:</strong> <em>Binaural Beats</em> require stereo headphones (left &amp; right ears hear slightly different pitches). <em>Solfeggio Pure Hz</em> works on both headphones and speakers!
+            </div>
+            <p class="font-semibold text-white pt-1">Binaural Brainwave States</p>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="p-2.5 rounded-xl bg-black/25"><strong class="text-purple-200">Delta (1–4 Hz)</strong><br/>Deep dreamless sleep &amp; physical recovery.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong class="text-purple-200">Theta (4–8 Hz)</strong><br/>Drifting off, meditation &amp; vivid calm.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong class="text-purple-200">Alpha (8–12 Hz)</strong><br/>Stress relief, reading &amp; relaxed clarity.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong class="text-purple-200">Beta (14–30 Hz)</strong><br/>Alert study &amp; focused problem-solving.</div>
+            </div>
+            <p class="font-semibold text-white pt-1">Solfeggio &amp; Pure Hz Tones</p>
+            <div class="space-y-1.5 text-[11px]">
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>174 Hz</strong><span class="text-right opacity-85">Deep grounding &amp; physical tension release</span></div>
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>285 Hz</strong><span class="text-right opacity-85">Restorative calm &amp; quiet energy reset</span></div>
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>396 Hz</strong><span class="text-right opacity-85">Releasing worry, stress &amp; mental weight</span></div>
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>432 Hz</strong><span class="text-right opacity-85">Warm natural tuning for sleep &amp; unwinding</span></div>
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>528 Hz</strong><span class="text-right opacity-85">Soothing balance, clarity &amp; uplift</span></div>
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>639 Hz</strong><span class="text-right opacity-85">Emotional warmth &amp; peaceful connection</span></div>
+              <div class="flex justify-between gap-2 p-2 rounded-lg bg-black/25"><strong>741 / 852 Hz</strong><span class="text-right opacity-85">Mental decluttering &amp; quiet reflection</span></div>
+            </div>
+            <p class="text-[11px] opacity-80 pt-1"><strong>Bake Into Anything:</strong> Tap the <strong>Hz</strong> button inside the Full-Screen Player or Mixer to layer any frequency underneath Infinite Music or Soundscapes.</p>`
+        },
+        {
+          id: 'info-breathing',
+          border: 'border-teal-400/30', bg: 'bg-teal-500/15', iconBg: 'bg-teal-500/30',
+          titleCol: 'text-teal-100', subCol: 'text-teal-200/70',
+          icon: '&#127744;', title: 'Breathing Techniques & Best Uses',
+          sub: 'Choose the right rhythm for sleep, anxiety, or focus',
+          body: `
+            <div class="space-y-2 text-[11px]">
+              <div class="p-2.5 rounded-xl bg-black/25">
+                <div class="flex justify-between"><strong class="text-teal-200">Box Breathing</strong><span class="opacity-75">4s In &bull; 4s Hold &bull; 4s Out &bull; 4s Hold</span></div>
+                <p class="mt-1 opacity-85"><strong>Best for:</strong> Acute stress, racing thoughts, and resetting calm daytime focus.</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-black/25">
+                <div class="flex justify-between"><strong class="text-teal-200">Sleep 4-7-8</strong><span class="opacity-75">4s In &bull; 7s Hold &bull; 8s Slow Out</span></div>
+                <p class="mt-1 opacity-85"><strong>Best for:</strong> Falling asleep fast &amp; calming nighttime anxiety (the long exhale slows heart rate).</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-black/25">
+                <div class="flex justify-between"><strong class="text-teal-200">Resonant / Coherent</strong><span class="opacity-75">5.5s In &bull; 5.5s Out (No Holds)</span></div>
+                <p class="mt-1 opacity-85"><strong>Best for:</strong> Gentle relaxation, heart-rate balance, and easing tension without breath holds.</p>
+              </div>
+            </div>
+            <p class="text-[11px] opacity-80 pt-1"><strong>Player Controls:</strong> Tap <strong>Breathe</strong> in the full-screen player, tap the <strong>Orb</strong> directly to start/stop, and tap the <strong>Eyeball</strong> icon for minimalist Zen view.</p>`
+        },
+        {
+          id: 'info-noise',
+          border: 'border-sky-400/30', bg: 'bg-sky-500/15', iconBg: 'bg-sky-500/30',
+          titleCol: 'text-sky-100', subCol: 'text-sky-200/70',
+          icon: '&#127754;', title: 'Noise Colors, Worlds & 20 Infinite Engines',
+          sub: 'How noise masking & generative music work offline',
+          body: `
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>White Noise</strong><br/>Crisp full-spectrum static for strong masking.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Pink Noise</strong><br/>Balanced rainfall tone favored for deep sleep.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Brown Noise</strong><br/>Warm deep rumble that quiets busy thoughts.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Green Noise</strong><br/>Gentle mid-range nature breeze &amp; stream tone.</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-black/25 text-[11px]">
+              <strong>20 Infinite Music Engines:</strong> Every track in <em>Sleep &rarr; Infinite Music</em> composes live harmonic progressions mathematically—so it plays endlessly without ever noticeably looping or using WiFi.
+            </div>`
+        },
+        {
+          id: 'info-import',
+          border: 'border-amber-400/30', bg: 'bg-amber-500/15', iconBg: 'bg-amber-500/30',
+          titleCol: 'text-amber-100', subCol: 'text-amber-200/70',
+          icon: '&#128194;', title: 'Adding Real Sounds & JSON Backups',
+          sub: 'In-app imports, GitHub sounds/ folder & iPhone/iPad sync',
+          body: `
+            <div class="space-y-2 text-[11px]">
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>1. In-App Imports (Instant &amp; Mixable):</strong> Save any royalty-free MP3/M4A/WAV to iPhone Files &rarr; open <strong>Library</strong> &rarr; tap <strong>+ Import Audio</strong>. Imported files play solo AND appear as mixable sliders inside <strong>Sound Mixer</strong>!</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>2. Upgrade Built-In Mixer Sounds via GitHub:</strong> Upload loops to a <code class="px-1 rounded bg-black/40">sounds/</code> folder next to <code class="px-1 rounded bg-black/40">index.html</code> (e.g., <code class="px-1 rounded bg-black/40">sounds/campfire.mp3</code>), then Ctrl+F <code class="px-1 rounded bg-black/40">GITHUB_AUDIO_OVERRIDES</code> and uncomment the line. Serene auto-caches them offline!</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>3. Backups via Apple Share Sheet:</strong> In <strong>Profile &amp; Backups</strong>, turn ON <em>Bundle Imported Audio Files</em> before tapping <strong>Export / Share</strong> whenever you want your imported MP3s carried to a new device or fresh install.</div>
+            </div>`
+        },
+        {
+          id: 'info-ai',
+          border: 'border-fuchsia-400/30', bg: 'bg-fuchsia-500/15', iconBg: 'bg-fuchsia-500/30',
+          titleCol: 'text-fuchsia-100', subCol: 'text-fuchsia-200/70',
+          icon: '&#10024;', title: 'Optional Gemini AI & Privacy',
+          sub: aiOn ? `Connected • ${customSceneCount} AI scene(s) saved` : 'Optional — app works 100% offline without it',
+          body: `
+            <div class="space-y-2 text-[11px]">
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Zero-Delay Quotes:</strong> Serene loads instantly from your local quote bank, then quietly fetches 10 fresh mindfulness quotes in the background when online.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>AI Custom Scenes:</strong> Open <strong>Visual Scenes</strong> (top-right icon) &rarr; tap <strong>Create AI Custom Scene</strong> to generate style-matched animated backgrounds for your custom mixes &amp; imports.</div>
+              <div class="p-2.5 rounded-xl bg-black/25"><strong>Privacy First:</strong> Your API key stays strictly inside this device's local browser storage—it is never committed to GitHub and is excluded from JSON backups.</div>
+            </div>`
+        }
+      ];
+
+      container.innerHTML = sections.map(s => `
+        <div id="${s.id}" class="accordion-item rounded-2xl border ${s.border} ${s.bg} overflow-hidden">
+          <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl ${s.iconBg} flex items-center justify-center text-sm shrink-0">${s.icon}</span>
+              <div>
+                <p class="text-sm font-semibold ${s.titleCol}">${s.title}</p>
+                <p class="text-[11px] ${s.subCol}">${s.sub}</p>
+              </div>
+            </div>
+            <svg class="accordion-chevron w-5 h-5 ${s.subCol} shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-2 text-xs text-white/90 leading-relaxed">
+              ${s.body}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
 
 
     function renderHomeWorlds() {
@@ -5850,25 +6389,34 @@
       `).join('');
     }
 
-    function renderScenesModal() {
-      const opts = SCENES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        function renderScenesModal() {
+      const all = getAllScenes();
+      const opts = all.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
       document.getElementById('mix-scene-select').innerHTML = opts;
       document.getElementById('import-scene-select').innerHTML = opts;
 
-      document.getElementById('scenes-grid').innerHTML = SCENES.map(s => {
+      document.getElementById('scenes-grid').innerHTML = all.map(s => {
         const active = appState.activeScene === s.id;
+        const bgStyle = s.recipe && Array.isArray(s.recipe.sky)
+          ? `style="background: linear-gradient(135deg, ${s.recipe.sky[0]}, ${s.recipe.sky[1]}, ${s.recipe.sky[2]});"`
+          : '';
+        const bgClass = s.recipe ? '' : `bg-gradient-to-br ${s.accent}`;
         return `
-          <button onclick="setActiveScene('${s.id}'); closeModal('modal-scenes'); showToast('Scene: ${s.name}');"
-                  class="rounded-2xl p-4 text-left bg-gradient-to-br ${s.accent} border ${active ? 'border-indigo-300 ring-2 ring-indigo-400/50' : 'border-white/10'} min-h-[104px] flex flex-col justify-between tap-card">
-            <div class="flex justify-between items-center">
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/30 text-indigo-100">${s.tag}</span>
-              ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>' : ''}
-            </div>
-            <p class="text-xs font-semibold text-white mt-4">${s.name}</p>
-          </button>
+          <div class="relative rounded-2xl ${bgClass} border ${active ? 'border-indigo-300 ring-2 ring-indigo-400/50' : 'border-white/10'} min-h-[104px] overflow-hidden tap-card" ${bgStyle}>
+            <button onclick="setActiveScene('${s.id}'); closeModal('modal-scenes'); showToast('Scene: ${escapeHtml(s.name).replace(/'/g, "\\'")}');"
+                    class="w-full h-full p-4 text-left flex flex-col justify-between">
+              <div class="flex justify-between items-center gap-1 pr-5">
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/35 text-indigo-100">${escapeHtml(s.tag)}</span>
+                ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>' : ''}
+              </div>
+              <p class="text-xs font-semibold text-white mt-4 leading-snug">${escapeHtml(s.name)}</p>
+            </button>
+            ${s.recipe ? `<button onclick="event.stopPropagation(); deleteCustomScene('${s.id}')" aria-label="Delete AI scene" class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/45 hover:bg-rose-500/70 text-rose-200 text-[11px] flex items-center justify-center">&times;</button>` : ''}
+          </div>
         `;
       }).join('');
     }
+
 
     function renderStats() {
       document.getElementById('stat-sessions').textContent = appState.stats.sessions;
@@ -5914,9 +6462,13 @@
       return `${m}:${String(s).padStart(2, '0')}`;
     }
 
-    function renderAll() {
+        function renderAll() {
       renderGreeting();
-      const sc = SCENES.find(s => s.id === appState.activeScene);
+      renderInfoGuide();
+      syncGeminiSettingsUI();
+      setTimeout(() => prefetchGeminiQuotesIfNeeded(false), 2500);
+      const sc = getAllScenes().find(s => s.id === appState.activeScene);
+
       document.getElementById('header-subtitle').textContent = sc ? sc.name : 'Moonlit Mountain Lake';
       document.getElementById('master-volume-slider').value = appState.masterVolume;
       renderScenesModal();
