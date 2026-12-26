@@ -2415,8 +2415,7 @@
         if (ts - this.lastFrameTs < 32) return;
         this.lastFrameTs = ts;
         this.t += 0.024;
-        this.draw(appSta        this.draw(playerActiveScene || appState.activeScene);
-te.activeScene);
+        this.draw(playerActiveScene || appState.activeScene);
       },
 
       getSkyGradient(scene) {
@@ -2989,12 +2988,6 @@ te.activeScene);
       document.getElementById('player-category').textContent = track.category;
       document.getElementById('player-title').textContent = track.title;
       document.getElementById('player-desc').textContent = track.desc || 'Tap anywhere to enjoy the scene cleanly';
-
-      const playSvg = AudioEngine.isPlaying
-        ? '<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>'
-        : '<path d="M8 5v14l11-7z"/>';
-      document.getElementById('mini-play-icon').innerHTML = playSvg;
-      document.getElementById('full-play-icon').innerHTML = playSvg;
 
       const seekWrap = document.getElementById('player-seek-wrap');
       seekWrap.classList.toggle('hidden', AudioEngine.mode !== 'imported');
