@@ -463,9 +463,26 @@
           </div>
         </div>
 
+                <!-- [CTRL+F: MIXER_PRESET_BANNER] Banner shown when a Preset is playing instead of your Mixer -->
+        <div id="mixer-preset-banner" class="hidden rounded-2xl bg-indigo-500/20 border border-indigo-400/35 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs text-indigo-100">Currently playing: <strong id="mixer-preset-name" class="text-white">Preset</strong></p>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-100">Separate</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="AudioEngine.resumeUserMixer()" class="flex-1 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white tap-card">
+              Play My Mixer
+            </button>
+            <button onclick="AudioEngine.loadActivePresetIntoMixer()" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 tap-card">
+              Copy to Mixer
+            </button>
+          </div>
+        </div>
+
         <!-- Active Generative Music Overlay Switch inside Mixer -->
         <div class="rounded-2xl glass p-4 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-3 min-w-0">
+
+            <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/30 border border-white/10 flex items-center justify-center text-lg shrink-0">&infin;</div>
             <div class="min-w-0">
               <p class="text-sm font-medium text-white truncate">Infinite Ambient Music Layer</p>
@@ -1425,17 +1442,19 @@
     const AudioEngine = {
       ctx: null,
       masterGain: null,
-      buffers: {},
-      activeNodes: {},     // mixer channel id -> { gain, stop() }
-      mixerValues: {},     // channel id -> 0..1
-      generativeOn: false,
+      activeNodes: {},       // active synth channel id -> { gain, stop() }
+      mixerValues: {},       // [CTRL+F: USER_MIXER_STATE] your personal Mixer sliders (0..1)
+      userGenerativeOn: false, // your personal Mixer infinite music toggle
+      generativeOn: false,   // currently playing generative state
       generativeTimer: null,
       specialMode: null,
       specialTimer: null,
       specialNodes: [],
       isPlaying: false,
-      mode: 'none',        // 'synth' | 'imported'
-      currentTrack: null,  // { id, title, category, desc, icon, scene }
+      mode: 'none',          // 'synth' | 'imported'
+      playbackSource: 'none',// 'none' | 'preset' | 'mixer' | 'imported'
+      activePresetRef: null, // reference to active preset if user wants to copy it to Mixer
+      currentTrack: null,    // { id, title, category, desc, icon, scene }
       importedUrl: null,
       sessionStartTs: null,
       iosAnchorReady: false,
@@ -1728,32 +1747,76 @@
         }
       },
 
-      setChannelVolume(id, val) {
+            setChannelVolume(id, val) {
         this.mixerValues[id] = val;
+        // If a preset or imported track was playing, cleanly switch into Mixer mode
+        if (this.playbackSource !== 'mixer') {
+          if (val > 0.01) {
+            this.resumeUserMixer();
+          }
+          return;
+        }
         if (val > 0.01) {
-          this.stopImportedIfRunning();
-          this.mode = 'synth';
           this.isPlaying = true;
           this.startChannel(id, val);
           this.setAnchorPlaying(true);
           this.ensureSessionTracking();
-          if (!this.currentTrack || this.currentTrack.id !== 'custom-live') {
-            this.currentTrack = {
-              id: 'custom-live',
-              title: 'Custom Sound Mix',
-              category: 'Mixer',
-              desc: 'Your live blended layers',
-              icon: '&#127899;',
-              scene: appState.activeScene
-            };
-          }
-          this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
           updatePlayerUI();
         } else {
           this.stopChannel(id);
           this.checkIfStillActive();
         }
       },
+
+      /* Plays your saved Mixer slider levels without losing them to Presets */
+      resumeUserMixer() {
+        const hasAny = Object.values(this.mixerValues).some(v => v > 0.01) || this.userGenerativeOn;
+        if (!hasAny) {
+          showToast('Move a slider or toggle Infinite Music first', 'rose');
+          return;
+        }
+        this.ensureContext();
+        this.stopAllSynth(false);
+        this.stopImportedIfRunning();
+
+        this.mode = 'synth';
+        this.playbackSource = 'mixer';
+        this.activePresetRef = null;
+        this.isPlaying = true;
+
+        Object.entries(this.mixerValues).forEach(([k, v]) => {
+          if (v > 0.01) this.startChannel(k, v);
+        });
+        if (this.userGenerativeOn) this.startGenerative();
+
+        this.currentTrack = {
+          id: 'custom-live',
+          title: 'Custom Sound Mix',
+          category: 'Mixer',
+          desc: 'Your live blended layers',
+          icon: '&#127899;',
+          scene: appState.activeScene
+        };
+        this.setAnchorPlaying(true);
+        this.ensureSessionTracking();
+        this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
+        syncMixerUI();
+        updatePlayerUI();
+      },
+
+      /* Optional: Copy the currently playing Preset's layers into your Mixer to customize */
+      loadActivePresetIntoMixer() {
+        if (!this.activePresetRef) return;
+        const p = this.activePresetRef;
+        MIXER_CHANNELS.forEach(ch => { this.mixerValues[ch.id] = 0; });
+        Object.entries(p.layers || {}).forEach(([k, v]) => {
+          if (v > 0.01) this.mixerValues[k] = v;
+        });
+        this.userGenerativeOn = !!p.generative;
+        this.resumeUserMixer();
+        showToast(`Copied "${p.title}" to Mixer`);
+      },
+
 
       /* Infinite Non-Repeating Generative Ambient Music Engine (Warm & Lush) */
       startGenerative() {
@@ -1995,13 +2058,15 @@
         this.specialNodes = [];
       },
 
-      /* Play a Preset Soundscape or Saved Custom Mix */
+            /* Play a Preset Soundscape or Saved Custom Mix (keeps your Mixer sliders untouched!) */
       playPreset(preset) {
         this.ensureContext();
         this.stopAllSynth(false);
         this.stopImportedIfRunning();
 
         this.mode = 'synth';
+        this.playbackSource = 'preset';
+        this.activePresetRef = preset;
         this.isPlaying = true;
         this.currentTrack = {
           id: preset.id,
@@ -2012,14 +2077,9 @@
           scene: preset.scene || appState.activeScene
         };
 
-        // Reset mixer UI & apply layers
-        MIXER_CHANNELS.forEach(ch => { this.mixerValues[ch.id] = 0; });
         const layers = preset.layers || {};
         Object.entries(layers).forEach(([k, v]) => {
-          if (v > 0.01) {
-            this.mixerValues[k] = v;
-            this.startChannel(k, v);
-          }
+          if (v > 0.01) this.startChannel(k, v);
         });
 
         if (preset.generative) this.startGenerative();
@@ -2033,6 +2093,7 @@
         syncMixerUI();
         updatePlayerUI();
       },
+
 
       /* Play an Imported Offline Audio Blob from IndexedDB */
       async playImported(meta) {
@@ -2219,6 +2280,7 @@
     /* =========================================================
        6. ANIMATED VISUAL SCENES CANVAS (60fps Lightweight)
        ========================================================= */
+    // [CTRL+F: SCENE_CANVAS_ENGINE] Lightweight 30fps Cached Canvas Renderer
     const SceneCanvas = {
       canvas: null,
       ctx: null,
@@ -2226,48 +2288,55 @@
       h: 0,
       particles: [],
       t: 0,
+      lastFrameTs: 0,
+      cachedSkyKey: '',
+      cachedSkyGrad: null,
 
       init() {
         this.canvas = document.getElementById('ambient-scene-canvas');
-        this.ctx = this.canvas.getContext('2d');
+        this.ctx = this.canvas.getContext('2d', { alpha: false });
         this.resize();
         window.addEventListener('resize', () => this.resize());
         this.seedParticles();
-        requestAnimationFrame(() => this.loop());
+        requestAnimationFrame((ts) => this.loop(ts));
       },
 
       resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         this.w = window.innerWidth;
         this.h = window.innerHeight;
         this.canvas.width = Math.floor(this.w * dpr);
         this.canvas.height = Math.floor(this.h * dpr);
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.cachedSkyKey = ''; // force gradient rebuild on resize
       },
 
       seedParticles() {
-        this.particles = Array.from({ length: 72 }, () => ({
+        this.particles = Array.from({ length: 56 }, () => ({
           x: Math.random(),
           y: Math.random(),
-          r: 0.6 + Math.random() * 2.4,
+          r: 0.6 + Math.random() * 2.2,
           vx: (Math.random() - 0.5) * 0.0005,
-          vy: 0.0004 + Math.random() * 0.0018,
+          vy: 0.0006 + Math.random() * 0.0022,
           phase: Math.random() * Math.PI * 2
         }));
       },
 
-      loop() {
-        this.t += 0.012;
+      loop(ts) {
+        requestAnimationFrame((nextTs) => this.loop(nextTs));
+        // Pause rendering completely when screen is locked or app is backgrounded
+        if (document.hidden) return;
+        // Smooth 30fps cap cuts iPhone GPU/CPU load in half with zero visual jitter
+        if (ts - this.lastFrameTs < 32) return;
+        this.lastFrameTs = ts;
+        this.t += 0.024;
         this.draw(appState.activeScene);
-        requestAnimationFrame(() => this.loop());
       },
 
-      draw(scene) {
-        const { ctx, w, h, t } = this;
-        ctx.clearRect(0, 0, w, h);
-
-        // Sky / Base Gradient per Scene
-        const grad = ctx.createLinearGradient(0, 0, 0, h);
+      getSkyGradient(scene) {
+        const key = `${scene}_${this.h}`;
+        if (this.cachedSkyKey === key && this.cachedSkyGrad) return this.cachedSkyGrad;
+        const grad = this.ctx.createLinearGradient(0, 0, 0, this.h);
         if (scene === 'lake') {
           grad.addColorStop(0, '#12102b'); grad.addColorStop(0.5, '#231f4c'); grad.addColorStop(1, '#141736');
         } else if (scene === 'dinosaur') {
@@ -2283,11 +2352,18 @@
         } else if (scene === 'train') {
           grad.addColorStop(0, '#0e172a'); grad.addColorStop(0.6, '#1e293b'); grad.addColorStop(1, '#0f1322');
         } else {
-          // Fireplace
           grad.addColorStop(0, '#1c1012'); grad.addColorStop(0.55, '#3b1810'); grad.addColorStop(1, '#120808');
         }
-        ctx.fillStyle = grad;
+        this.cachedSkyKey = key;
+        this.cachedSkyGrad = grad;
+        return grad;
+      },
+
+      draw(scene) {
+        const { ctx, w, h, t } = this;
+        ctx.fillStyle = this.getSkyGradient(scene);
         ctx.fillRect(0, 0, w, h);
+
 
         // Scene-Specific Silhouettes & Celestial Elements
         if (scene === 'lake' || scene === 'dinosaur') {
@@ -2718,15 +2794,19 @@
     }
 
     function stopAllAudio() {
-      AudioEngine.stopAllSynth(true);
+      AudioEngine.stopAllSynth(false); // keeps your Mixer sliders intact!
       AudioEngine.stopImportedIfRunning();
       AudioEngine.isPlaying = false;
       AudioEngine.mode = 'none';
+      AudioEngine.playbackSource = 'none';
+      AudioEngine.activePresetRef = null;
       AudioEngine.currentTrack = null;
       AudioEngine.setAnchorPlaying(false);
       AudioEngine.flushSessionMinutes();
+      syncMixerUI();
       updatePlayerUI();
     }
+
 
     function setMasterVolume(val) {
       const v = parseFloat(val);
@@ -2782,27 +2862,32 @@
        11. CUSTOM MIXER CRUD (Save, Edit, Delete with Confirmation)
        ========================================================= */
     function toggleGenerativeInMixer() {
-      if (AudioEngine.generativeOn) {
-        AudioEngine.stopGenerative();
-        AudioEngine.checkIfStillActive();
-      } else {
-        AudioEngine.stopImportedIfRunning();
-        AudioEngine.mode = 'synth';
-        AudioEngine.isPlaying = true;
+      AudioEngine.userGenerativeOn = !AudioEngine.userGenerativeOn;
+      if (AudioEngine.playbackSource !== 'mixer') {
+        if (AudioEngine.userGenerativeOn) AudioEngine.resumeUserMixer();
+        else syncMixerUI();
+        return;
+      }
+      if (AudioEngine.userGenerativeOn) {
         AudioEngine.startGenerative();
+        AudioEngine.isPlaying = true;
         AudioEngine.setAnchorPlaying(true);
         AudioEngine.ensureSessionTracking();
-        if (!AudioEngine.currentTrack) {
-          AudioEngine.currentTrack = { id: 'custom-live', title: 'Custom Sound Mix', category: 'Mixer', desc: 'Live generative mix', icon: '&infin;', scene: appState.activeScene };
-        }
         updatePlayerUI();
+      } else {
+        AudioEngine.stopGenerative();
+        AudioEngine.checkIfStillActive();
       }
       syncMixerUI();
     }
 
     function resetMixerSliders() {
-      AudioEngine.stopAllSynth(true);
-      AudioEngine.checkIfStillActive();
+      MIXER_CHANNELS.forEach(ch => { AudioEngine.mixerValues[ch.id] = 0; });
+      AudioEngine.userGenerativeOn = false;
+      if (AudioEngine.playbackSource === 'mixer') {
+        AudioEngine.stopAllSynth(false);
+        AudioEngine.checkIfStillActive();
+      }
       syncMixerUI();
       showToast('Mixer cleared');
     }
@@ -2821,7 +2906,7 @@
         descInput.value = mix.desc || '';
         sceneSel.value = mix.scene || appState.activeScene;
       } else {
-        const hasActive = Object.values(AudioEngine.mixerValues).some(v => v > 0.01) || AudioEngine.generativeOn;
+        const hasActive = Object.values(AudioEngine.mixerValues).some(v => v > 0.01) || AudioEngine.userGenerativeOn;
         if (!hasActive) {
           showToast('Turn up at least one sound layer first', 'rose');
           return;
@@ -2833,6 +2918,7 @@
       }
       openModal('modal-save-mix');
     }
+
 
     async function confirmSaveCustomMix() {
       const title = document.getElementById('mix-name-input').value.trim();
@@ -2865,7 +2951,7 @@
           badge: 'Custom Mix',
           icon: '&#127899;',
           layers: activeLayers,
-          generative: AudioEngine.generativeOn
+          generative: AudioEngine.userGenerativeOn
         });
         showToast('Custom soundscape saved!');
       }
@@ -3261,11 +3347,20 @@
       const genBtn = document.getElementById('mixer-gen-toggle');
       if (genBtn) {
         const knob = genBtn.querySelector('span');
-        genBtn.classList.toggle('bg-indigo-500', AudioEngine.generativeOn);
-        genBtn.classList.toggle('bg-white/15', !AudioEngine.generativeOn);
-        knob.classList.toggle('translate-x-5', AudioEngine.generativeOn);
+        genBtn.classList.toggle('bg-indigo-500', AudioEngine.userGenerativeOn);
+        genBtn.classList.toggle('bg-white/15', !AudioEngine.userGenerativeOn);
+        knob.classList.toggle('translate-x-5', AudioEngine.userGenerativeOn);
+      }
+      const banner = document.getElementById('mixer-preset-banner');
+      if (banner) {
+        const showBanner = AudioEngine.isPlaying && AudioEngine.playbackSource === 'preset' && AudioEngine.currentTrack;
+        banner.classList.toggle('hidden', !showBanner);
+        if (showBanner) {
+          document.getElementById('mixer-preset-name').textContent = AudioEngine.currentTrack.title;
+        }
       }
     }
+
 
     function renderCustomMixes() {
       const countEl = document.getElementById('saved-mix-count');
