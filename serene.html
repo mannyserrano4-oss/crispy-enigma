@@ -1,0 +1,3489 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#16132b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Serene" />
+  <title>Serene — Offline Soundscapes & Meditation</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            twilight: {
+              950: '#100d21',
+              900: '#181430',
+              850: '#201b3d',
+              800: '#29234d',
+              700: '#373063',
+              600: '#4d4485',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter Font (gracefully falls back to SF Pro / system font when offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       CORE THEME, SAFE AREAS & BUTTERY SMOOTH TRANSITIONS
+       ========================================================= */
+    :root {
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #141029;
+      color: #f3f1ff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* Hide scrollbars cleanly while keeping smooth momentum scrolling */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Frosted Glass Surfaces */
+    .glass {
+      background: rgba(32, 27, 61, 0.62);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .glass-strong {
+      background: rgba(24, 20, 48, 0.84);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .glass-pill {
+      background: rgba(28, 24, 54, 0.78);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 40px rgba(6, 4, 18, 0.55);
+    }
+
+    /* Dedicated App Shell & Native Momentum Scroll Container */
+    #app-shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: opacity 0.42s var(--ease-out-expo), transform 0.42s var(--ease-out-expo);
+    }
+    #main-scroll {
+      flex: 1 1 0%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding-bottom: calc(155px + var(--safe-bottom));
+    }
+
+    /* Hide underlying shell completely when Full Player is active (shows pure scene canvas!) */
+    body.player-open #app-shell,
+    body.player-open #mini-player,
+    body.player-open #bottom-nav {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: scale(0.97);
+    }
+    body.player-open #main-scroll,
+    body.modal-open #main-scroll {
+      overflow-y: hidden !important;
+      touch-action: none;
+    }
+    #bottom-nav {
+      transition: opacity 0.38s var(--ease-out-expo), transform 0.38s var(--ease-out-expo);
+    }
+
+    /* Crisp Non-Overlapping Tab Transitions */
+    @keyframes tabEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .tab-view {
+      display: none;
+    }
+    .tab-view.active {
+      display: block;
+      animation: tabEnter 0.32s var(--ease-out-expo) both;
+    }
+
+    /* Smooth Modals & Bottom Sheets (No Snapping or Jitter) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 6, 20, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      transition: opacity 0.38s var(--ease-out-expo);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop.center-desktop {
+        align-items: center;
+        padding: 1.5rem;
+      }
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      background: linear-gradient(180deg, #211c40 0%, #16122c 100%);
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: none;
+      transform: translateY(100%);
+      transition: transform 0.44s var(--ease-spring);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.55);
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop.center-desktop .modal-sheet {
+        border-radius: 28px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        transform: translateY(28px) scale(0.96);
+        opacity: 0;
+        transition: transform 0.38s var(--ease-out-expo), opacity 0.32s var(--ease-out-expo);
+      }
+      .modal-backdrop.center-desktop.open .modal-sheet {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+    .modal-backdrop.open .modal-sheet {
+      transform: translateY(0);
+    }
+
+    /* Full-Screen Minimal Player Overlay */
+    #full-player {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      touch-action: none;
+      overscroll-behavior: none;
+      transform: translateY(36px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.44s var(--ease-out-expo), opacity 0.36s var(--ease-out-expo);
+    }
+    #full-player.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .player-chrome {
+      transition: opacity 0.55s var(--ease-out-expo), transform 0.55s var(--ease-out-expo);
+    }
+    #full-player.minimal-hidden .player-chrome {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+
+    /* Smooth Colored Accordion (CSS Grid height animation - zero jitter) */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.42s var(--ease-out-expo), opacity 0.35s ease;
+      opacity: 0;
+    }
+    .accordion-item.open .accordion-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    .accordion-chevron {
+      transition: transform 0.38s var(--ease-out-expo);
+    }
+    .accordion-item.open .accordion-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Smooth Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s var(--ease-out-expo);
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    /* Breathing Orb Smooth Scale */
+    #breath-orb {
+      transition-property: transform, box-shadow, opacity;
+      transition-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+      will-change: transform;
+    }
+
+    /* Toast Notification */
+    #toast {
+      transform: translate(-50%, -140%);
+      opacity: 0;
+      transition: transform 0.42s var(--ease-spring), opacity 0.32s ease;
+    }
+    #toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    /* Press micro-interaction */
+    .tap-card {
+      transition: transform 0.24s var(--ease-out-expo), background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .tap-card:active {
+      transform: scale(0.97);
+    }
+
+    /* Mini Player Bar */
+    #mini-player {
+      transform: translateY(150%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.44s var(--ease-spring), opacity 0.35s ease;
+    }
+    #mini-player.visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="bg-twilight-950 text-slate-100 antialiased selection:bg-indigo-500/30">
+
+  <!-- Hidden iOS Lock-Screen Audio Anchor (keeps Web Audio alive & populates Control Center) -->
+  <audio id="ios-audio-anchor" playsinline loop preload="auto" class="hidden"></audio>
+  <!-- Dedicated Imported Audio Playback Element -->
+  <audio id="imported-audio-player" playsinline loop class="hidden"></audio>
+
+  <!-- Live Full-Viewport Ambient Scene Canvas (Background Layer) -->
+  <canvas id="ambient-scene-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <div id="scene-scrim" class="fixed inset-0 pointer-events-none z-0 transition-opacity duration-700"
+       style="background: linear-gradient(180deg, rgba(16,13,33,0.42) 0%, rgba(16,13,33,0.72) 45%, rgba(16,13,33,0.95) 100%);"></div>
+
+  <!-- Smooth Toast Feedback Banner -->
+  <div id="toast" class="fixed top-4 left-1/2 z-[100] px-5 py-3 rounded-2xl glass-strong text-sm font-medium text-white shadow-2xl flex items-center gap-2.5 max-w-[90vw]"
+       style="margin-top: var(--safe-top);">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-msg" class="truncate">Saved</span>
+  </div>
+
+  <!-- =========================================================
+       MAIN APP SHELL
+       ========================================================= -->
+  <div id="app-shell" class="relative z-10 max-w-2xl mx-auto w-full">
+
+    <!-- Top Header Bar -->
+    <header class="shrink-0 z-30 px-5 pt-4 pb-3 flex items-center justify-between transition-all"
+            style="padding-top: calc(1rem + var(--safe-top));">
+      <div class="flex items-center gap-3">
+        <!-- Brand / Greeting -->
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-semibold tracking-tight bg-gradient-to-r from-indigo-200 via-white to-purple-200 bg-clip-text text-transparent">Serene</span>
+            <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-white/10 text-indigo-200/90 border border-white/10">Offline</span>
+          </div>
+          <p id="header-subtitle" class="text-xs text-indigo-200/70">Moonlit Mountain Lake</p>
+        </div>
+      </div>
+
+      <!-- Top-Right Action Buttons: Scene Picker, Info Guide, Profile/Settings -->
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('modal-scenes')" aria-label="Visual Scenes"
+                class="w-10 h-10 rounded-full glass flex items-center justify-center text-indigo-100 hover:bg-white/15 tap-card">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-5 4 4 5-6 4 5M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1z"/>
+          </svg>
+        </button>
+        <button onclick="openModal('modal-info')" aria-label="Guide & Info"
+                class="w-10 h-10 rounded-full glass flex items-center justify-center text-indigo-100 hover:bg-white/15 tap-card">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </button>
+        <button onclick="openModal('modal-profile')" aria-label="Profile & Settings"
+                class="w-10 h-10 rounded-full glass flex items-center justify-center text-indigo-100 hover:bg-white/15 tap-card">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.118a7.5 7.5 0 0115 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.5-1.632z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Tab Container -->
+    <main id="main-scroll" class="relative px-5">
+
+      <!-- =====================================================
+           TAB 1: HOME
+           ===================================================== -->
+      <section id="tab-home" class="tab-view active space-y-6 pt-2">
+        <!-- Hero Scenic Card -->
+        <div class="rounded-3xl glass p-5 relative overflow-hidden">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p id="greeting-text" class="text-xs uppercase tracking-widest text-indigo-300/90 font-medium mb-1">Good Evening</p>
+              <h1 class="text-2xl font-semibold text-white leading-tight">Unwind Offline</h1>
+              <p class="text-sm text-indigo-200/75 mt-1">Zero buffering. Pure synthesized soundscapes & calm.</p>
+            </div>
+            <button onclick="startInfiniteMusic()" class="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-900/50 tap-card" aria-label="Play Infinite Music">
+              <svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+          </div>
+
+          <!-- Quick Pills -->
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button onclick="startInfiniteMusic()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white flex items-center gap-1.5 tap-card">
+              <span>&infin;</span> Infinite Ambient Music
+            </button>
+            <button onclick="switchTab('mixer')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
+              Open Sound Mixer
+            </button>
+            <button onclick="openModal('modal-timer')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
+              Sleep Timer
+            </button>
+          </div>
+        </div>
+
+        <!-- Recently Played -->
+        <div id="home-recent-wrap" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Recently Played</h2>
+          </div>
+          <div id="home-recent-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Featured Imaginative Soundscapes -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Imaginative Worlds</h2>
+            <button onclick="switchTab('sleep')" class="text-xs text-indigo-300 hover:text-white transition">See All</button>
+          </div>
+          <div id="home-worlds-grid" class="grid grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Quick Saved Custom Mixes -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Your Custom Soundscapes</h2>
+            <button onclick="switchTab('mixer')" class="text-xs text-indigo-300 hover:text-white transition">Create New</button>
+          </div>
+          <div id="home-custom-mixes" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Quick Stage 2 Notice Card -->
+        <div class="rounded-2xl bg-gradient-to-r from-indigo-900/40 to-purple-900/40 border border-indigo-400/20 p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold text-indigo-200">Stage 2 Ready: Binaural &amp; Solfeggio Hz</p>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Read the Hz guide in Info now—we'll wire up the live Hz engine next.</p>
+          </div>
+          <button onclick="openModal('modal-info', 'info-hz')" class="shrink-0 px-3 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/40 text-xs font-medium text-white tap-card">
+            Hz Guide
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 2: SOUND MIXER
+           ===================================================== -->
+      <section id="tab-mixer" class="tab-view space-y-5 pt-2">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-semibold text-white">Sound Mixer</h1>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Blend procedural layers &amp; save custom soundscapes</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="resetMixerSliders()" class="px-3 py-2 rounded-xl glass text-xs font-medium text-indigo-200 hover:text-white tap-card">Clear</button>
+            <button onclick="openSaveMixModal()" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white shadow-lg shadow-indigo-950/40 tap-card">Save Mix</button>
+          </div>
+        </div>
+
+        <!-- Active Generative Music Overlay Switch inside Mixer -->
+        <div class="rounded-2xl glass p-4 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/30 border border-white/10 flex items-center justify-center text-lg shrink-0">&infin;</div>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-white truncate">Infinite Ambient Music Layer</p>
+              <p class="text-xs text-indigo-200/70 truncate">Non-repeating evolving pads &amp; soft chimes</p>
+            </div>
+          </div>
+          <button id="mixer-gen-toggle" onclick="toggleGenerativeInMixer()"
+                  class="w-12 h-7 rounded-full bg-white/15 relative transition-colors duration-300 shrink-0" aria-label="Toggle Infinite Music">
+            <span class="block w-5 h-5 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300"></span>
+          </button>
+        </div>
+
+        <!-- Mixer Channel Grid -->
+        <div id="mixer-channels" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- Saved Custom Mixes List -->
+        <div class="space-y-3 pt-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Saved Custom Mixes</h2>
+            <span id="saved-mix-count" class="text-xs text-indigo-300/70">0 saved</span>
+          </div>
+          <div id="mixer-saved-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 3: SLEEP & SOUNDSCAPES
+           ===================================================== -->
+      <section id="tab-sleep" class="tab-view space-y-6 pt-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-2xl font-semibold text-white">Sleep &amp; Worlds</h1>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Infinite soundscapes, noise colors &amp; sleep audio</p>
+          </div>
+          <button onclick="openModal('modal-timer')" class="px-3.5 py-2 rounded-xl glass text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+            <span id="sleep-tab-timer-label">Timer</span>
+          </button>
+        </div>
+
+        <!-- Filter Pills (Fixed Uniform Pill Shape) -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="sleep-filters">
+          <button data-filter="all" onclick="setSleepFilter('all')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium bg-white text-twilight-950 transition">All</button>
+          <button data-filter="worlds" onclick="setSleepFilter('worlds')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Imaginative Worlds</button>
+          <button data-filter="nature" onclick="setSleepFilter('nature')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Nature &amp; Noise</button>
+          <button data-filter="music" onclick="setSleepFilter('music')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Infinite Music</button>
+          <button data-filter="imports" onclick="setSleepFilter('imports')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">My Imports</button>
+        </div>
+
+        <!-- Soundscape Cards Grid -->
+        <div id="sleep-cards-grid" class="grid grid-cols-2 gap-3.5"></div>
+      </section>
+
+      <!-- =====================================================
+           TAB 4: LIBRARY & BREATHE (Optional Breathing + Imports)
+           ===================================================== -->
+      <section id="tab-library" class="tab-view space-y-6 pt-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h1 class="text-2xl font-semibold text-white">Library</h1>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Optional breathing &amp; your offline audio files</p>
+          </div>
+          <button onclick="openImportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg shadow-indigo-950/40 tap-card shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Import Audio
+          </button>
+        </div>
+
+        <!-- Optional Breathing Exercises Section (Can Be Toggled Off Completely) -->
+        <div class="accordion-item open rounded-3xl glass p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">Breathing Exercises</h2>
+              <p class="text-xs text-indigo-200/70">Visual &amp; gentle chime pacing (optional)</p>
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <span id="breath-enabled-label" class="text-[11px] text-indigo-200/80">Shown</span>
+              <button id="breath-section-toggle" onclick="toggleBreathingSection()"
+                      class="w-11 h-6 rounded-full bg-indigo-500 relative transition-colors duration-300" aria-label="Show or hide breathing exercises">
+                <span class="block w-4 h-4 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300 translate-x-5"></span>
+              </button>
+            </label>
+          </div>
+
+          <div id="breathing-collapsible" class="accordion-content">
+            <div class="accordion-inner space-y-4">
+              <!-- Technique Selector Pills -->
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectBreathPreset('box')" id="bp-box" class="breath-preset-btn px-2 py-2.5 rounded-2xl text-xs font-medium bg-indigo-500/35 border border-indigo-400/50 text-white transition">
+                  Box<br/><span class="text-[10px] opacity-75">4-4-4-4</span>
+                </button>
+                <button onclick="selectBreathPreset('478')" id="bp-478" class="breath-preset-btn px-2 py-2.5 rounded-2xl text-xs font-medium bg-white/5 border border-white/10 text-indigo-100 transition">
+                  Sleep 4-7-8<br/><span class="text-[10px] opacity-75">Relax</span>
+                </button>
+                <button onclick="selectBreathPreset('coherent')" id="bp-coherent" class="breath-preset-btn px-2 py-2.5 rounded-2xl text-xs font-medium bg-white/5 border border-white/10 text-indigo-100 transition">
+                  Resonant<br/><span class="text-[10px] opacity-75">5.5-5.5</span>
+                </button>
+              </div>
+
+              <!-- Animated Breathing Orb -->
+              <div class="flex flex-col items-center justify-center py-5 relative">
+                <div class="w-40 h-40 rounded-full bg-indigo-500/10 border border-indigo-300/20 flex items-center justify-center relative">
+                  <div id="breath-orb" class="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-400 via-purple-400 to-sky-300 opacity-85 shadow-[0_0_40px_rgba(129,140,248,0.45)] flex items-center justify-center"
+                       style="transform: scale(0.85);">
+                  </div>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
+                    <span id="breath-phase-text" class="text-sm font-semibold text-white drop-shadow">Ready</span>
+                    <span id="breath-count-text" class="text-xs text-indigo-100/85 mt-0.5">Tap Start</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Controls -->
+              <div class="flex items-center justify-between gap-3">
+                <button onclick="toggleBreathAudioCue()" id="breath-cue-btn"
+                        class="px-3.5 py-2.5 rounded-xl bg-white/10 text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
+                  <span>&#128276;</span> Chime Cues: On
+                </button>
+                <button onclick="toggleBreathingRun()" id="breath-run-btn"
+                        class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 tap-card">
+                  Start Breathing
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Imported Audio Library -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white">Your Imported Audio</h2>
+              <p class="text-xs text-indigo-200/70">Stored offline on this device (MP3, M4A, WAV)</p>
+            </div>
+            <button onclick="openModal('modal-info', 'info-import')" class="text-xs text-indigo-300 hover:text-white transition">How it works</button>
+          </div>
+          <div id="imported-audio-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MINI PLAYER BAR (Sits smoothly above bottom nav)
+       ========================================================= -->
+  <div id="mini-player" class="fixed left-4 right-4 max-w-xl mx-auto z-40 rounded-2xl glass-pill p-2.5 pr-3 flex items-center justify-between gap-3"
+       style="bottom: calc(82px + var(--safe-bottom));">
+    <button onclick="openFullPlayer()" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+      <div id="mini-art" class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-lg shrink-0 shadow-inner">
+        &#10024;
+      </div>
+      <div class="min-w-0 flex-1">
+        <p id="mini-title" class="text-sm font-semibold text-white truncate">Peaceful Stream</p>
+        <p id="mini-sub" class="text-xs text-indigo-200/75 truncate">Soundscape &bull; Playing</p>
+      </div>
+    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="togglePlayPause()" id="mini-play-btn" aria-label="Play or Pause"
+              class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white tap-card">
+        <svg id="mini-play-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
+      </button>
+      <button onclick="stopAllAudio()" aria-label="Stop"
+              class="w-9 h-9 rounded-xl hover:bg-white/10 flex items-center justify-center text-indigo-200/80 tap-card">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FLOATING FROSTED BOTTOM NAVIGATION
+       ========================================================= -->
+  <nav id="bottom-nav" class="fixed left-4 right-4 max-w-md mx-auto z-40 rounded-full glass-pill px-2 py-1.5 flex items-center justify-around"
+       style="bottom: calc(14px + var(--safe-bottom));">
+    <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex-1 py-2 rounded-full flex flex-col items-center gap-0.5 text-white bg-white/12 transition-all duration-300">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>
+      <span class="text-[10px] font-medium">Home</span>
+    </button>
+    <button onclick="switchTab('mixer')" data-tab="mixer" class="nav-btn flex-1 py-2 rounded-full flex flex-col items-center gap-0.5 text-indigo-200/65 hover:text-white transition-all duration-300">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M8 6v0m8 6v0m-6 6v0"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>
+      <span class="text-[10px] font-medium">Mixer</span>
+    </button>
+    <button onclick="switchTab('sleep')" data-tab="sleep" class="nav-btn flex-1 py-2 rounded-full flex flex-col items-center gap-0.5 text-indigo-200/65 hover:text-white transition-all duration-300">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      <span class="text-[10px] font-medium">Sleep</span>
+    </button>
+    <button onclick="switchTab('library')" data-tab="library" class="nav-btn flex-1 py-2 rounded-full flex flex-col items-center gap-0.5 text-indigo-200/65 hover:text-white transition-all duration-300">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+      <span class="text-[10px] font-medium">Library</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       FULL-SCREEN MINIMAL PLAYER (Pure Scene Canvas Behind UI)
+       ========================================================= -->
+  <div id="full-player" class="flex flex-col justify-between" onclick="toggleMinimalPlayerChrome(event)">
+    <!-- Top Chrome -->
+    <div class="player-chrome px-5 pt-4 flex items-center justify-between" style="padding-top: calc(1rem + var(--safe-top));">
+      <button onclick="closeFullPlayer(event)" aria-label="Minimize Player"
+              class="w-11 h-11 rounded-full glass flex items-center justify-center text-white tap-card">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <span id="player-timer-badge" class="hidden px-3 py-1.5 rounded-full glass text-xs font-medium text-indigo-100"></span>
+      <button onclick="openModalFromPlayer(event, 'modal-scenes')" aria-label="Change Scene"
+              class="w-11 h-11 rounded-full glass flex items-center justify-center text-white tap-card">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-5 4 4 5-6 4 5M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+      </button>
+    </div>
+
+    <!-- Center Title -->
+    <div class="player-chrome px-8 text-center my-auto pointer-events-none">
+      <p id="player-category" class="text-xs uppercase tracking-[0.22em] text-indigo-200/80 mb-2">Soundscape</p>
+      <h2 id="player-title" class="text-3xl font-semibold text-white tracking-tight drop-shadow-lg">Dinosaurs in Winter</h2>
+      <p id="player-desc" class="text-sm text-indigo-100/80 mt-2 max-w-sm mx-auto leading-relaxed">Tap anywhere to enjoy the scene cleanly</p>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="player-chrome px-6 pb-8 space-y-6 max-w-md w-full mx-auto" style="padding-bottom: calc(2.2rem + var(--safe-bottom));" onclick="event.stopPropagation()">
+      <!-- Volume Bar -->
+      <div class="flex items-center gap-3 px-2">
+        <svg class="w-4 h-4 text-indigo-200/70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/></svg>
+        <input type="range" id="master-volume-slider" min="0" max="1" step="0.01" value="0.78" oninput="setMasterVolume(this.value)" />
+        <svg class="w-4 h-4 text-indigo-200/70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+      </div>
+
+      <!-- Imported Track Seek Bar (Visible only for imported files) -->
+      <div id="player-seek-wrap" class="hidden space-y-1.5 px-2">
+        <input type="range" id="player-seek-slider" min="0" max="100" step="0.5" value="0" oninput="seekImportedAudio(this.value)" />
+        <div class="flex justify-between text-[11px] text-indigo-200/70">
+          <span id="player-time-cur">0:00</span>
+          <span id="player-time-dur">0:00</span>
+        </div>
+      </div>
+
+      <!-- Action Row -->
+      <div class="flex items-center justify-around">
+        <button onclick="openModal('modal-timer')" aria-label="Sleep Timer"
+                class="w-12 h-12 rounded-full glass flex items-center justify-center text-indigo-100 tap-card">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+        </button>
+        <button onclick="togglePlayPause()" id="full-play-btn" aria-label="Play or Pause"
+                class="w-18 h-18 w-[72px] h-[72px] rounded-full bg-white text-twilight-950 flex items-center justify-center shadow-2xl tap-card">
+          <svg id="full-play-icon" class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
+        </button>
+        <button onclick="stopAllAudio(); closeFullPlayer();" aria-label="Stop"
+                class="w-12 h-12 rounded-full glass flex items-center justify-center text-indigo-100 tap-card">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: SCENES PICKER
+       ========================================================= -->
+  <div id="modal-scenes" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-scenes')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Visual Scenes</h3>
+          <p class="text-xs text-indigo-200/70">Live animated ambient canvases</p>
+        </div>
+        <button onclick="closeModal('modal-scenes')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div id="scenes-grid" class="p-5 grid grid-cols-2 gap-3 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.5rem + var(--safe-bottom));"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: SLEEP TIMER
+       ========================================================= -->
+  <div id="modal-timer" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-timer')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Sleep Timer</h3>
+          <p class="text-xs text-indigo-200/70">Gentle 10-second fade-out before stopping</p>
+        </div>
+        <button onclick="closeModal('modal-timer')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div class="p-5 space-y-5 overflow-y-auto" style="padding-bottom: calc(1.5rem + var(--safe-bottom));">
+        <div id="timer-active-banner" class="hidden rounded-2xl bg-indigo-500/20 border border-indigo-400/30 p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-indigo-200">Active Timer</p>
+            <p id="timer-modal-remaining" class="text-2xl font-semibold text-white tabular-nums">30:00</p>
+          </div>
+          <button onclick="cancelSleepTimer()" class="px-4 py-2 rounded-xl bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-100 tap-card">Cancel</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="startSleepTimer(10)" class="py-3 rounded-2xl glass hover:bg-white/15 text-sm font-medium text-white tap-card">10 min</button>
+          <button onclick="startSleepTimer(15)" class="py-3 rounded-2xl glass hover:bg-white/15 text-sm font-medium text-white tap-card">15 min</button>
+          <button onclick="startSleepTimer(30)" class="py-3 rounded-2xl glass hover:bg-white/15 text-sm font-medium text-white tap-card">30 min</button>
+          <button onclick="startSleepTimer(45)" class="py-3 rounded-2xl glass hover:bg-white/15 text-sm font-medium text-white tap-card">45 min</button>
+          <button onclick="startSleepTimer(60)" class="py-3 rounded-2xl glass hover:bg-white/15 text-sm font-medium text-white tap-card">1 hour</button>
+          <button onclick="startSleepTimer(90)" class="py-3 rounded-2xl glass hover:bg-white/15 text-sm font-medium text-white tap-card">1.5 hrs</button>
+        </div>
+
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
+          <div class="flex justify-between text-xs text-indigo-200">
+            <span>Custom Duration</span>
+            <span id="custom-timer-readout" class="font-semibold text-white">25 min</span>
+          </div>
+          <input type="range" id="custom-timer-range" min="1" max="180" value="25" oninput="document.getElementById('custom-timer-readout').textContent = this.value + ' min'" />
+          <button onclick="startSleepTimer(parseInt(document.getElementById('custom-timer-range').value, 10))"
+                  class="w-full py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold text-white tap-card">Set Custom Timer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: SAVE / EDIT CUSTOM MIX
+       ========================================================= -->
+  <div id="modal-save-mix" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-save-mix')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <h3 id="save-mix-modal-title" class="text-lg font-semibold text-white">Save Custom Soundscape</h3>
+        <button onclick="closeModal('modal-save-mix')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto" style="padding-bottom: calc(1.5rem + var(--safe-bottom));">
+        <input type="hidden" id="edit-mix-id" value="" />
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Soundscape Name</label>
+          <input type="text" id="mix-name-input" placeholder="e.g., Cozy Stormy Cabin" maxlength="45"
+                 class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Short Description (Optional)</label>
+          <input type="text" id="mix-desc-input" placeholder="Heavy rain, warm fireplace & soft wind" maxlength="80"
+                 class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Visual Scene Pairing</label>
+          <select id="mix-scene-select" class="w-full px-4 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400"></select>
+        </div>
+        <button onclick="confirmSaveCustomMix()" class="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold text-white shadow-lg tap-card">
+          Save Soundscape
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: IMPORT / EDIT USER AUDIO FILE (IndexedDB)
+       ========================================================= -->
+  <div id="modal-import" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-import')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <h3 id="import-modal-title" class="text-lg font-semibold text-white">Import Offline Audio</h3>
+        <button onclick="closeModal('modal-import')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.5rem + var(--safe-bottom));">
+        <input type="hidden" id="edit-import-id" value="" />
+
+        <div id="import-file-wrap" class="rounded-2xl border border-dashed border-indigo-400/40 bg-indigo-500/10 p-4 text-center space-y-2">
+          <p class="text-xs text-indigo-100 font-medium">Choose an MP3, M4A, WAV, or OGG from your iPhone/iPad Files</p>
+          <p class="text-[11px] text-indigo-200/70">Saved directly into private offline browser storage (IndexedDB).</p>
+          <label class="inline-block mt-1 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white cursor-pointer tap-card">
+            <span id="import-file-btn-label">Select Audio File</span>
+            <input type="file" id="import-file-input" accept="audio/*,.mp3,.m4a,.wav,.ogg" class="hidden" onchange="handleImportFileChosen(this)" />
+          </label>
+          <p id="import-file-name" class="text-xs text-emerald-300 truncate hidden"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Title</label>
+          <input type="text" id="import-title-input" placeholder="e.g., Rainy Forest Guided Sleep" maxlength="50"
+                 class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-indigo-200/80 mb-1.5">Category</label>
+            <select id="import-cat-select" class="w-full px-3 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none">
+              <option value="Sleep Story">Sleep Story</option>
+              <option value="Guided Meditation">Guided Meditation</option>
+              <option value="Soundscape">Soundscape</option>
+              <option value="Music">Music</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-indigo-200/80 mb-1.5">Visual Scene</label>
+            <select id="import-scene-select" class="w-full px-3 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Description</label>
+          <textarea id="import-desc-input" rows="2" placeholder="Optional notes or narrator name..." maxlength="120"
+                    class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400 resize-none"></textarea>
+        </div>
+
+        <button onclick="saveImportedAudio()" id="import-save-btn" class="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold text-white shadow-lg tap-card">
+          Save to Offline Library
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: PROFILE, STATS & BACKUP / SETTINGS
+       ========================================================= -->
+  <div id="modal-profile" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-profile')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Profile &amp; Backups</h3>
+          <p class="text-xs text-indigo-200/70">Simple stats, preferences &amp; iOS Share Sheet sync</p>
+        </div>
+        <button onclick="closeModal('modal-profile')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div class="p-5 space-y-5 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.5rem + var(--safe-bottom));">
+        <!-- Simple Stats (No Streak Calendar) -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/10 border border-indigo-300/20 p-4 text-center">
+            <p id="stat-sessions" class="text-2xl font-bold text-white tabular-nums">0</p>
+            <p class="text-xs text-indigo-200/75 mt-1">Total Sessions</p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-teal-500/20 to-sky-500/10 border border-teal-300/20 p-4 text-center">
+            <p id="stat-minutes" class="text-2xl font-bold text-white tabular-nums">0m</p>
+            <p class="text-xs text-indigo-200/75 mt-1">Mindful Minutes</p>
+          </div>
+        </div>
+
+        <!-- Quick Link to Info Guide -->
+        <button onclick="closeModal('modal-profile'); setTimeout(() => openModal('modal-info'), 220);"
+                class="w-full p-4 rounded-2xl bg-gradient-to-r from-indigo-500/25 to-fuchsia-500/20 border border-indigo-400/25 flex items-center justify-between tap-card">
+          <div class="text-left">
+            <p class="text-sm font-semibold text-white">App Guide, Hz &amp; Breathing Info</p>
+            <p class="text-xs text-indigo-200/75">Interactive collapsible manual &amp; techniques</p>
+          </div>
+          <span class="text-indigo-200 text-lg">&rsaquo;</span>
+        </button>
+
+        <!-- Apple Share Sheet JSON Backup & Restore -->
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-4">
+          <div>
+            <h4 class="text-sm font-semibold text-white">JSON Backup (iPhone &amp; iPad Sync)</h4>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Export via Apple Share Sheet (AirDrop / Save to Files) and re-import on any device.</p>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer py-1">
+            <div>
+              <p class="text-xs font-medium text-white">Bundle Imported Audio Files</p>
+              <p class="text-[11px] text-indigo-200/65">Off = tiny fast JSON. On = includes MP3s (larger file).</p>
+            </div>
+            <input type="checkbox" id="backup-include-audio" class="w-5 h-5 rounded accent-indigo-500" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportBackupJSON()" id="btn-export-json"
+                    class="py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white flex items-center justify-center gap-1.5 tap-card">
+              Export / Share
+            </button>
+            <label class="py-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer tap-card">
+              Import JSON
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(this)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Reset Data Option with Confirmation -->
+        <div class="pt-1">
+          <button onclick="requestResetAllData()" class="w-full py-3 rounded-xl bg-rose-500/15 border border-rose-400/25 text-xs font-medium text-rose-200 hover:bg-rose-500/25 tap-card">
+            Reset Stats &amp; Custom Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 7: ROBUST INTERACTIVE INFO GUIDE (Colored Smooth Accordions)
+       ========================================================= -->
+  <div id="modal-info" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-info')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Serene Guide &amp; Reference</h3>
+          <p class="text-xs text-indigo-200/70">Tap any colored section to expand smoothly</p>
+        </div>
+        <button onclick="closeModal('modal-info')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+
+      <div id="info-accordion-scroll" class="p-5 space-y-3 overflow-y-auto no-scrollbar" style="padding-bottom: calc(2rem + var(--safe-bottom));">
+
+        <!-- Section 1: App & iOS PWA Tips -->
+        <div id="info-pwa" class="accordion-item rounded-2xl border border-indigo-400/30 bg-indigo-500/15 overflow-hidden">
+          <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-500/30 flex items-center justify-center text-sm">&#128241;</span>
+              <div>
+                <p class="text-sm font-semibold text-indigo-100">Offline iPhone &amp; iPad Setup</p>
+                <p class="text-[11px] text-indigo-200/70">Add to Home Screen, Lock Screen &amp; Sleep Timer</p>
+              </div>
+            </div>
+            <svg class="accordion-chevron w-5 h-5 text-indigo-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-2.5 text-xs text-indigo-100/85 leading-relaxed">
+              <p><strong>Install as an App:</strong> Host this single <code class="px-1 py-0.5 rounded bg-black/30">index.html</code> file on GitHub Pages, open it in Safari, tap the <strong>Share</strong> icon, and choose <strong>Add to Home Screen</strong>.</p>
+              <p><strong>Zero Buffering:</strong> Every raindrop, wave, campfire crackle, sci-fi world, and infinite ambient chord is mathematically synthesized on your device—no WiFi needed.</p>
+              <p><strong>Lock Screen Playback:</strong> Serene attaches an iOS media session anchor so Control Center shows Play/Pause controls and your Sleep Timer tracks real time smoothly while locked. Use iOS Control Center's AirPlay icon to switch speakers.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Hz & Binaural Beats Reference -->
+        <div id="info-hz" class="accordion-item rounded-2xl border border-purple-400/30 bg-purple-500/15 overflow-hidden">
+          <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-purple-500/30 flex items-center justify-center text-sm">&#127911;</span>
+              <div>
+                <p class="text-sm font-semibold text-purple-100">Hz Frequencies &amp; Binaural Guide</p>
+                <p class="text-[11px] text-purple-200/70">Brainwave states &amp; Solfeggio tones (Stage 2 Engine)</p>
+              </div>
+            </div>
+            <svg class="accordion-chevron w-5 h-5 text-purple-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-3 text-xs text-purple-100/90 leading-relaxed">
+              <p class="text-purple-200/80"><em>Note: Binaural beats require stereo headphones (each ear hears a slightly different tone, and your brain perceives the calm difference). Solfeggio tones work on both headphones and speakers.</em></p>
+              <div class="space-y-1.5">
+                <p class="font-semibold text-white">Binaural Brainwave States:</p>
+                <p>&bull; <strong>Delta (1–4 Hz):</strong> Deep dreamless sleep, physical restoration, heavy relaxation.</p>
+                <p>&bull; <strong>Theta (4–8 Hz):</strong> Deep meditation, vivid dreaming, drifting off to sleep, creativity.</p>
+                <p>&bull; <strong>Alpha (8–12 Hz):</strong> Calm wakefulness, stress reduction, light reading, relaxed focus.</p>
+                <p>&bull; <strong>Beta (14–30 Hz):</strong> Active concentration, problem-solving, alert study.</p>
+              </div>
+              <div class="space-y-1.5 pt-1">
+                <p class="font-semibold text-white">Popular Solfeggio &amp; Pure Hz Tones:</p>
+                <p>&bull; <strong>174 Hz:</strong> Deep grounding comfort &amp; physical tension release.</p>
+                <p>&bull; <strong>285 Hz:</strong> Restorative calm &amp; quiet energy reset.</p>
+                <p>&bull; <strong>396 Hz:</strong> Releasing stress, worry, and mental heaviness.</p>
+                <p>&bull; <strong>432 Hz:</strong> Warm, natural tuning favored for deep relaxation and sleep music.</p>
+                <p>&bull; <strong>528 Hz:</strong> Uplifting clarity, soothing balance, and restorative ambience.</p>
+                <p>&bull; <strong>639 Hz:</strong> Emotional harmony, warmth, and peaceful unwinding.</p>
+                <p>&bull; <strong>741 Hz / 852 Hz:</strong> Mental decluttering and quiet reflection.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Breathing Techniques -->
+        <div id="info-breathing" class="accordion-item rounded-2xl border border-teal-400/30 bg-teal-500/15 overflow-hidden">
+          <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-teal-500/30 flex items-center justify-center text-sm">&#127744;</span>
+              <div>
+                <p class="text-sm font-semibold text-teal-100">Breathing Techniques &amp; Best Uses</p>
+                <p class="text-[11px] text-teal-200/70">Which pattern helps anxiety, focus, or falling asleep</p>
+              </div>
+            </div>
+            <svg class="accordion-chevron w-5 h-5 text-teal-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-2.5 text-xs text-teal-100/90 leading-relaxed">
+              <p><strong>Box Breathing (4-4-4-4):</strong> Inhale 4s, hold 4s, exhale 4s, hold 4s. Best for <em>acute stress, racing thoughts, and resetting focus</em> during the day.</p>
+              <p><strong>4-7-8 Breathing:</strong> Inhale 4s, hold 7s, slow exhale 8s. The long exhale activates the parasympathetic nervous system—best for <em>falling asleep and calming nighttime anxiety</em>.</p>
+              <p><strong>Resonant / Coherent (5.5s in, 5.5s out):</strong> Gentle continuous wave with no breath holds. Best for <em>heart-rate balance, gentle relaxation, and easing tension</em> without feeling breathless.</p>
+              <p class="text-teal-200/75">Tip: You can collapse/hide the Breathing card anytime inside the Library tab using its toggle switch.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Noise Colors & Soundscapes -->
+        <div id="info-noise" class="accordion-item rounded-2xl border border-sky-400/30 bg-sky-500/15 overflow-hidden">
+          <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-sky-500/30 flex items-center justify-center text-sm">&#127754;</span>
+              <div>
+                <p class="text-sm font-semibold text-sky-100">White, Pink, Brown &amp; Green Noise</p>
+                <p class="text-[11px] text-sky-200/70">How each color masks distractions differently</p>
+              </div>
+            </div>
+            <svg class="accordion-chevron w-5 h-5 text-sky-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-2 text-xs text-sky-100/90 leading-relaxed">
+              <p><strong>White Noise:</strong> Equal energy across all frequencies—crisp static that strongly masks sudden sharp sounds.</p>
+              <p><strong>Pink Noise:</strong> Softer highs, balanced like steady rainfall—widely favored for deeper, uninterrupted sleep.</p>
+              <p><strong>Brown Noise:</strong> Deep, warm low-end rumble like distant thunder or an airplane cabin—great for quieting a busy mind.</p>
+              <p><strong>Green Noise:</strong> Mid-range nature frequencies (like a breeze through trees or a steady stream)—gentle and non-fatiguing.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 5: Importing Audio & Backups -->
+        <div id="info-import" class="accordion-item rounded-2xl border border-amber-400/30 bg-amber-500/15 overflow-hidden">
+          <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-amber-500/30 flex items-center justify-center text-sm">&#128194;</span>
+              <div>
+                <p class="text-sm font-semibold text-amber-100">Importing Audio &amp; JSON Backups</p>
+                <p class="text-[11px] text-amber-200/70">Add your own sleep stories, birds, or coffee shops</p>
+              </div>
+            </div>
+            <svg class="accordion-chevron w-5 h-5 text-amber-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-4 pb-4 space-y-2.5 text-xs text-amber-100/90 leading-relaxed">
+              <p><strong>Step 1:</strong> Save any royalty-free MP3/M4A/WAV (e.g., Pixabay, Freesound CC0, UCLA Mindful, or LibriVox) to your iPhone/iPad <strong>Files</strong> app.</p>
+              <p><strong>Step 2:</strong> Open the <strong>Library</strong> tab and tap <strong>+ Import Audio</strong>. Choose your file, give it a custom title, category, description, and visual scene.</p>
+              <p><strong>Step 3:</strong> Edit or delete imported tracks anytime—every deletion asks for confirmation first so nothing is lost accidentally.</p>
+              <p><strong>Syncing iPhone &harr; iPad:</strong> In <strong>Profile &amp; Backups</strong>, tap <strong>Export / Share</strong> to send your JSON via AirDrop or iCloud Drive. Toggle <em>Bundle Imported Audio</em> on if you want your MP3s included in the backup file.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 8: UNIVERSAL SMOOTH CONFIRMATION DIALOG (Replaces confirm/alert)
+       ========================================================= -->
+  <div id="modal-confirm" class="modal-backdrop center-desktop" style="z-index: 80;" onclick="backdropClose(event, 'modal-confirm')">
+    <div class="modal-sheet max-w-sm">
+      <div class="p-6 text-center space-y-3">
+        <div id="confirm-icon" class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center text-xl mx-auto">&#9888;</div>
+        <h3 id="confirm-title" class="text-lg font-semibold text-white">Are you sure?</h3>
+        <p id="confirm-message" class="text-xs text-indigo-200/80 leading-relaxed">This action cannot be undone.</p>
+        <div class="grid grid-cols-2 gap-3 pt-3">
+          <button onclick="resolveConfirm(false)" class="py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-medium text-indigo-100 tap-card">Cancel</button>
+          <button id="confirm-ok-btn" onclick="resolveConfirm(true)" class="py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-sm font-semibold text-white tap-card">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC (Modular for Stage 2 Hz Extension)
+       ========================================================= -->
+  <script>
+    'use strict';
+
+    /* =========================================================
+       1. PWA MANIFEST INJECTION (Single-File Offline Friendly)
+       ========================================================= */
+    (function setupDynamicManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#312e81"/><stop offset="100%" stop-color="#0f0c24"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="url(#g)"/><circle cx="256" cy="240" r="110" fill="none" stroke="#c7d2fe" stroke-width="18" opacity="0.9"/><path d="M160 330 Q256 270 352 330" fill="none" stroke="#a5b4fc" stroke-width="16" stroke-linecap="round"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'Serene — Offline Soundscapes & Meditation',
+          short_name: 'Serene',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#141029',
+          theme_color: '#16132b',
+          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (err) {
+        console.warn('Manifest setup skipped:', err);
+      }
+    })();
+
+    /* =========================================================
+       2. STATIC CATALOGS (SCENES, MIXER CHANNELS, WORLDS, SCRIPTS)
+       ========================================================= */
+    const SCENES = [
+      { id: 'lake', name: 'Moonlit Mountain Lake', accent: 'from-indigo-900 to-slate-900', tag: 'Classic' },
+      { id: 'dinosaur', name: 'Winter Dinosaur Valley', accent: 'from-slate-800 to-cyan-950', tag: 'Prehistoric' },
+      { id: 'alien', name: 'Alien Planet Desert', accent: 'from-rose-950 to-indigo-950', tag: 'Sci-Fi' },
+      { id: 'space', name: 'Deep Space Observatory', accent: 'from-violet-950 to-slate-950', tag: 'Cosmic' },
+      { id: 'cyberpunk', name: 'Rainy Cyberpunk Loft', accent: 'from-fuchsia-950 to-indigo-950', tag: 'Neon Rain' },
+      { id: 'trench', name: 'Bioluminescent Trench', accent: 'from-cyan-950 to-slate-950', tag: 'Deep Sea' },
+      { id: 'train', name: 'Snowstorm Night Train', accent: 'from-sky-950 to-slate-900', tag: 'Cozy' },
+      { id: 'fireplace', name: 'Warm Hearth Embers', accent: 'from-amber-950 to-stone-950', tag: 'Cozy' }
+    ];
+
+    const MIXER_CHANNELS = [
+      { id: 'lightRain', name: 'Light Rain', icon: '&#127783;', color: 'text-sky-300' },
+      { id: 'heavyRain', name: 'Heavy Rain', icon: '&#9928;', color: 'text-blue-300' },
+      { id: 'thunder', name: 'Thunderstorm', icon: '&#9889;', color: 'text-amber-300' },
+      { id: 'beach', name: 'Ocean Waves', icon: '&#127754;', color: 'text-cyan-300' },
+      { id: 'river', name: 'River & Stream', icon: '&#128167;', color: 'text-teal-300' },
+      { id: 'forest', name: 'Forest Breeze', icon: '&#127794;', color: 'text-emerald-300' },
+      { id: 'heavyWind', name: 'Heavy Wind', icon: '&#127788;', color: 'text-slate-300' },
+      { id: 'campfire', name: 'Campfire / Hearth', icon: '&#128293;', color: 'text-orange-300' },
+      { id: 'cafe', name: 'Coffee Shop Hum', icon: '&#9749;', color: 'text-amber-200' },
+      { id: 'whiteNoise', name: 'White Noise', icon: '&#9898;', color: 'text-slate-200' },
+      { id: 'pinkNoise', name: 'Pink Noise', icon: '&#127800;', color: 'text-pink-300' },
+      { id: 'brownNoise', name: 'Brown Noise', icon: '&#129704;', color: 'text-amber-400' },
+      { id: 'greenNoise', name: 'Green Noise', icon: '&#127807;', color: 'text-green-300' }
+    ];
+
+    const SOUNDSCAPE_PRESETS = [
+      // Imaginative Worlds (Procedural multi-layer + special synthesis)
+      {
+        id: 'world-dinosaur',
+        title: 'Dinosaurs in Winter',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'dinosaur',
+        icon: '&#129429;',
+        grad: 'from-slate-700/80 via-cyan-900/70 to-indigo-950/90',
+        desc: 'Howling arctic snow winds, distant sub-bass footsteps & resonant prehistoric calls across a frozen valley.',
+        layers: { heavyWind: 0.48, brownNoise: 0.22 },
+        special: 'dinosaur'
+      },
+      {
+        id: 'world-alien',
+        title: 'Alien Planet Desert',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'alien',
+        icon: '&#129680;',
+        grad: 'from-rose-900/80 via-purple-900/75 to-indigo-950/90',
+        desc: 'Sweeping crimson dune winds, low planetary resonance & shimmering crystalline sky harmonics.',
+        layers: { heavyWind: 0.35, pinkNoise: 0.14 },
+        special: 'alien'
+      },
+      {
+        id: 'world-space',
+        title: 'Deep Space Observatory',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'space',
+        icon: '&#127756;',
+        grad: 'from-violet-900/80 via-indigo-950/80 to-slate-950/95',
+        desc: 'Quiet orbital cabin hum, drifting cosmic pads & delicate starlight pulsar overtones.',
+        layers: { brownNoise: 0.25 },
+        special: 'space',
+        generative: true
+      },
+      {
+        id: 'world-cyberpunk',
+        title: 'Rainy Cyberpunk Loft',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'cyberpunk',
+        icon: '&#127750;',
+        grad: 'from-fuchsia-900/80 via-purple-950/80 to-slate-950/95',
+        desc: 'Steady rain against high-rise glass, muffled neon city hum & lush late-night synth chords.',
+        layers: { lightRain: 0.55, brownNoise: 0.28 },
+        special: 'cyberpunk',
+        generative: true
+      },
+      {
+        id: 'world-trench',
+        title: 'Bioluminescent Trench',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'trench',
+        icon: '&#129724;',
+        grad: 'from-cyan-900/80 via-teal-950/80 to-slate-950/95',
+        desc: 'Deep muffled ocean pressure, distant whale-like resonant swells & softly rising bubble currents.',
+        layers: { brownNoise: 0.38 },
+        special: 'trench'
+      },
+      {
+        id: 'world-train',
+        title: 'Cozy Snowstorm Train',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'train',
+        icon: '&#128646;',
+        grad: 'from-sky-900/80 via-slate-800/80 to-indigo-950/95',
+        desc: 'Rhythmic gentle rail cadence, howling blizzard outside frosted windows & warm sleeper-car hum.',
+        layers: { heavyWind: 0.34, brownNoise: 0.24 },
+        special: 'train'
+      },
+      // Nature & Noise
+      {
+        id: 'nat-storm',
+        title: 'Midnight Thunderstorm',
+        category: 'nature',
+        badge: 'Nature',
+        scene: 'lake',
+        icon: '&#9928;',
+        grad: 'from-slate-800/85 to-indigo-950/90',
+        desc: 'Heavy rainfall with soft rolling distant thunder.',
+        layers: { heavyRain: 0.65, thunder: 0.55, lightRain: 0.25 }
+      },
+      {
+        id: 'nat-stream',
+        title: 'Peaceful Mountain Stream',
+        category: 'nature',
+        badge: 'Nature',
+        scene: 'lake',
+        icon: '&#127754;',
+        grad: 'from-teal-900/80 to-indigo-950/90',
+        desc: 'Trickling clear alpine water with gentle pine breeze.',
+        layers: { river: 0.68, forest: 0.32 }
+      },
+      {
+        id: 'nat-hearth',
+        title: 'Fireside Rain',
+        category: 'nature',
+        badge: 'Nature',
+        scene: 'fireplace',
+        icon: '&#128293;',
+        grad: 'from-amber-900/80 to-stone-950/90',
+        desc: 'Crackling cabin hearth while gentle rain falls outside.',
+        layers: { campfire: 0.72, lightRain: 0.38 }
+      },
+      {
+        id: 'nat-green',
+        title: 'Pure Green Noise',
+        category: 'nature',
+        badge: 'Color Noise',
+        scene: 'lake',
+        icon: '&#127807;',
+        grad: 'from-emerald-900/80 to-slate-950/90',
+        desc: 'Soothing mid-range nature noise for calm rest.',
+        layers: { greenNoise: 0.65 }
+      },
+      {
+        id: 'nat-brown',
+        title: 'Deep Brown Noise',
+        category: 'nature',
+        badge: 'Color Noise',
+        scene: 'space',
+        icon: '&#129704;',
+        grad: 'from-stone-800/85 to-indigo-950/90',
+        desc: 'Warm low-frequency blanket that quiets busy thoughts.',
+        layers: { brownNoise: 0.68 }
+      },
+      // Infinite Generative Music
+      {
+        id: 'mus-infinite',
+        title: 'Infinite Drift',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'space',
+        icon: '&infin;',
+        grad: 'from-indigo-700/80 via-purple-800/75 to-slate-950/90',
+        desc: 'Algorithmically composed ambient chords and soft chimes that evolve endlessly without repeating.',
+        layers: {},
+        generative: true
+      },
+      {
+        id: 'mus-rain-pads',
+        title: 'Rain & Ethereal Chords',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'cyberpunk',
+        icon: '&#127929;',
+        grad: 'from-purple-800/80 via-indigo-900/80 to-slate-950/90',
+        desc: 'Endless slow harmonic synth washes gently paired with soft rainfall.',
+        layers: { lightRain: 0.34 },
+        generative: true
+      }
+    ];
+
+    /* =========================================================
+       3. STATE & PERSISTENCE (localStorage + IndexedDB)
+       ========================================================= */
+    const STORAGE_KEY = 'serene_offline_state_v1';
+    const DB_NAME = 'SereneOfflineAudioDB';
+    const DB_STORE = 'audioFiles';
+
+    let appState = {
+      activeScene: 'lake',
+      showBreathing: true,
+      breathPreset: 'box',
+      breathChimes: true,
+      masterVolume: 0.78,
+      stats: { sessions: 0, minutes: 0 },
+      customMixes: [],
+      recentIds: [],
+      importedMeta: [] // { id, title, category, desc, scene, mime, createdAt }
+    };
+
+    let idb = null;
+    let currentTab = 'home';
+    let sleepFilter = 'all';
+    let confirmCallback = null;
+    let pendingImportFile = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            stats: { ...appState.stats, ...(parsed.stats || {}) }
+          };
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function initIndexedDB() {
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => { idb = e.target.result; resolve(true); };
+          req.onerror = () => { console.warn('IndexedDB unavailable'); resolve(false); };
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function idbPutBlob(id, blob) {
+      return new Promise((resolve, reject) => {
+        if (!idb) return reject(new Error('Offline storage unavailable'));
+        const tx = idb.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put({ id, blob });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function idbGetBlob(id) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve(null);
+        const tx = idb.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(id);
+        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function idbDeleteBlob(id) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve();
+        const tx = idb.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    /* =========================================================
+       4. PROCEDURAL WEB AUDIO ENGINE + LOCK-SCREEN ANCHOR
+       ========================================================= */
+    const AudioEngine = {
+      ctx: null,
+      masterGain: null,
+      buffers: {},
+      activeNodes: {},     // mixer channel id -> { gain, stop() }
+      mixerValues: {},     // channel id -> 0..1
+      generativeOn: false,
+      generativeTimer: null,
+      specialMode: null,
+      specialTimer: null,
+      specialNodes: [],
+      isPlaying: false,
+      mode: 'none',        // 'synth' | 'imported'
+      currentTrack: null,  // { id, title, category, desc, icon, scene }
+      importedUrl: null,
+      sessionStartTs: null,
+      iosAnchorReady: false,
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = appState.masterVolume;
+          this.masterGain.connect(this.ctx.destination);
+          this.buildNoiseBuffers();
+          this.prepareIosAnchor();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      /* Generates a tiny silent WAV data URI to keep iOS Lock Screen & Control Center active */
+      prepareIosAnchor() {
+        if (this.iosAnchorReady) return;
+        try {
+          const sampleRate = 8000;
+          const numSamples = sampleRate * 2;
+          const buffer = new ArrayBuffer(44 + numSamples * 2);
+          const view = new DataView(buffer);
+          const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+          writeStr(0, 'RIFF');
+          view.setUint32(4, 36 + numSamples * 2, true);
+          writeStr(8, 'WAVE');
+          writeStr(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 1, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, sampleRate * 2, true);
+          view.setUint16(32, 2, true);
+          view.setUint16(34, 16, true);
+          writeStr(36, 'data');
+          view.setUint32(40, numSamples * 2, true);
+          const blob = new Blob([buffer], { type: 'audio/wav' });
+          const anchor = document.getElementById('ios-audio-anchor');
+          anchor.src = URL.createObjectURL(blob);
+          anchor.volume = 0.01;
+          this.iosAnchorReady = true;
+        } catch (e) {
+          console.warn('iOS anchor skipped:', e);
+        }
+      },
+
+      setAnchorPlaying(playing) {
+        try {
+          const anchor = document.getElementById('ios-audio-anchor');
+          if (playing) {
+            anchor.play().catch(() => {});
+          } else {
+            anchor.pause();
+          }
+        } catch (_) {}
+      },
+
+      updateMediaSession(title, category) {
+        if (!('mediaSession' in navigator)) return;
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: title || 'Serene Soundscape',
+            artist: 'Serene Offline',
+            album: category || 'Ambient'
+          });
+          navigator.mediaSession.setActionHandler('play', () => { if (!this.isPlaying) togglePlayPause(); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (this.isPlaying) togglePlayPause(); });
+          navigator.mediaSession.setActionHandler('stop', () => stopAllAudio());
+        } catch (_) {}
+      },
+
+      buildNoiseBuffers() {
+        const sr = this.ctx.sampleRate;
+        const len = sr * 4;
+
+        // White Noise
+        const white = this.ctx.createBuffer(2, len, sr);
+        // Pink Noise
+        const pink = this.ctx.createBuffer(2, len, sr);
+        // Brown Noise
+        const brown = this.ctx.createBuffer(2, len, sr);
+
+        for (let ch = 0; ch < 2; ch++) {
+          const w = white.getChannelData(ch);
+          const p = pink.getChannelData(ch);
+          const b = brown.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          let lastOut = 0;
+
+          for (let i = 0; i < len; i++) {
+            const wn = Math.random() * 2 - 1;
+            w[i] = wn * 0.45;
+
+            b0 = 0.99886 * b0 + wn * 0.0555179;
+            b1 = 0.99332 * b1 + wn * 0.0750759;
+            b2 = 0.96900 * b2 + wn * 0.1538520;
+            b3 = 0.86650 * b3 + wn * 0.3104856;
+            b4 = 0.55000 * b4 + wn * 0.5329522;
+            b5 = -0.7616 * b5 - wn * 0.0168980;
+            p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + wn * 0.5362) * 0.08;
+            b6 = wn * 0.115926;
+
+            lastOut = (lastOut + 0.02 * wn) / 1.02;
+            b[i] = lastOut * 2.4;
+          }
+          // Smooth loop wrap crossfade (last 0.08s)
+          const fade = Math.floor(sr * 0.08);
+          for (let i = 0; i < fade; i++) {
+            const t = i / fade;
+            w[len - fade + i] = w[len - fade + i] * (1 - t) + w[i] * t;
+            p[len - fade + i] = p[len - fade + i] * (1 - t) + p[i] * t;
+            b[len - fade + i] = b[len - fade + i] * (1 - t) + b[i] * t;
+          }
+        }
+        this.buffers = { white, pink, brown };
+      },
+
+      createLoopSource(bufType) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.buffers[bufType];
+        src.loop = true;
+        return src;
+      },
+
+      /* Creates a dedicated procedural node graph for each mixer sound */
+      startChannel(id, volume) {
+        this.ensureContext();
+        if (this.activeNodes[id]) {
+          this.activeNodes[id].gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.12);
+          return;
+        }
+
+        const outGain = this.ctx.createGain();
+        outGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        outGain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.18);
+        outGain.connect(this.masterGain);
+
+        const cleanupFns = [];
+        const addSource = (src) => { src.start(); cleanupFns.push(() => { try { src.stop(); src.disconnect(); } catch(_){} }); };
+
+        if (id === 'whiteNoise') {
+          const s = this.createLoopSource('white');
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
+          s.connect(lp).connect(outGain); addSource(s);
+        }
+        else if (id === 'pinkNoise') {
+          const s = this.createLoopSource('pink');
+          s.connect(outGain); addSource(s);
+        }
+        else if (id === 'brownNoise') {
+          const s = this.createLoopSource('brown');
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+          s.connect(lp).connect(outGain); addSource(s);
+        }
+        else if (id === 'greenNoise') {
+          const s = this.createLoopSource('pink');
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.7;
+          s.connect(bp).connect(outGain); addSource(s);
+        }
+        else if (id === 'lightRain') {
+          const s = this.createLoopSource('pink');
+          const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 520;
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+          s.connect(hp).connect(lp).connect(outGain); addSource(s);
+        }
+        else if (id === 'heavyRain') {
+          const s1 = this.createLoopSource('pink');
+          const s2 = this.createLoopSource('brown');
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1650;
+          const g2 = this.ctx.createGain(); g2.gain.value = 0.52;
+          s1.connect(lp); s2.connect(g2).connect(lp); lp.connect(outGain);
+          addSource(s1); addSource(s2);
+        }
+        else if (id === 'thunder') {
+          const s = this.createLoopSource('brown');
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 115;
+          const env = this.ctx.createGain(); env.gain.value = 0.05;
+          s.connect(lp).connect(env).connect(outGain);
+          addSource(s);
+          const triggerRumble = () => {
+            if (!this.ctx || !this.activeNodes[id]) return;
+            const now = this.ctx.currentTime;
+            const peak = 0.75 + Math.random() * 0.55;
+            env.gain.cancelScheduledValues(now);
+            env.gain.setTargetAtTime(peak, now, 0.28);
+            env.gain.setTargetAtTime(0.06, now + 1.1 + Math.random() * 1.4, 1.3);
+          };
+          triggerRumble();
+          const iv = setInterval(() => { if (Math.random() < 0.65) triggerRumble(); }, 7500);
+          cleanupFns.push(() => clearInterval(iv));
+        }
+        else if (id === 'beach') {
+          const s = this.createLoopSource('pink');
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 460;
+          const waveGain = this.ctx.createGain(); waveGain.gain.value = 0.52;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.12;
+          const lfoAmp = this.ctx.createGain(); lfoAmp.gain.value = 0.34;
+          lfo.connect(lfoAmp).connect(waveGain.gain);
+          const lfoFreq = this.ctx.createGain(); lfoFreq.gain.value = 240;
+          lfo.connect(lfoFreq).connect(lp.frequency);
+          s.connect(lp).connect(waveGain).connect(outGain);
+          addSource(s); addSource(lfo);
+        }
+        else if (id === 'river') {
+          const s = this.createLoopSource('pink');
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 820; bp.Q.value = 0.85;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.35;
+          const lfoG = this.ctx.createGain(); lfoG.gain.value = 180;
+          lfo.connect(lfoG).connect(bp.frequency);
+          s.connect(bp).connect(outGain);
+          addSource(s); addSource(lfo);
+        }
+        else if (id === 'forest') {
+          const s = this.createLoopSource('pink');
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = 1.2;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.09;
+          const lfoG = this.ctx.createGain(); lfoG.gain.value = 220;
+          lfo.connect(lfoG).connect(bp.frequency);
+          s.connect(bp).connect(outGain);
+          addSource(s); addSource(lfo);
+        }
+        else if (id === 'heavyWind') {
+          const s = this.createLoopSource('brown');
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 280; bp.Q.value = 1.9;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.14;
+          const lfoG = this.ctx.createGain(); lfoG.gain.value = 145;
+          lfo.connect(lfoG).connect(bp.frequency);
+          s.connect(bp).connect(outGain);
+          addSource(s); addSource(lfo);
+        }
+        else if (id === 'campfire') {
+          // Warm hearth rumble + soft random wood crackles
+          const s = this.createLoopSource('brown');
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 230;
+          const baseG = this.ctx.createGain(); baseG.gain.value = 0.72;
+          s.connect(lp).connect(baseG).connect(outGain);
+          addSource(s);
+
+          const crackleIv = setInterval(() => {
+            if (!this.ctx || !this.activeNodes[id] || this.ctx.state !== 'running') return;
+            if (Math.random() < 0.65) {
+              const now = this.ctx.currentTime;
+              const pop = this.createLoopSource('white');
+              const hp = this.ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1900 + Math.random() * 2400; hp.Q.value = 3;
+              const pg = this.ctx.createGain();
+              const amp = 0.08 + Math.random() * 0.22;
+              pg.gain.setValueAtTime(0.0001, now);
+              pg.gain.linearRampToValueAtTime(amp, now + 0.004);
+              pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.03 + Math.random() * 0.04);
+              pop.connect(hp).connect(pg).connect(outGain);
+              pop.start(now, Math.random() * 2, 0.09);
+            }
+          }, 190);
+          cleanupFns.push(() => clearInterval(crackleIv));
+        }
+        else if (id === 'cafe') {
+          // Warm muffled coffee-shop room tone with gentle conversational swells
+          const s = this.createLoopSource('brown');
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 340; bp.Q.value = 0.9;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.22;
+          const lfoG = this.ctx.createGain(); lfoG.gain.value = 95;
+          lfo.connect(lfoG).connect(bp.frequency);
+          s.connect(bp).connect(outGain);
+          addSource(s); addSource(lfo);
+        }
+
+        this.activeNodes[id] = {
+          gain: outGain,
+          stop: () => {
+            try {
+              outGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
+            } catch (_) {}
+            setTimeout(() => {
+              cleanupFns.forEach(fn => fn());
+              try { outGain.disconnect(); } catch (_) {}
+            }, 350);
+          }
+        };
+      },
+
+      stopChannel(id) {
+        if (this.activeNodes[id]) {
+          this.activeNodes[id].stop();
+          delete this.activeNodes[id];
+        }
+      },
+
+      setChannelVolume(id, val) {
+        this.mixerValues[id] = val;
+        if (val > 0.01) {
+          this.stopImportedIfRunning();
+          this.mode = 'synth';
+          this.isPlaying = true;
+          this.startChannel(id, val);
+          this.setAnchorPlaying(true);
+          this.ensureSessionTracking();
+          if (!this.currentTrack || this.currentTrack.id !== 'custom-live') {
+            this.currentTrack = {
+              id: 'custom-live',
+              title: 'Custom Sound Mix',
+              category: 'Mixer',
+              desc: 'Your live blended layers',
+              icon: '&#127899;',
+              scene: appState.activeScene
+            };
+          }
+          this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
+          updatePlayerUI();
+        } else {
+          this.stopChannel(id);
+          this.checkIfStillActive();
+        }
+      },
+
+      /* Infinite Non-Repeating Generative Ambient Music Engine (Warm & Lush) */
+      startGenerative() {
+        this.ensureContext();
+        if (this.generativeOn) return;
+        this.generativeOn = true;
+
+        // Lush Stereo Feedback Delay for dreamy ambient space
+        const delayL = this.ctx.createDelay(); delayL.delayTime.value = 0.46;
+        const delayR = this.ctx.createDelay(); delayR.delayTime.value = 0.64;
+        const fbL = this.ctx.createGain(); fbL.gain.value = 0.38;
+        const fbR = this.ctx.createGain(); fbR.gain.value = 0.38;
+        const wetFilter = this.ctx.createBiquadFilter(); wetFilter.type = 'lowpass'; wetFilter.frequency.value = 950;
+        const genBus = this.ctx.createGain(); genBus.gain.value = 0.28;
+
+        genBus.connect(this.masterGain);
+        genBus.connect(delayL);
+        genBus.connect(delayR);
+        delayL.connect(fbL).connect(wetFilter).connect(delayR);
+        delayR.connect(fbR).connect(wetFilter).connect(delayL);
+        wetFilter.connect(this.masterGain);
+
+        this._genBus = genBus;
+        this._genExtras = [delayL, delayR, fbL, fbR, wetFilter];
+
+        // Warm Pentatonic / Major-9 Voicings (Never Clashes, Soft & Dreamy)
+        const progressions = [
+          [130.81, 196.00, 246.94, 329.63], // Cmaj7
+          [174.61, 220.00, 261.63, 329.63], // Fmaj7
+          [146.83, 220.00, 261.63, 329.63], // Dm9
+          [164.81, 196.00, 246.94, 293.66], // Em7
+          [110.00, 164.81, 220.00, 261.63]  // Am7
+        ];
+        const chimePool = [392.00, 440.00, 523.25, 587.33, 659.25];
+        let lastProgIdx = -1;
+
+        const playChord = () => {
+          if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          const dur = 9.0 + Math.random() * 3.5;
+
+          let idx = Math.floor(Math.random() * progressions.length);
+          if (idx === lastProgIdx) idx = (idx + 1) % progressions.length;
+          lastProgIdx = idx;
+          const chord = progressions[idx];
+
+          chord.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = freq * (1 + (Math.random() - 0.5) * 0.003);
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 680;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(i === 0 ? 0.14 : 0.075, now + 3.4);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(lp).connect(g).connect(genBus);
+            osc.start(now);
+            osc.stop(now + dur + 0.3);
+          });
+
+          // Occasional soft distant bell note
+          if (Math.random() < 0.65) {
+            const chimeDelay = 2.0 + Math.random() * 3.5;
+            const cFreq = chimePool[Math.floor(Math.random() * chimePool.length)];
+            const cOsc = this.ctx.createOscillator();
+            cOsc.type = 'sine';
+            cOsc.frequency.value = cFreq;
+            const cg = this.ctx.createGain();
+            cg.gain.setValueAtTime(0.0001, now + chimeDelay);
+            cg.gain.linearRampToValueAtTime(0.045, now + chimeDelay + 0.18);
+            cg.gain.exponentialRampToValueAtTime(0.0001, now + chimeDelay + 4.2);
+            cOsc.connect(cg).connect(genBus);
+            cOsc.start(now + chimeDelay);
+            cOsc.stop(now + chimeDelay + 4.5);
+          }
+        };
+
+        playChord();
+        this.generativeTimer = setInterval(playChord, 6800);
+      },
+
+      stopGenerative() {
+        this.generativeOn = false;
+        if (this.generativeTimer) { clearInterval(this.generativeTimer); this.generativeTimer = null; }
+        if (this._genBus && this.ctx) {
+          try {
+            this._genBus.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.2);
+            const busRef = this._genBus;
+            const extras = this._genExtras || [];
+            setTimeout(() => {
+              try { busRef.disconnect(); } catch (_) {}
+              extras.forEach(n => { try { n.disconnect(); } catch (_) {} });
+            }, 600);
+          } catch (_) {}
+          this._genBus = null;
+        }
+      },
+
+      /* Special Procedural Engines for Imaginative Worlds */
+      startSpecial(mode) {
+        this.stopSpecial();
+        if (!mode) return;
+        this.ensureContext();
+        this.specialMode = mode;
+        const bus = this.ctx.createGain();
+        bus.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        bus.gain.setTargetAtTime(0.75, this.ctx.currentTime, 0.4);
+        bus.connect(this.masterGain);
+        this.specialNodes.push(bus);
+
+        if (mode === 'dinosaur') {
+          // Distant sub-bass footsteps + deep resonant organic calls across snowy valley
+          const tick = () => {
+            if (this.specialMode !== 'dinosaur' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            // Distant heavy footstep thud
+            if (Math.random() < 0.7) {
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(62, now);
+              osc.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(0.24, now + 0.04);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+              osc.connect(g).connect(bus);
+              osc.start(now); osc.stop(now + 0.75);
+            }
+            // Distant warm resonant dinosaur herd call
+            if (Math.random() < 0.42) {
+              const t0 = now + 0.8 + Math.random() * 1.2;
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sawtooth';
+              const base = 78 + Math.random() * 38;
+              osc.frequency.setValueAtTime(base, t0);
+              osc.frequency.linearRampToValueAtTime(base * 1.22, t0 + 1.4);
+              osc.frequency.exponentialRampToValueAtTime(base * 0.76, t0 + 4.0);
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 3;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.14, t0 + 1.1);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.3);
+              osc.connect(lp).connect(g).connect(bus);
+              osc.start(t0); osc.stop(t0 + 4.5);
+            }
+          };
+          tick();
+          this.specialTimer = setInterval(tick, 3400);
+        }
+        else if (mode === 'alien') {
+          // Planetary low resonant drone + crystalline sky shimmers
+          const d1 = this.ctx.createOscillator(); d1.type = 'sine'; d1.frequency.value = 55;
+          const d2 = this.ctx.createOscillator(); d2.type = 'triangle'; d2.frequency.value = 82.41;
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+          const dg = this.ctx.createGain(); dg.gain.value = 0.14;
+          d1.connect(lp); d2.connect(lp); lp.connect(dg).connect(bus);
+          d1.start(); d2.start();
+          this.specialNodes.push(d1, d2, lp, dg);
+
+          const shimmer = () => {
+            if (this.specialMode !== 'alien' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const freqs = [440, 554.37, 659.25, 830.61, 987.77];
+            const f = freqs[Math.floor(Math.random() * freqs.length)];
+            const osc = this.ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = f;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.045, now + 1.2);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 5.2);
+            osc.connect(g).connect(bus);
+            osc.start(now); osc.stop(now + 5.5);
+          };
+          shimmer();
+          this.specialTimer = setInterval(shimmer, 4200);
+        }
+        else if (mode === 'space') {
+          const d1 = this.ctx.createOscillator(); d1.type = 'sine'; d1.frequency.value = 65.41;
+          const d2 = this.ctx.createOscillator(); d2.type = 'sine'; d2.frequency.value = 98.0;
+          const dg = this.ctx.createGain(); dg.gain.value = 0.11;
+          d1.connect(dg); d2.connect(dg); dg.connect(bus);
+          d1.start(); d2.start();
+          this.specialNodes.push(d1, d2, dg);
+        }
+        else if (mode === 'trench') {
+          // Deep whale-like slow glides + gentle muffled bubble filter blips
+          const tick = () => {
+            if (this.specialMode !== 'trench' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            if (Math.random() < 0.65) {
+              const osc = this.ctx.createOscillator(); osc.type = 'sine';
+              const f = 120 + Math.random() * 90;
+              osc.frequency.setValueAtTime(f, now);
+              osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 3.8);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.09, now + 1.4);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+              osc.connect(g).connect(bus);
+              osc.start(now); osc.stop(now + 4.6);
+            }
+          };
+          tick();
+          this.specialTimer = setInterval(tick, 4800);
+        }
+        else if (mode === 'train') {
+          // Gentle soothing sleeper-train rail cadence ("da-dum ... da-dum")
+          let step = 0;
+          const clack = () => {
+            if (this.specialMode !== 'train' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const hit = (offset, amp) => {
+              const s = this.createLoopSource('brown');
+              const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 140; bp.Q.value = 1.5;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.001, now + offset);
+              g.gain.linearRampToValueAtTime(amp, now + offset + 0.025);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
+              s.connect(bp).connect(g).connect(bus);
+              s.start(now + offset, Math.random(), 0.22);
+            };
+            hit(0, 0.36);
+            hit(0.22, 0.26);
+            step++;
+          };
+          clack();
+          this.specialTimer = setInterval(clack, 1350);
+        }
+      },
+
+      stopSpecial() {
+        this.specialMode = null;
+        if (this.specialTimer) { clearInterval(this.specialTimer); this.specialTimer = null; }
+        this.specialNodes.forEach(n => {
+          try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        });
+        this.specialNodes = [];
+      },
+
+      /* Play a Preset Soundscape or Saved Custom Mix */
+      playPreset(preset) {
+        this.ensureContext();
+        this.stopAllSynth(false);
+        this.stopImportedIfRunning();
+
+        this.mode = 'synth';
+        this.isPlaying = true;
+        this.currentTrack = {
+          id: preset.id,
+          title: preset.title,
+          category: preset.badge || 'Soundscape',
+          desc: preset.desc || '',
+          icon: preset.icon || '&#10024;',
+          scene: preset.scene || appState.activeScene
+        };
+
+        // Reset mixer UI & apply layers
+        MIXER_CHANNELS.forEach(ch => { this.mixerValues[ch.id] = 0; });
+        const layers = preset.layers || {};
+        Object.entries(layers).forEach(([k, v]) => {
+          if (v > 0.01) {
+            this.mixerValues[k] = v;
+            this.startChannel(k, v);
+          }
+        });
+
+        if (preset.generative) this.startGenerative();
+        if (preset.special) this.startSpecial(preset.special);
+
+        if (preset.scene) setActiveScene(preset.scene);
+        this.setAnchorPlaying(true);
+        this.ensureSessionTracking();
+        this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
+        recordRecent(preset.id);
+        syncMixerUI();
+        updatePlayerUI();
+      },
+
+      /* Play an Imported Offline Audio Blob from IndexedDB */
+      async playImported(meta) {
+        try {
+          const blob = await idbGetBlob(meta.id);
+          if (!blob) {
+            showToast('Audio file not found in offline storage', 'rose');
+            return;
+          }
+          this.stopAllSynth(false);
+          const el = document.getElementById('imported-audio-player');
+          if (this.importedUrl) URL.revokeObjectURL(this.importedUrl);
+          this.importedUrl = URL.createObjectURL(blob);
+          el.src = this.importedUrl;
+          el.volume = appState.masterVolume;
+          await el.play();
+
+          this.mode = 'imported';
+          this.isPlaying = true;
+          this.currentTrack = {
+            id: meta.id,
+            title: meta.title,
+            category: meta.category,
+            desc: meta.desc || 'Imported offline audio',
+            icon: '&#127925;',
+            scene: meta.scene || appState.activeScene
+          };
+          if (meta.scene) setActiveScene(meta.scene);
+          this.ensureSessionTracking();
+          this.updateMediaSession(meta.title, meta.category);
+          updatePlayerUI();
+          openFullPlayer();
+        } catch (err) {
+          console.error(err);
+          showToast('Could not play audio file', 'rose');
+        }
+      },
+
+      stopImportedIfRunning() {
+        const el = document.getElementById('imported-audio-player');
+        if (!el.paused) el.pause();
+      },
+
+      stopAllSynth(resetValues = true) {
+        Object.keys(this.activeNodes).forEach(id => this.stopChannel(id));
+        this.stopGenerative();
+        this.stopSpecial();
+        if (resetValues) {
+          MIXER_CHANNELS.forEach(ch => { this.mixerValues[ch.id] = 0; });
+          syncMixerUI();
+        }
+      },
+
+      checkIfStillActive() {
+        const anyLayer = Object.keys(this.activeNodes).length > 0;
+        if (!anyLayer && !this.generativeOn && !this.specialMode && this.mode === 'synth') {
+          this.isPlaying = false;
+          this.setAnchorPlaying(false);
+          this.flushSessionMinutes();
+          updatePlayerUI();
+        }
+      },
+
+      ensureSessionTracking() {
+        if (!this.sessionStartTs) {
+          this.sessionStartTs = Date.now();
+          appState.stats.sessions += 1;
+          saveState();
+          renderStats();
+        }
+      },
+
+      flushSessionMinutes() {
+        if (this.sessionStartTs) {
+          const mins = Math.max(0, Math.round((Date.now() - this.sessionStartTs) / 60000));
+          if (mins > 0) {
+            appState.stats.minutes += mins;
+            saveState();
+            renderStats();
+          }
+          this.sessionStartTs = null;
+        }
+      }
+    };
+
+    /* Singing Bowl Bell (for Meditation & Breath Transitions) */
+    function playSingingBowl(pitch = 220, volume = 0.2) {
+      try {
+        AudioEngine.ensureContext();
+        const ctx = AudioEngine.ctx;
+        const now = ctx.currentTime;
+        [1, 2.756, 5.14].forEach((mult, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = pitch * mult;
+          const g = ctx.createGain();
+          const amp = volume / (idx + 1);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 4.2 : 2.1));
+          osc.connect(g).connect(AudioEngine.masterGain);
+          osc.start(now);
+          osc.stop(now + 4.4);
+        });
+      } catch (_) {}
+    }
+
+    /* =========================================================
+       5. SLEEP TIMER (Wall-Clock Accurate + Smooth Fade-Out)
+       ========================================================= */
+    let sleepTimerEndTs = null;
+    let sleepTimerInterval = null;
+    let isFadingOut = false;
+
+    function startSleepTimer(minutes) {
+      cancelSleepTimer(true);
+      sleepTimerEndTs = Date.now() + minutes * 60 * 1000;
+      isFadingOut = false;
+      updateSleepTimerUI();
+      sleepTimerInterval = setInterval(tickSleepTimer, 500);
+      closeModal('modal-timer');
+      showToast(`Sleep timer set for ${minutes} min`);
+    }
+
+    function tickSleepTimer() {
+      if (!sleepTimerEndTs) return;
+      const remMs = sleepTimerEndTs - Date.now();
+      if (remMs <= 10000 && remMs > 0 && !isFadingOut && AudioEngine.isPlaying) {
+        isFadingOut = true;
+        if (AudioEngine.ctx && AudioEngine.masterGain) {
+          const now = AudioEngine.ctx.currentTime;
+          AudioEngine.masterGain.gain.cancelScheduledValues(now);
+          AudioEngine.masterGain.gain.setValueAtTime(AudioEngine.masterGain.gain.value, now);
+          AudioEngine.masterGain.gain.linearRampToValueAtTime(0.0001, now + remMs / 1000);
+        }
+      }
+      if (remMs <= 0) {
+        stopAllAudio();
+        if (AudioEngine.ctx && AudioEngine.masterGain) {
+          AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
+        }
+        cancelSleepTimer(true);
+        showToast('Sleep timer finished');
+        return;
+      }
+      updateSleepTimerUI();
+    }
+
+    function cancelSleepTimer(silent = false) {
+      sleepTimerEndTs = null;
+      isFadingOut = false;
+      if (sleepTimerInterval) { clearInterval(sleepTimerInterval); sleepTimerInterval = null; }
+      if (AudioEngine.ctx && AudioEngine.masterGain) {
+        AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
+        AudioEngine.masterGain.gain.setTargetAtTime(appState.masterVolume, AudioEngine.ctx.currentTime, 0.15);
+      }
+      updateSleepTimerUI();
+      if (!silent) showToast('Sleep timer cancelled');
+    }
+
+    function updateSleepTimerUI() {
+      const badge = document.getElementById('player-timer-badge');
+      const banner = document.getElementById('timer-active-banner');
+      const modalRem = document.getElementById('timer-modal-remaining');
+      const sleepBtnLabel = document.getElementById('sleep-tab-timer-label');
+
+      if (!sleepTimerEndTs) {
+        badge.classList.add('hidden');
+        banner.classList.add('hidden');
+        sleepBtnLabel.textContent = 'Timer';
+        return;
+      }
+      const totalSec = Math.max(0, Math.ceil((sleepTimerEndTs - Date.now()) / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      const formatted = `${m}:${String(s).padStart(2, '0')}`;
+      badge.textContent = `Timer ${formatted}`;
+      badge.classList.remove('hidden');
+      banner.classList.remove('hidden');
+      modalRem.textContent = formatted;
+      sleepBtnLabel.textContent = formatted;
+    }
+
+    /* =========================================================
+       6. ANIMATED VISUAL SCENES CANVAS (60fps Lightweight)
+       ========================================================= */
+    const SceneCanvas = {
+      canvas: null,
+      ctx: null,
+      w: 0,
+      h: 0,
+      particles: [],
+      t: 0,
+
+      init() {
+        this.canvas = document.getElementById('ambient-scene-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.seedParticles();
+        requestAnimationFrame(() => this.loop());
+      },
+
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.w = window.innerWidth;
+        this.h = window.innerHeight;
+        this.canvas.width = Math.floor(this.w * dpr);
+        this.canvas.height = Math.floor(this.h * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      },
+
+      seedParticles() {
+        this.particles = Array.from({ length: 72 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.6 + Math.random() * 2.4,
+          vx: (Math.random() - 0.5) * 0.0005,
+          vy: 0.0004 + Math.random() * 0.0018,
+          phase: Math.random() * Math.PI * 2
+        }));
+      },
+
+      loop() {
+        this.t += 0.012;
+        this.draw(appState.activeScene);
+        requestAnimationFrame(() => this.loop());
+      },
+
+      draw(scene) {
+        const { ctx, w, h, t } = this;
+        ctx.clearRect(0, 0, w, h);
+
+        // Sky / Base Gradient per Scene
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        if (scene === 'lake') {
+          grad.addColorStop(0, '#12102b'); grad.addColorStop(0.5, '#231f4c'); grad.addColorStop(1, '#141736');
+        } else if (scene === 'dinosaur') {
+          grad.addColorStop(0, '#0f1c2e'); grad.addColorStop(0.55, '#1d354c'); grad.addColorStop(1, '#101829');
+        } else if (scene === 'alien') {
+          grad.addColorStop(0, '#230d2b'); grad.addColorStop(0.5, '#591c3e'); grad.addColorStop(1, '#1e1026');
+        } else if (scene === 'space') {
+          grad.addColorStop(0, '#070615'); grad.addColorStop(0.5, '#140f36'); grad.addColorStop(1, '#09071a');
+        } else if (scene === 'cyberpunk') {
+          grad.addColorStop(0, '#130926'); grad.addColorStop(0.55, '#2b124c'); grad.addColorStop(1, '#0c1026');
+        } else if (scene === 'trench') {
+          grad.addColorStop(0, '#041c2c'); grad.addColorStop(0.55, '#062c3e'); grad.addColorStop(1, '#020b14');
+        } else if (scene === 'train') {
+          grad.addColorStop(0, '#0e172a'); grad.addColorStop(0.6, '#1e293b'); grad.addColorStop(1, '#0f1322');
+        } else {
+          // Fireplace
+          grad.addColorStop(0, '#1c1012'); grad.addColorStop(0.55, '#3b1810'); grad.addColorStop(1, '#120808');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Scene-Specific Silhouettes & Celestial Elements
+        if (scene === 'lake' || scene === 'dinosaur') {
+          // Soft Moon Glow
+          const mx = w * 0.75, my = h * 0.18;
+          const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 105);
+          mg.addColorStop(0, 'rgba(224,231,255,0.75)');
+          mg.addColorStop(0.35, 'rgba(165,180,252,0.22)');
+          mg.addColorStop(1, 'rgba(224,231,255,0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 105, 0, Math.PI * 2); ctx.fill();
+
+          // Distant Ridge Layer
+          ctx.fillStyle = scene === 'dinosaur' ? 'rgba(26,48,72,0.72)' : 'rgba(30,26,64,0.72)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.56);
+          ctx.lineTo(w * 0.28, h * 0.36); ctx.lineTo(w * 0.56, h * 0.50);
+          ctx.lineTo(w * 0.84, h * 0.34); ctx.lineTo(w, h * 0.48);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          // Foreground Mountain Range
+          ctx.fillStyle = scene === 'dinosaur' ? 'rgba(13,24,40,0.88)' : 'rgba(17,14,38,0.88)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.64);
+          ctx.lineTo(w * 0.22, h * 0.46); ctx.lineTo(w * 0.48, h * 0.59);
+          ctx.lineTo(w * 0.74, h * 0.42); ctx.lineTo(w, h * 0.60);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          // Water ripples for lake
+          if (scene === 'lake') {
+            ctx.strokeStyle = 'rgba(199,210,254,0.16)';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 7; i++) {
+              const ry = h * 0.66 + i * 28;
+              ctx.beginPath();
+              ctx.moveTo(w * 0.15 + Math.sin(t + i) * 18, ry);
+              ctx.lineTo(w * 0.85 + Math.cos(t + i) * 18, ry);
+              ctx.stroke();
+            }
+          }
+        }
+        else if (scene === 'alien') {
+          // Twin Alien Moons & Sweeping Dunes
+          const m1 = ctx.createRadialGradient(w * 0.3, h * 0.22, 10, w * 0.3, h * 0.22, 125);
+          m1.addColorStop(0, 'rgba(251,146,180,0.75)'); m1.addColorStop(0.4, 'rgba(244,114,182,0.25)'); m1.addColorStop(1, 'rgba(251,146,180,0)');
+          ctx.fillStyle = m1; ctx.beginPath(); ctx.arc(w * 0.3, h * 0.22, 125, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = 'rgba(253,186,116,0.48)';
+          ctx.beginPath(); ctx.arc(w * 0.74, h * 0.15, 22, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = 'rgba(66,22,52,0.72)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.60);
+          ctx.quadraticCurveTo(w * 0.45, h * 0.48, w, h * 0.62);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = 'rgba(34,11,32,0.9)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.70);
+          ctx.quadraticCurveTo(w * 0.32, h * 0.58, w * 0.68, h * 0.69);
+          ctx.quadraticCurveTo(w * 0.86, h * 0.75, w, h * 0.66);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+        else if (scene === 'space') {
+          // Drifting Nebula Glows
+          const nx = w * (0.45 + Math.sin(t * 0.25) * 0.08);
+          const ny = h * (0.35 + Math.cos(t * 0.2) * 0.05);
+          const ng = ctx.createRadialGradient(nx, ny, 20, nx, ny, w * 0.65);
+          ng.addColorStop(0, 'rgba(139,92,246,0.34)');
+          ng.addColorStop(0.5, 'rgba(56,189,248,0.16)');
+          ng.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ng; ctx.fillRect(0, 0, w, h);
+        }
+        else if (scene === 'cyberpunk') {
+          // Soft Neon Bokeh Glows + Subtle Skyline Silhouette
+          const g1 = ctx.createRadialGradient(w * 0.25, h * 0.28, 10, w * 0.25, h * 0.28, 180);
+          g1.addColorStop(0, 'rgba(232,121,249,0.34)'); g1.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g1; ctx.fillRect(0, 0, w, h);
+          const g2 = ctx.createRadialGradient(w * 0.78, h * 0.52, 10, w * 0.78, h * 0.52, 200);
+          g2.addColorStop(0, 'rgba(34,211,238,0.28)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g2; ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = 'rgba(10,8,24,0.82)';
+          const bldgs = [0.0, 0.14, 0.28, 0.44, 0.62, 0.78, 0.90];
+          const bH = [0.28, 0.38, 0.24, 0.42, 0.31, 0.37, 0.26];
+          bldgs.forEach((bx, idx) => {
+            ctx.fillRect(bx * w, h * (1 - bH[idx]), w * 0.15, h * bH[idx]);
+          });
+        }
+        else if (scene === 'fireplace') {
+          // Flickering Hearth Glow
+          const pulse = 0.28 + Math.sin(t * 4.2) * 0.05 + Math.cos(t * 7.1) * 0.03;
+          const fg = ctx.createRadialGradient(w * 0.5, h * 0.85, 20, w * 0.5, h * 0.85, h * 0.72);
+          fg.addColorStop(0, `rgba(251,146,60,${pulse + 0.28})`);
+          fg.addColorStop(0.45, `rgba(220,38,38,${pulse * 0.72})`);
+          fg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
+        }
+
+        // Particles (Stars, Snow, Rain, Bioluminescent Spores, Embers)
+        this.particles.forEach((p) => {
+          if (scene === 'cyberpunk') {
+            p.y += p.vy * 4.2;
+            if (p.y > 1) { p.y = 0; p.x = Math.random(); }
+            ctx.strokeStyle = 'rgba(165,243,252,0.24)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(p.x * w, p.y * h);
+            ctx.lineTo(p.x * w - 2, p.y * h + 16);
+            ctx.stroke();
+          } else if (scene === 'dinosaur' || scene === 'train') {
+            p.y += p.vy * 0.9;
+            p.x += (scene === 'train' ? -0.0028 : 0.001) + Math.sin(t + p.phase) * 0.0003;
+            if (p.y > 1) p.y = 0;
+            if (p.x > 1) p.x = 0;
+            if (p.x < 0) p.x = 1;
+            ctx.fillStyle = 'rgba(226,232,240,0.45)';
+            ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r * 1.1, 0, Math.PI * 2); ctx.fill();
+          } else if (scene === 'fireplace' || scene === 'trench') {
+            p.y -= p.vy * (scene === 'fireplace' ? 1.1 : 0.5);
+            p.x += Math.sin(t * 1.2 + p.phase) * 0.0005;
+            if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+            const alpha = 0.25 + 0.35 * Math.sin(t * 2 + p.phase);
+            ctx.fillStyle = scene === 'fireplace'
+              ? `rgba(251,191,36,${alpha})`
+              : `rgba(56,239,215,${alpha})`;
+            ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r * 1.2, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Twinkling Stars / Dust
+            const alpha = 0.2 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.4 + p.phase));
+            ctx.fillStyle = `rgba(224,231,255,${alpha})`;
+            ctx.beginPath(); ctx.arc(p.x * w, p.y * h * 0.65, p.r * 0.85, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      }
+    };
+
+    /* =========================================================
+       7. BREATHING EXERCISES ENGINE (Optional / Toggleable)
+       ========================================================= */
+    const BREATH_PRESETS = {
+      box: [
+        { label: 'Inhale', sec: 4, scale: 1.48 },
+        { label: 'Hold', sec: 4, scale: 1.48 },
+        { label: 'Exhale', sec: 4, scale: 0.78 },
+        { label: 'Hold', sec: 4, scale: 0.78 }
+      ],
+      '478': [
+        { label: 'Inhale', sec: 4, scale: 1.48 },
+        { label: 'Hold', sec: 7, scale: 1.48 },
+        { label: 'Slow Exhale', sec: 8, scale: 0.75 }
+      ],
+      coherent: [
+        { label: 'Inhale', sec: 5.5, scale: 1.48 },
+        { label: 'Exhale', sec: 5.5, scale: 0.78 }
+      ]
+    };
+
+    let breathRunning = false;
+    let breathTimeout = null;
+    let breathCountdownIv = null;
+    let breathStepIdx = 0;
+
+    function toggleBreathingSection() {
+      appState.showBreathing = !appState.showBreathing;
+      if (!appState.showBreathing && breathRunning) stopBreathing();
+      saveState();
+      renderBreathingVisibility();
+    }
+
+    function renderBreathingVisibility() {
+      const wrap = document.getElementById('breathing-collapsible');
+      const toggle = document.getElementById('breath-section-toggle');
+      const knob = toggle.querySelector('span');
+      const label = document.getElementById('breath-enabled-label');
+      if (appState.showBreathing) {
+        wrap.parentElement.classList.add('open');
+        toggle.classList.replace('bg-white/15', 'bg-indigo-500');
+        knob.classList.add('translate-x-5');
+        label.textContent = 'Shown';
+      } else {
+        wrap.parentElement.classList.remove('open');
+        toggle.classList.replace('bg-indigo-500', 'bg-white/15');
+        knob.classList.remove('translate-x-5');
+        label.textContent = 'Hidden';
+      }
+    }
+
+    function selectBreathPreset(key) {
+      appState.breathPreset = key;
+      saveState();
+      if (breathRunning) stopBreathing();
+      document.querySelectorAll('.breath-preset-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-500/35', 'border-indigo-400/50', 'text-white');
+        btn.classList.add('bg-white/5', 'border-white/10', 'text-indigo-100');
+      });
+      const active = document.getElementById(`bp-${key}`);
+      if (active) {
+        active.classList.remove('bg-white/5', 'border-white/10', 'text-indigo-100');
+        active.classList.add('bg-indigo-500/35', 'border-indigo-400/50', 'text-white');
+      }
+    }
+
+    function toggleBreathAudioCue() {
+      appState.breathChimes = !appState.breathChimes;
+      saveState();
+      document.getElementById('breath-cue-btn').innerHTML =
+        `<span>&#128276;</span> Chime Cues: ${appState.breathChimes ? 'On' : 'Off'}`;
+    }
+
+    function toggleBreathingRun() {
+      if (breathRunning) stopBreathing();
+      else startBreathing();
+    }
+
+    function startBreathing() {
+      breathRunning = true;
+      breathStepIdx = 0;
+      document.getElementById('breath-run-btn').textContent = 'Stop Breathing';
+      AudioEngine.ensureSessionTracking();
+      runBreathStep();
+    }
+
+    function runBreathStep() {
+      if (!breathRunning) return;
+      const steps = BREATH_PRESETS[appState.breathPreset] || BREATH_PRESETS.box;
+      const step = steps[breathStepIdx % steps.length];
+      const orb = document.getElementById('breath-orb');
+      const phaseEl = document.getElementById('breath-phase-text');
+      const countEl = document.getElementById('breath-count-text');
+
+      phaseEl.textContent = step.label;
+      orb.style.transitionDuration = `${step.sec}s`;
+      orb.style.transform = `scale(${step.scale})`;
+
+      if (appState.breathChimes) {
+        const pitch = step.label.includes('Inhale') ? 261.63 : step.label.includes('Exhale') ? 196.0 : 220.0;
+        playSingingBowl(pitch, 0.12);
+      }
+
+      let remaining = step.sec;
+      countEl.textContent = `${remaining}s`;
+      if (breathCountdownIv) clearInterval(breathCountdownIv);
+      breathCountdownIv = setInterval(() => {
+        remaining = Math.max(0, +(remaining - 0.5).toFixed(1));
+        countEl.textContent = remaining > 0 ? `${Math.ceil(remaining)}s` : '';
+      }, 500);
+
+      breathTimeout = setTimeout(() => {
+        breathStepIdx++;
+        runBreathStep();
+      }, step.sec * 1000);
+    }
+
+    function stopBreathing() {
+      breathRunning = false;
+      if (breathTimeout) clearTimeout(breathTimeout);
+      if (breathCountdownIv) clearInterval(breathCountdownIv);
+      const orb = document.getElementById('breath-orb');
+      orb.style.transitionDuration = '0.6s';
+      orb.style.transform = 'scale(0.85)';
+      document.getElementById('breath-phase-text').textContent = 'Ready';
+      document.getElementById('breath-count-text').textContent = 'Tap Start';
+      document.getElementById('breath-run-btn').textContent = 'Start Breathing';
+    }
+
+    /* =========================================================
+       8. UI CONTROLLERS, NAVIGATION, SMOOTH MODALS & ACCORDION
+       ========================================================= */
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(el => {
+        el.classList.toggle('active', el.id === `tab-${tabName}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-white/12', active);
+        btn.classList.toggle('text-indigo-200/65', !active);
+      });
+      const scroller = document.getElementById('main-scroll');
+      if (scroller) scroller.scrollTop = 0;
+    }
+
+    function syncModalBodyLock() {
+      const anyOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
+      document.body.classList.toggle('modal-open', anyOpen);
+    }
+
+    function openModal(id, autoAccordionId = null) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('open');
+      syncModalBodyLock();
+      if (autoAccordionId) {
+        setTimeout(() => {
+          const item = document.getElementById(autoAccordionId);
+          if (item && !item.classList.contains('open')) {
+            toggleAccordion(item.querySelector('button'));
+          }
+        }, 320);
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+      syncModalBodyLock();
+    }
+
+    function backdropClose(event, id) {
+      if (event.target === event.currentTarget) {
+        if (id === 'modal-confirm') resolveConfirm(false);
+        else closeModal(id);
+      }
+    }
+
+    /* Smooth Colored Accordion: closes previous, opens clicked, centers smoothly */
+    function toggleAccordion(btnEl) {
+      const item = btnEl.closest('.accordion-item');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('#info-accordion-scroll .accordion-item.open').forEach(openItem => {
+        if (openItem !== item) openItem.classList.remove('open');
+      });
+      if (!wasOpen) {
+        item.classList.add('open');
+        setTimeout(() => {
+          item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 260);
+      } else {
+        item.classList.remove('open');
+      }
+    }
+
+    /* Universal Smooth Confirmation Modal (No browser confirm/alert) */
+    function showConfirm({ title, message, okText = 'Delete', danger = true }) {
+      return new Promise((resolve) => {
+        confirmCallback = resolve;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const icon = document.getElementById('confirm-icon');
+        okBtn.textContent = okText;
+        okBtn.className = danger
+          ? 'py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-sm font-semibold text-white tap-card'
+          : 'py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold text-white tap-card';
+        icon.className = danger
+          ? 'w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center text-xl mx-auto'
+          : 'w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-xl mx-auto';
+        icon.innerHTML = danger ? '&#9888;' : '&#10003;';
+        openModal('modal-confirm');
+      });
+    }
+
+    function resolveConfirm(result) {
+      closeModal('modal-confirm');
+      if (confirmCallback) {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        cb(result);
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, tone = 'emerald') {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-dot').className =
+        `w-2.5 h-2.5 rounded-full shrink-0 ${tone === 'rose' ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      el.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    /* =========================================================
+       9. PLAYER CONTROLS & FULL-SCREEN MINIMAL MODE
+       ========================================================= */
+    function openFullPlayer() {
+      document.body.classList.add('player-open');
+      document.getElementById('full-player').classList.add('open');
+      document.getElementById('full-player').classList.remove('minimal-hidden');
+      document.getElementById('scene-scrim').style.opacity = '0.18';
+    }
+
+    function closeFullPlayer(event) {
+      if (event) event.stopPropagation();
+      document.body.classList.remove('player-open');
+      document.getElementById('full-player').classList.remove('open');
+      document.getElementById('scene-scrim').style.opacity = '1';
+    }
+
+    function toggleMinimalPlayerChrome(event) {
+      if (event.target.closest('button') || event.target.closest('input')) return;
+      document.getElementById('full-player').classList.toggle('minimal-hidden');
+    }
+
+    function openModalFromPlayer(event, id) {
+      event.stopPropagation();
+      openModal(id);
+    }
+
+    function togglePlayPause() {
+      if (AudioEngine.mode === 'imported') {
+        const el = document.getElementById('imported-audio-player');
+        if (el.paused) {
+          el.play().catch(() => {});
+          AudioEngine.isPlaying = true;
+        } else {
+          el.pause();
+          AudioEngine.isPlaying = false;
+        }
+        updatePlayerUI();
+        return;
+      }
+
+      if (!AudioEngine.ctx) {
+        startInfiniteMusic();
+        return;
+      }
+
+      if (AudioEngine.isPlaying) {
+        AudioEngine.ctx.suspend().catch(() => {});
+        AudioEngine.isPlaying = false;
+        AudioEngine.setAnchorPlaying(false);
+        AudioEngine.flushSessionMinutes();
+      } else {
+        AudioEngine.ctx.resume().catch(() => {});
+        AudioEngine.isPlaying = true;
+        AudioEngine.setAnchorPlaying(true);
+        AudioEngine.ensureSessionTracking();
+      }
+      updatePlayerUI();
+    }
+
+    function stopAllAudio() {
+      AudioEngine.stopAllSynth(true);
+      AudioEngine.stopImportedIfRunning();
+      AudioEngine.isPlaying = false;
+      AudioEngine.mode = 'none';
+      AudioEngine.currentTrack = null;
+      AudioEngine.setAnchorPlaying(false);
+      AudioEngine.flushSessionMinutes();
+      updatePlayerUI();
+    }
+
+    function setMasterVolume(val) {
+      const v = parseFloat(val);
+      appState.masterVolume = v;
+      saveState();
+      if (AudioEngine.masterGain && AudioEngine.ctx) {
+        AudioEngine.masterGain.gain.setTargetAtTime(v, AudioEngine.ctx.currentTime, 0.06);
+      }
+      const imp = document.getElementById('imported-audio-player');
+      if (imp) imp.volume = v;
+    }
+
+    function seekImportedAudio(pct) {
+      const el = document.getElementById('imported-audio-player');
+      if (el.duration) el.currentTime = (pct / 100) * el.duration;
+    }
+
+    function startInfiniteMusic() {
+      const preset = SOUNDSCAPE_PRESETS.find(p => p.id === 'mus-infinite');
+      AudioEngine.playPreset(preset);
+      openFullPlayer();
+    }
+
+    function updatePlayerUI() {
+      const mini = document.getElementById('mini-player');
+      const track = AudioEngine.currentTrack;
+
+      if (!track) {
+        mini.classList.remove('visible');
+        return;
+      }
+
+      mini.classList.add('visible');
+      document.getElementById('mini-art').innerHTML = track.icon || '&#10024;';
+      document.getElementById('mini-title').textContent = track.title;
+      document.getElementById('mini-sub').textContent = `${track.category} • ${AudioEngine.isPlaying ? 'Playing' : 'Paused'}`;
+
+      document.getElementById('player-category').textContent = track.category;
+      document.getElementById('player-title').textContent = track.title;
+      document.getElementById('player-desc').textContent = track.desc || 'Tap anywhere to enjoy the scene cleanly';
+
+      const playSvg = AudioEngine.isPlaying
+        ? '<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+      document.getElementById('mini-play-icon').innerHTML = playSvg;
+      document.getElementById('full-play-icon').innerHTML = playSvg;
+
+      const seekWrap = document.getElementById('player-seek-wrap');
+      seekWrap.classList.toggle('hidden', AudioEngine.mode !== 'imported');
+    }
+
+    /* =========================================================
+       11. CUSTOM MIXER CRUD (Save, Edit, Delete with Confirmation)
+       ========================================================= */
+    function toggleGenerativeInMixer() {
+      if (AudioEngine.generativeOn) {
+        AudioEngine.stopGenerative();
+        AudioEngine.checkIfStillActive();
+      } else {
+        AudioEngine.stopImportedIfRunning();
+        AudioEngine.mode = 'synth';
+        AudioEngine.isPlaying = true;
+        AudioEngine.startGenerative();
+        AudioEngine.setAnchorPlaying(true);
+        AudioEngine.ensureSessionTracking();
+        if (!AudioEngine.currentTrack) {
+          AudioEngine.currentTrack = { id: 'custom-live', title: 'Custom Sound Mix', category: 'Mixer', desc: 'Live generative mix', icon: '&infin;', scene: appState.activeScene };
+        }
+        updatePlayerUI();
+      }
+      syncMixerUI();
+    }
+
+    function resetMixerSliders() {
+      AudioEngine.stopAllSynth(true);
+      AudioEngine.checkIfStillActive();
+      syncMixerUI();
+      showToast('Mixer cleared');
+    }
+
+    function openSaveMixModal(editId = null) {
+      const nameInput = document.getElementById('mix-name-input');
+      const descInput = document.getElementById('mix-desc-input');
+      const sceneSel = document.getElementById('mix-scene-select');
+      document.getElementById('edit-mix-id').value = editId || '';
+
+      if (editId) {
+        const mix = appState.customMixes.find(m => m.id === editId);
+        if (!mix) return;
+        document.getElementById('save-mix-modal-title').textContent = 'Edit Custom Soundscape';
+        nameInput.value = mix.title;
+        descInput.value = mix.desc || '';
+        sceneSel.value = mix.scene || appState.activeScene;
+      } else {
+        const hasActive = Object.values(AudioEngine.mixerValues).some(v => v > 0.01) || AudioEngine.generativeOn;
+        if (!hasActive) {
+          showToast('Turn up at least one sound layer first', 'rose');
+          return;
+        }
+        document.getElementById('save-mix-modal-title').textContent = 'Save Custom Soundscape';
+        nameInput.value = '';
+        descInput.value = '';
+        sceneSel.value = appState.activeScene;
+      }
+      openModal('modal-save-mix');
+    }
+
+    async function confirmSaveCustomMix() {
+      const title = document.getElementById('mix-name-input').value.trim();
+      if (!title) { showToast('Please enter a name', 'rose'); return; }
+      const desc = document.getElementById('mix-desc-input').value.trim();
+      const scene = document.getElementById('mix-scene-select').value;
+      const editId = document.getElementById('edit-mix-id').value;
+
+      if (editId) {
+        const ok = await showConfirm({
+          title: 'Save Changes?',
+          message: `Update "${title}" with your edited details?`,
+          okText: 'Save Changes',
+          danger: false
+        });
+        if (!ok) return;
+        const idx = appState.customMixes.findIndex(m => m.id === editId);
+        if (idx !== -1) {
+          appState.customMixes[idx] = { ...appState.customMixes[idx], title, desc, scene };
+        }
+        showToast('Custom mix updated');
+      } else {
+        const activeLayers = {};
+        Object.entries(AudioEngine.mixerValues).forEach(([k, v]) => { if (v > 0.01) activeLayers[k] = +v.toFixed(2); });
+        appState.customMixes.unshift({
+          id: 'mix-' + Date.now(),
+          title,
+          desc: desc || `${Object.keys(activeLayers).length} blended layers`,
+          scene,
+          badge: 'Custom Mix',
+          icon: '&#127899;',
+          layers: activeLayers,
+          generative: AudioEngine.generativeOn
+        });
+        showToast('Custom soundscape saved!');
+      }
+
+      saveState();
+      renderCustomMixes();
+      closeModal('modal-save-mix');
+    }
+
+    async function deleteCustomMix(id) {
+      const mix = appState.customMixes.find(m => m.id === id);
+      if (!mix) return;
+      const ok = await showConfirm({
+        title: 'Delete Custom Mix?',
+        message: `Remove "${mix.title}" permanently from your saved soundscapes?`,
+        okText: 'Delete',
+        danger: true
+      });
+      if (!ok) return;
+      appState.customMixes = appState.customMixes.filter(m => m.id !== id);
+      saveState();
+      renderCustomMixes();
+      showToast('Custom mix deleted');
+    }
+
+    /* =========================================================
+       12. IMPORTED AUDIO CRUD (IndexedDB + Custom Metadata)
+       ========================================================= */
+    function openImportModal(editId = null) {
+      pendingImportFile = null;
+      document.getElementById('import-file-input').value = '';
+      document.getElementById('import-file-name').classList.add('hidden');
+      document.getElementById('edit-import-id').value = editId || '';
+
+      const fileWrap = document.getElementById('import-file-wrap');
+      const titleInput = document.getElementById('import-title-input');
+      const catSel = document.getElementById('import-cat-select');
+      const sceneSel = document.getElementById('import-scene-select');
+      const descInput = document.getElementById('import-desc-input');
+
+      if (editId) {
+        const meta = appState.importedMeta.find(x => x.id === editId);
+        if (!meta) return;
+        document.getElementById('import-modal-title').textContent = 'Edit Imported Audio';
+        document.getElementById('import-save-btn').textContent = 'Save Changes';
+        fileWrap.classList.add('hidden');
+        titleInput.value = meta.title;
+        catSel.value = meta.category;
+        sceneSel.value = meta.scene || 'lake';
+        descInput.value = meta.desc || '';
+      } else {
+        document.getElementById('import-modal-title').textContent = 'Import Offline Audio';
+        document.getElementById('import-save-btn').textContent = 'Save to Offline Library';
+        fileWrap.classList.remove('hidden');
+        titleInput.value = '';
+        catSel.value = 'Sleep Story';
+        sceneSel.value = appState.activeScene;
+        descInput.value = '';
+      }
+      openModal('modal-import');
+    }
+
+    function handleImportFileChosen(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      pendingImportFile = file;
+      const nameEl = document.getElementById('import-file-name');
+      nameEl.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+      nameEl.classList.remove('hidden');
+
+      const titleInput = document.getElementById('import-title-input');
+      if (!titleInput.value.trim()) {
+        titleInput.value = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+      }
+    }
+
+    async function saveImportedAudio() {
+      const editId = document.getElementById('edit-import-id').value;
+      const title = document.getElementById('import-title-input').value.trim();
+      const category = document.getElementById('import-cat-select').value;
+      const scene = document.getElementById('import-scene-select').value;
+      const desc = document.getElementById('import-desc-input').value.trim();
+
+      if (!title) { showToast('Please add a title', 'rose'); return; }
+
+      if (editId) {
+        const ok = await showConfirm({
+          title: 'Update Audio Details?',
+          message: `Save your updated title and details for "${title}"?`,
+          okText: 'Save Changes',
+          danger: false
+        });
+        if (!ok) return;
+        const idx = appState.importedMeta.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          appState.importedMeta[idx] = { ...appState.importedMeta[idx], title, category, scene, desc };
+        }
+        saveState();
+        renderImportedAudio();
+        renderSleepGrid();
+        closeModal('modal-import');
+        showToast('Audio details updated');
+        return;
+      }
+
+      if (!pendingImportFile) {
+        showToast('Please select an audio file first', 'rose');
+        return;
+      }
+
+      try {
+        const id = 'imp-' + Date.now();
+        await idbPutBlob(id, pendingImportFile);
+        appState.importedMeta.unshift({
+          id, title, category, scene, desc,
+          mime: pendingImportFile.type || 'audio/mpeg',
+          createdAt: Date.now()
+        });
+        saveState();
+        renderImportedAudio();
+        renderSleepGrid();
+        closeModal('modal-import');
+        showToast('Saved offline to your library!');
+      } catch (err) {
+        console.error(err);
+        showToast('Storage full or unavailable', 'rose');
+      }
+    }
+
+    async function deleteImportedAudio(id) {
+      const meta = appState.importedMeta.find(x => x.id === id);
+      if (!meta) return;
+      const ok = await showConfirm({
+        title: 'Delete Imported Audio?',
+        message: `Permanently delete "${meta.title}" from offline device storage?`,
+        okText: 'Delete',
+        danger: true
+      });
+      if (!ok) return;
+      if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === id) stopAllAudio();
+      await idbDeleteBlob(id);
+      appState.importedMeta = appState.importedMeta.filter(x => x.id !== id);
+      saveState();
+      renderImportedAudio();
+      renderSleepGrid();
+      showToast('Imported audio deleted');
+    }
+
+    /* =========================================================
+       13. JSON BACKUP & RESTORE VIA APPLE SHARE SHEET
+       ========================================================= */
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function base64ToBlob(dataUrl) {
+      const res = await fetch(dataUrl);
+      return await res.blob();
+    }
+
+    async function exportBackupJSON() {
+      const btn = document.getElementById('btn-export-json');
+      const includeAudio = document.getElementById('backup-include-audio').checked;
+      btn.textContent = 'Preparing...';
+      btn.disabled = true;
+
+      try {
+        const payload = {
+          app: 'SereneOffline',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          state: appState,
+          bundledAudio: {}
+        };
+
+        if (includeAudio && appState.importedMeta.length) {
+          for (const meta of appState.importedMeta) {
+            const blob = await idbGetBlob(meta.id);
+            if (blob) payload.bundledAudio[meta.id] = await blobToBase64(blob);
+          }
+        }
+
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const fileName = `serene-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        const file = new File([jsonStr], fileName, { type: 'application/json' });
+
+        // Prefer Native iOS / iPadOS Apple Share Sheet
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Serene Offline Backup',
+            text: 'Serene meditation & soundscape backup JSON'
+          });
+          showToast('Backup shared!');
+        } else {
+          // Graceful download fallback (desktop / older Safari)
+          const url = URL.createObjectURL(file);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Backup JSON downloaded!');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          console.error(err);
+          showToast('Could not export backup', 'rose');
+        }
+      } finally {
+        btn.textContent = 'Export / Share';
+        btn.disabled = false;
+      }
+    }
+
+    async function importBackupJSON(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+
+      const ok = await showConfirm({
+        title: 'Restore From Backup?',
+        message: 'This will merge/replace your settings, stats, custom mixes, and any bundled audio from this JSON file.',
+        okText: 'Restore Backup',
+        danger: false
+      });
+      if (!ok) return;
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || data.app !== 'SereneOffline' || !data.state) {
+          showToast('Invalid Serene backup file', 'rose');
+          return;
+        }
+        appState = { ...appState, ...data.state };
+
+        if (data.bundledAudio) {
+          for (const [id, dataUrl] of Object.entries(data.bundledAudio)) {
+            const blob = await base64ToBlob(dataUrl);
+            await idbPutBlob(id, blob);
+          }
+        }
+        saveState();
+        renderAll();
+        showToast('Backup restored successfully!');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to read backup JSON', 'rose');
+      }
+    }
+
+    async function requestResetAllData() {
+      const ok = await showConfirm({
+        title: 'Reset All App Data?',
+        message: 'This clears your session stats, custom mixes, and imported offline audio on this device.',
+        okText: 'Reset Everything',
+        danger: true
+      });
+      if (!ok) return;
+      stopAllAudio();
+      for (const meta of appState.importedMeta) await idbDeleteBlob(meta.id);
+      localStorage.removeItem(STORAGE_KEY);
+      appState = {
+        activeScene: 'lake',
+        showBreathing: true,
+        breathPreset: 'box',
+        breathChimes: true,
+        masterVolume: 0.78,
+        stats: { sessions: 0, minutes: 0 },
+        customMixes: [],
+        recentIds: [],
+        importedMeta: []
+      };
+      renderAll();
+      closeModal('modal-profile');
+      showToast('App data reset');
+    }
+
+    /* =========================================================
+       14. RENDERING HELPERS
+       ========================================================= */
+    function setActiveScene(sceneId) {
+      const found = SCENES.find(s => s.id === sceneId);
+      if (!found) return;
+      appState.activeScene = sceneId;
+      document.getElementById('header-subtitle').textContent = found.name;
+      saveState();
+      renderScenesModal();
+    }
+
+    function recordRecent(id) {
+      appState.recentIds = [id, ...appState.recentIds.filter(x => x !== id)].slice(0, 6);
+      saveState();
+      renderHomeRecent();
+    }
+
+    function setSleepFilter(filter) {
+      sleepFilter = filter;
+      document.querySelectorAll('.sleep-pill').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = active
+          ? 'sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium bg-white text-twilight-950 transition'
+          : 'sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition';
+      });
+      renderSleepGrid();
+    }
+
+    function renderGreeting() {
+      const h = new Date().getHours();
+      const g = h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('greeting-text').textContent = g;
+    }
+
+    function renderHomeWorlds() {
+      const worlds = SOUNDSCAPE_PRESETS.filter(p => p.category === 'worlds').slice(0, 4);
+      document.getElementById('home-worlds-grid').innerHTML = worlds.map(w => `
+        <button onclick="playPresetById('${w.id}', true)"
+                class="rounded-3xl p-4 text-left bg-gradient-to-br ${w.grad} border border-white/12 flex flex-col justify-between min-h-[132px] relative overflow-hidden tap-card">
+          <div class="flex items-center justify-between">
+            <span class="text-2xl">${w.icon}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-indigo-100">&infin;</span>
+          </div>
+          <div class="mt-4">
+            <p class="text-sm font-semibold text-white leading-snug">${w.title}</p>
+            <p class="text-[11px] text-indigo-100/70 line-clamp-1 mt-0.5">${w.badge}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderHomeRecent() {
+      const wrap = document.getElementById('home-recent-wrap');
+      const list = document.getElementById('home-recent-list');
+      const items = appState.recentIds
+        .map(id => SOUNDSCAPE_PRESETS.find(p => p.id === id) || appState.customMixes.find(m => m.id === id))
+        .filter(Boolean);
+      if (!items.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      list.innerHTML = items.map(item => `
+        <button onclick="playAnyById('${item.id}')"
+                class="shrink-0 w-36 rounded-2xl p-3.5 text-left glass hover:bg-white/15 tap-card space-y-2">
+          <span class="text-xl block">${item.icon || '&#10024;'}</span>
+          <p class="text-xs font-semibold text-white truncate">${item.title}</p>
+          <p class="text-[10px] text-indigo-200/70 truncate">${item.badge || 'Soundscape'}</p>
+        </button>
+      `).join('');
+    }
+
+    function renderMixerChannels() {
+      document.getElementById('mixer-channels').innerHTML = MIXER_CHANNELS.map(ch => `
+        <div class="rounded-2xl glass p-3.5 space-y-2.5" id="mix-card-${ch.id}">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg ${ch.color}">${ch.icon}</span>
+              <span class="text-sm font-medium text-white">${ch.name}</span>
+            </div>
+            <span id="mix-val-${ch.id}" class="text-[11px] font-medium text-indigo-200/70 tabular-nums">Off</span>
+          </div>
+          <input type="range" id="mix-slider-${ch.id}" min="0" max="1" step="0.02" value="0"
+                 oninput="handleMixerSlider('${ch.id}', this.value)" />
+        </div>
+      `).join('');
+      syncMixerUI();
+    }
+
+    function handleMixerSlider(id, val) {
+      const num = parseFloat(val);
+      AudioEngine.setChannelVolume(id, num);
+      const label = document.getElementById(`mix-val-${id}`);
+      const card = document.getElementById(`mix-card-${id}`);
+      if (label) label.textContent = num > 0.01 ? `${Math.round(num * 100)}%` : 'Off';
+      if (card) card.classList.toggle('border-indigo-400/50', num > 0.01);
+    }
+
+    function syncMixerUI() {
+      MIXER_CHANNELS.forEach(ch => {
+        const val = AudioEngine.mixerValues[ch.id] || 0;
+        const sl = document.getElementById(`mix-slider-${ch.id}`);
+        const lb = document.getElementById(`mix-val-${ch.id}`);
+        const card = document.getElementById(`mix-card-${ch.id}`);
+        if (sl) sl.value = val;
+        if (lb) lb.textContent = val > 0.01 ? `${Math.round(val * 100)}%` : 'Off';
+        if (card) card.classList.toggle('border-indigo-400/50', val > 0.01);
+      });
+      const genBtn = document.getElementById('mixer-gen-toggle');
+      if (genBtn) {
+        const knob = genBtn.querySelector('span');
+        genBtn.classList.toggle('bg-indigo-500', AudioEngine.generativeOn);
+        genBtn.classList.toggle('bg-white/15', !AudioEngine.generativeOn);
+        knob.classList.toggle('translate-x-5', AudioEngine.generativeOn);
+      }
+    }
+
+    function renderCustomMixes() {
+      const countEl = document.getElementById('saved-mix-count');
+      const listEl = document.getElementById('mixer-saved-list');
+      const homeEl = document.getElementById('home-custom-mixes');
+      countEl.textContent = `${appState.customMixes.length} saved`;
+
+      if (!appState.customMixes.length) {
+        const emptyHtml = `<div class="rounded-2xl border border-dashed border-white/15 p-4 text-center text-xs text-indigo-200/65">No custom mixes yet. Adjust sliders in the Mixer and tap <strong>Save Mix</strong>.</div>`;
+        listEl.innerHTML = emptyHtml;
+        homeEl.innerHTML = emptyHtml;
+        return;
+      }
+
+      const cardsHtml = appState.customMixes.map(m => `
+        <div class="rounded-2xl glass p-3.5 flex items-center justify-between gap-3">
+          <button onclick="playCustomMix('${m.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-left tap-card">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/25 flex items-center justify-center text-lg shrink-0">&#127899;</div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
+              <p class="text-xs text-indigo-200/70 truncate">${escapeHtml(m.desc || '')}</p>
+            </div>
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openSaveMixModal('${m.id}')" aria-label="Edit mix" class="w-8 h-8 rounded-lg hover:bg-white/10 text-indigo-200 flex items-center justify-center text-xs">&#9998;</button>
+            <button onclick="deleteCustomMix('${m.id}')" aria-label="Delete mix" class="w-8 h-8 rounded-lg hover:bg-rose-500/20 text-rose-300 flex items-center justify-center text-xs">&#128465;</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.innerHTML = cardsHtml;
+      homeEl.innerHTML = appState.customMixes.slice(0, 3).map(m => `
+        <button onclick="playCustomMix('${m.id}')" class="w-full rounded-2xl glass p-3.5 flex items-center justify-between gap-3 text-left tap-card">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/25 flex items-center justify-center text-lg shrink-0">&#127899;</div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
+              <p class="text-xs text-indigo-200/70 truncate">${escapeHtml(m.desc || '')}</p>
+            </div>
+          </div>
+          <span class="text-indigo-200/70 text-xs">&blacktriangleright;</span>
+        </button>
+      `).join('');
+    }
+
+    function renderSleepGrid() {
+      const grid = document.getElementById('sleep-cards-grid');
+      let cards = [];
+
+      if (sleepFilter !== 'imports') {
+        const filtered = SOUNDSCAPE_PRESETS.filter(p => sleepFilter === 'all' || p.category === sleepFilter);
+        cards = filtered.map(p => `
+          <button onclick="playPresetById('${p.id}', true)"
+                  class="rounded-3xl p-4 text-left bg-gradient-to-br ${p.grad} border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">${p.icon}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-indigo-100">&infin;</span>
+            </div>
+            <div class="mt-3">
+              <p class="text-[10px] uppercase tracking-wider text-indigo-200/75">${p.badge}</p>
+              <p class="text-sm font-semibold text-white leading-snug mt-0.5">${p.title}</p>
+              <p class="text-[11px] text-indigo-100/70 line-clamp-2 mt-1">${p.desc}</p>
+            </div>
+          </button>
+        `);
+      }
+
+      if (sleepFilter === 'all' || sleepFilter === 'imports') {
+        const impCards = appState.importedMeta.map(m => `
+          <button onclick="playImportedById('${m.id}')"
+                  class="rounded-3xl p-4 text-left bg-gradient-to-br from-emerald-900/60 to-indigo-950/90 border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">&#127925;</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-emerald-200">Offline</span>
+            </div>
+            <div class="mt-3">
+              <p class="text-[10px] uppercase tracking-wider text-emerald-200/80">${escapeHtml(m.category)}</p>
+              <p class="text-sm font-semibold text-white leading-snug mt-0.5">${escapeHtml(m.title)}</p>
+              <p class="text-[11px] text-indigo-100/70 line-clamp-2 mt-1">${escapeHtml(m.desc || 'Imported audio')}</p>
+            </div>
+          </button>
+        `);
+        cards = cards.concat(impCards);
+      }
+
+      grid.innerHTML = cards.length
+        ? cards.join('')
+        : `<div class="col-span-2 rounded-2xl glass p-6 text-center text-xs text-indigo-200/70">No audio in this filter yet. Import your own MP3s in the Library tab!</div>`;
+    }
+
+    function renderImportedAudio() {
+      const list = document.getElementById('imported-audio-list');
+      if (!appState.importedMeta.length) {
+        list.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-white/15 p-5 text-center space-y-2">
+            <p class="text-xs text-indigo-200/75">No imported audio yet. Add your favorite royalty-free sleep stories, coffee shops, or meditations from iPhone Files.</p>
+            <button onclick="openImportModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white tap-card">+ Import First File</button>
+          </div>`;
+        return;
+      }
+      list.innerHTML = appState.importedMeta.map(m => `
+        <div class="rounded-2xl glass p-3.5 flex items-center justify-between gap-3">
+          <button onclick="playImportedById('${m.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-left tap-card">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-200 flex items-center justify-center text-lg shrink-0">&#127925;</div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
+              <p class="text-xs text-indigo-200/70 truncate">${escapeHtml(m.category)}${m.desc ? ' • ' + escapeHtml(m.desc) : ''}</p>
+            </div>
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openImportModal('${m.id}')" aria-label="Edit audio" class="w-8 h-8 rounded-lg hover:bg-white/10 text-indigo-200 flex items-center justify-center text-xs">&#9998;</button>
+            <button onclick="deleteImportedAudio('${m.id}')" aria-label="Delete audio" class="w-8 h-8 rounded-lg hover:bg-rose-500/20 text-rose-300 flex items-center justify-center text-xs">&#128465;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderScenesModal() {
+      const opts = SCENES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('mix-scene-select').innerHTML = opts;
+      document.getElementById('import-scene-select').innerHTML = opts;
+
+      document.getElementById('scenes-grid').innerHTML = SCENES.map(s => {
+        const active = appState.activeScene === s.id;
+        return `
+          <button onclick="setActiveScene('${s.id}'); closeModal('modal-scenes'); showToast('Scene: ${s.name}');"
+                  class="rounded-2xl p-4 text-left bg-gradient-to-br ${s.accent} border ${active ? 'border-indigo-300 ring-2 ring-indigo-400/50' : 'border-white/10'} min-h-[104px] flex flex-col justify-between tap-card">
+            <div class="flex justify-between items-center">
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/30 text-indigo-100">${s.tag}</span>
+              ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>' : ''}
+            </div>
+            <p class="text-xs font-semibold text-white mt-4">${s.name}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      document.getElementById('stat-sessions').textContent = appState.stats.sessions;
+      const m = appState.stats.minutes;
+      document.getElementById('stat-minutes').textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+    }
+
+    /* Playback Shortcuts */
+    function playPresetById(id, openPlayer = false) {
+      const p = SOUNDSCAPE_PRESETS.find(x => x.id === id);
+      if (p) {
+        AudioEngine.playPreset(p);
+        if (openPlayer) openFullPlayer();
+      }
+    }
+
+    function playCustomMix(id) {
+      const m = appState.customMixes.find(x => x.id === id);
+      if (m) {
+        AudioEngine.playPreset(m);
+        openFullPlayer();
+      }
+    }
+
+    function playAnyById(id) {
+      if (SOUNDSCAPE_PRESETS.some(p => p.id === id)) playPresetById(id, true);
+      else playCustomMix(id);
+    }
+
+    function playImportedById(id) {
+      const meta = appState.importedMeta.find(x => x.id === id);
+      if (meta) AudioEngine.playImported(meta);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderAll() {
+      renderGreeting();
+      const sc = SCENES.find(s => s.id === appState.activeScene);
+      document.getElementById('header-subtitle').textContent = sc ? sc.name : 'Moonlit Mountain Lake';
+      document.getElementById('master-volume-slider').value = appState.masterVolume;
+      renderScenesModal();
+      renderHomeWorlds();
+      renderHomeRecent();
+      renderMixerChannels();
+      renderCustomMixes();
+      renderSleepGrid();
+      renderImportedAudio();
+      renderStats();
+      renderBreathingVisibility();
+      selectBreathPreset(appState.breathPreset);
+      document.getElementById('breath-cue-btn').innerHTML =
+        `<span>&#128276;</span> Chime Cues: ${appState.breathChimes ? 'On' : 'Off'}`;
+    }
+
+    /* Imported Audio Progress Ticker */
+    const impAudioEl = document.getElementById('imported-audio-player');
+    impAudioEl.addEventListener('timeupdate', () => {
+      if (AudioEngine.mode !== 'imported' || !impAudioEl.duration) return;
+      document.getElementById('player-seek-slider').value = (impAudioEl.currentTime / impAudioEl.duration) * 100;
+      document.getElementById('player-time-cur').textContent = fmtTime(impAudioEl.currentTime);
+      document.getElementById('player-time-dur').textContent = fmtTime(impAudioEl.duration);
+    });
+
+    /* =========================================================
+       15. BOOTSTRAP ON WINDOW LOAD
+       ========================================================= */
+    window.onload = async function () {
+      loadState();
+      await initIndexedDB();
+      SceneCanvas.init();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
