@@ -522,24 +522,47 @@
           </div>
         </div>
 
-        <!-- Active Generative Music Overlay Switch inside Mixer -->
-        <div class="rounded-2xl glass p-4 flex items-center justify-between gap-4">
-
+                <!-- Active Generative Music Overlay Switch + Style Picker inside Mixer -->
+        <div class="rounded-2xl glass p-4 space-y-3">
+          <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/30 border border-white/10 flex items-center justify-center text-lg shrink-0">&infin;</div>
-            <div class="min-w-0">
-              <p class="text-sm font-medium text-white truncate">Infinite Ambient Music Layer</p>
-              <p class="text-xs text-indigo-200/70 truncate">Non-repeating evolving pads &amp; soft chimes</p>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/30 border border-white/10 flex items-center justify-center text-lg shrink-0">&infin;</div>
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-white truncate">Infinite Ambient Music Layer</p>
+                <p class="text-xs text-indigo-200/70 truncate">Pick any of 10 non-repeating styles</p>
+              </div>
             </div>
+            <button id="mixer-gen-toggle" onclick="toggleGenerativeInMixer()"
+                    class="w-12 h-7 rounded-full bg-white/15 relative transition-colors duration-300 shrink-0" aria-label="Toggle Infinite Music">
+              <span class="block w-5 h-5 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300"></span>
+            </button>
           </div>
-          <button id="mixer-gen-toggle" onclick="toggleGenerativeInMixer()"
-                  class="w-12 h-7 rounded-full bg-white/15 relative transition-colors duration-300 shrink-0" aria-label="Toggle Infinite Music">
-            <span class="block w-5 h-5 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300"></span>
-          </button>
+          <select id="mixer-gen-style" onchange="changeMixerGenStyle(this.value)"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-twilight-800/90 border border-white/12 text-xs text-indigo-100 focus:outline-none focus:border-indigo-400">
+            <option value="drift">Infinite Drift — Warm Ambient Pads</option>
+            <option value="unwind">Celestial Harp — Plucked Arpeggios</option>
+            <option value="ethereal">Ethereal Keys — Lo-Fi Rhodes</option>
+            <option value="lullaby">Music Box Lullaby — Delicate Bells</option>
+            <option value="zen">Zen Garden — Koto &amp; Singing Bowls</option>
+            <option value="cello">Midnight Cello — Deep Bowed Drone</option>
+            <option value="glass">Glass Marimba — Resonant Mallets</option>
+            <option value="piano">Nocturne Felt Piano — Soft Upright</option>
+            <option value="aurora">Solar Choir — Ethereal Vocal Wash</option>
+            <option value="lofi">Twilight Lo-Fi Guitar — Warm Plucks</option>
+          </select>
         </div>
 
         <!-- Mixer Channel Grid -->
         <div id="mixer-channels" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- Mixable Imported Audio Layers (Any MP3/M4A/WAV added in Library tab) -->
+        <div id="mixer-imported-wrap" class="hidden space-y-2.5 pt-1">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Your Imported Audio Layers</h2>
+            <span class="text-[11px] text-emerald-300/80">Blend with any sound</span>
+          </div>
+          <div id="mixer-imported-channels" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
 
         <!-- Saved Custom Mixes List -->
         <div class="space-y-3 pt-2">
@@ -1141,9 +1164,9 @@
           </button>
           <div class="accordion-content">
             <div class="accordion-inner px-4 pb-4 space-y-2.5 text-xs text-amber-100/90 leading-relaxed">
-              <p><strong>Step 1:</strong> Save any royalty-free MP3/M4A/WAV (e.g., Pixabay, Freesound CC0, UCLA Mindful, or LibriVox) to your iPhone/iPad <strong>Files</strong> app.</p>
-              <p><strong>Step 2:</strong> Open the <strong>Library</strong> tab and tap <strong>+ Import Audio</strong>. Choose your file, give it a custom title, category, description, and visual scene.</p>
-              <p><strong>Step 3:</strong> Edit or delete imported tracks anytime—every deletion asks for confirmation first so nothing is lost accidentally.</p>
+                            <p><strong>Method 1 — In-App (Instant &amp; Mixable):</strong> Save any royalty-free MP3/M4A/WAV (e.g., Pixabay, Freesound CC0, UCLA Mindful, or LibriVox) to your iPhone/iPad <strong>Files</strong> app, then tap <strong>+ Import Audio</strong> in the <strong>Library</strong> tab. Every imported sound can be played solo OR blended as a live layer right inside your <strong>Sound Mixer</strong>!</p>
+              <p><strong>Method 2 — Permanent GitHub Upgrade:</strong> Create a folder named <code class="px-1 py-0.5 rounded bg-black/30">sounds</code> next to your <code class="px-1 py-0.5 rounded bg-black/30">index.html</code> on GitHub, upload your MP3s (e.g., <code class="px-1 py-0.5 rounded bg-black/30">sounds/campfire.mp3</code>), then Ctrl+F for <code class="px-1 py-0.5 rounded bg-black/30">GITHUB_AUDIO_OVERRIDES</code> in <code class="px-1 py-0.5 rounded bg-black/30">index.html</code> and uncomment the matching line.</p>
+              <p><strong>Edit or Delete Anytime:</strong> Every edit and deletion asks for confirmation first so nothing is lost accidentally.</p>
               <p><strong>Syncing iPhone &harr; iPad:</strong> In <strong>Profile &amp; Backups</strong>, tap <strong>Export / Share</strong> to send your JSON via AirDrop or iCloud Drive. Toggle <em>Bundle Imported Audio</em> on if you want your MP3s included in the backup file.</p>
             </div>
           </div>
@@ -1234,9 +1257,38 @@
       infinity: svgIcon('<path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/>'),
       keys: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v8m4-8v8m4-8v8m-8 0v6m4-6v6m4-6v6"/>'),
       sparkle: svgIcon('<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>'),
-      mixer: svgIcon('<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>'),
-      music: svgIcon('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>')
+            mixer: svgIcon('<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>'),
+      music: svgIcon('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+      bird: svgIcon('<path d="M16 7h.01M3.4 18H12a8 8 0 008-8V7a4 4 0 00-7.28-2.3L2 20"/><path d="M20 7l2 .5-2 .5"/>'),
+      chatter: svgIcon('<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>'),
+      bell: svgIcon('<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>'),
+      lotus: svgIcon('<path d="M12 3c2.5 4 2.5 8 0 12-2.5-4-2.5-8 0-12z"/><path d="M12 15c3.5-1 7-4 8-8-3 1-6 3-8 8z"/><path d="M12 15c-3.5-1-7-4-8-8 3 1 6 3 8 8z"/><path d="M5 19h14"/>'),
+      cello: svgIcon('<path d="M12 3v18M8 9c0-2 2-3 4-3s4 1 4 3-2 3-2 5 2 3 2 5-2 2-4 2-4 0-4-2 2-3 2-5-2-3-2-5z"/>'),
+      guitar: svgIcon('<path d="M19 5l-7 7"/><circle cx="9" cy="15" r="4"/><path d="M17 3l4 4"/>'),
+      choir: svgIcon('<path d="M12 3a4 4 0 014 4v4a4 4 0 01-8 0V7a4 4 0 014-4z"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>')
     };
+
+    /* =========================================================
+       [CTRL+F: GITHUB_AUDIO_OVERRIDES]
+       HOW TO USE REAL MP3/M4A FILES FROM YOUR GITHUB REPO:
+       1. Create a folder called `sounds` next to your `index.html` on GitHub.
+       2. Upload any royalty-free CC0/Pixabay audio file (e.g., `campfire.mp3`).
+       3. Uncomment the matching line below (remove the leading `//`).
+       If a file is commented out or missing, Serene automatically falls back to synth!
+       ========================================================= */
+    const GITHUB_AUDIO_FILES = {
+      // campfire:  'sounds/campfire.mp3',
+      // cafe:      'sounds/coffee-shop.mp3',
+      // chatter:   'sounds/camp-chatter.mp3',
+      // birds:     'sounds/forest-birds.mp3',
+      // lightRain: 'sounds/light-rain.mp3',
+      // heavyRain: 'sounds/heavy-rain.mp3',
+      // beach:     'sounds/ocean-waves.mp3',
+      // river:     'sounds/river-stream.mp3',
+      // forest:    'sounds/forest-wind.mp3',
+      // thunder:   'sounds/thunder.mp3'
+    };
+
 
     // [CTRL+F: SCENES_CATALOG] 12 Live Animated Visual Scenes
     const SCENES = [
@@ -1268,9 +1320,12 @@
       { id: 'cafe', name: 'Coffee Shop Hum', icon: ICONS.cafe, color: 'text-amber-200' },
       { id: 'whiteNoise', name: 'White Noise', icon: ICONS.noise, color: 'text-slate-200' },
       { id: 'pinkNoise', name: 'Pink Noise', icon: ICONS.noise, color: 'text-pink-300' },
+            { id: 'chatter', name: 'Distant Chatter', icon: ICONS.chatter, color: 'text-rose-200' },
+      { id: 'birds', name: 'Forest Birds', icon: ICONS.bird, color: 'text-lime-300' },
       { id: 'brownNoise', name: 'Brown Noise', icon: ICONS.noise, color: 'text-amber-400' },
       { id: 'greenNoise', name: 'Green Noise', icon: ICONS.noise, color: 'text-green-300' }
     ];
+
 
     const SOUNDSCAPE_PRESETS = [
       // Imaginative Worlds (Distinct Procedural Synthesis)
@@ -1433,7 +1488,7 @@
         generative: true,
         genStyle: 'unwind'
       },
-      {
+            {
         id: 'mus-rain-pads',
         title: 'Rain & Ethereal Keys',
         category: 'music',
@@ -1445,8 +1500,100 @@
         layers: { lightRain: 0.32 },
         generative: true,
         genStyle: 'ethereal'
+      },
+      {
+        id: 'mus-lullaby',
+        title: 'Music Box Lullaby',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'lake',
+        icon: ICONS.bell,
+        grad: 'from-sky-800/80 via-indigo-900/80 to-slate-950/90',
+        desc: 'Delicate celesta and music-box bell melodies drifting in a gentle nocturnal waltz.',
+        layers: {},
+        generative: true,
+        genStyle: 'lullaby'
+      },
+      {
+        id: 'mus-zen',
+        title: 'Zen Garden Koto',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'forest',
+        icon: ICONS.lotus,
+        grad: 'from-emerald-800/80 via-teal-950/80 to-slate-950/90',
+        desc: 'Japanese pentatonic koto plucks paired with warm resonant singing bowl swells.',
+        layers: {},
+        generative: true,
+        genStyle: 'zen'
+      },
+      {
+        id: 'mus-cello',
+        title: 'Midnight Cello Drone',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'fireplace',
+        icon: ICONS.cello,
+        grad: 'from-amber-900/80 via-stone-900/85 to-slate-950/95',
+        desc: 'Deep, warm bowed cello harmonies unfolding slowly for heavy relaxation and grounding.',
+        layers: {},
+        generative: true,
+        genStyle: 'cello'
+      },
+      {
+        id: 'mus-glass',
+        title: 'Glass Marimba Ripples',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'trench',
+        icon: ICONS.drop,
+        grad: 'from-cyan-800/80 via-sky-950/85 to-slate-950/95',
+        desc: 'Soft resonant glass marimba & vibraphone droplets echoing across calm stereo space.',
+        layers: {},
+        generative: true,
+        genStyle: 'glass'
+      },
+      {
+        id: 'mus-piano',
+        title: 'Nocturne Felt Piano',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'train',
+        icon: ICONS.keys,
+        grad: 'from-slate-700/80 via-indigo-950/85 to-slate-950/95',
+        desc: 'Intimate, muffled upright felt piano playing sparse, unhurried late-night chords.',
+        layers: {},
+        generative: true,
+        genStyle: 'piano'
+      },
+      {
+        id: 'mus-aurora',
+        title: 'Solar Choir Shimmer',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'aurora',
+        icon: ICONS.choir,
+        grad: 'from-teal-700/75 via-purple-900/80 to-slate-950/95',
+        desc: 'Airy formant-shaped vocal washes that breathe and drift like northern lights.',
+        layers: {},
+        generative: true,
+        genStyle: 'aurora'
+      },
+      {
+        id: 'mus-lofi',
+        title: 'Twilight Lo-Fi Guitar',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'sunset',
+        icon: ICONS.guitar,
+        grad: 'from-rose-800/80 via-purple-950/80 to-slate-950/95',
+        desc: 'Warm muted nylon-string fingerpicking arpeggios wrapped in gentle twilight reverb.',
+        layers: {},
+        generative: true,
+        genStyle: 'lofi'
       }
     ];
+
 
 
     /* =========================================================
@@ -1553,8 +1700,10 @@
       ctx: null,
       masterGain: null,
       activeNodes: {},       // active synth channel id -> { gain, stop() }
-      mixerValues: {},       // [CTRL+F: USER_MIXER_STATE] your personal Mixer sliders (0..1)
+            mixerValues: {},       // [CTRL+F: USER_MIXER_STATE] your personal Mixer sliders (0..1)
       userGenerativeOn: false, // your personal Mixer infinite music toggle
+      userGenStyle: 'drift',   // selected generative style inside Mixer
+      sampleBuffers: {},     // cached decoded AudioBuffers for GitHub & IndexedDB mixer layers
       generativeOn: false,   // currently playing generative state
       generativeTimer: null,
       specialMode: null,
@@ -1694,7 +1843,32 @@
         return src;
       },
 
-      /* Creates a dedicated procedural node graph for each mixer sound */
+            /* Decodes & caches a real MP3/M4A/WAV from IndexedDB or GitHub sounds/ folder */
+      async getSampleBuffer(id) {
+        if (this.sampleBuffers[id]) return this.sampleBuffers[id];
+        try {
+          let arrayBuf = null;
+          if (id.startsWith('imp-')) {
+            const blob = await idbGetBlob(id);
+            if (!blob) return null;
+            arrayBuf = await blob.arrayBuffer();
+          } else if (GITHUB_AUDIO_FILES[id]) {
+            const res = await fetch(GITHUB_AUDIO_FILES[id]);
+            if (!res.ok) return null;
+            arrayBuf = await res.arrayBuffer();
+          } else {
+            return null;
+          }
+          const decoded = await this.ctx.decodeAudioData(arrayBuf);
+          this.sampleBuffers[id] = decoded;
+          return decoded;
+        } catch (err) {
+          console.warn('Sample load fallback to synth for:', id, err);
+          return null;
+        }
+      },
+
+      /* Creates a real-audio or procedural node graph for each mixer sound */
       startChannel(id, volume) {
         this.ensureContext();
         if (this.activeNodes[id]) {
@@ -1709,6 +1883,41 @@
 
         const cleanupFns = [];
         const addSource = (src) => { src.start(); cleanupFns.push(() => { try { src.stop(); src.disconnect(); } catch(_){} }); };
+
+        this.activeNodes[id] = {
+          gain: outGain,
+          stop: () => {
+            try {
+              outGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
+            } catch (_) {}
+            setTimeout(() => {
+              cleanupFns.forEach(fn => fn());
+              try { outGain.disconnect(); } catch (_) {}
+            }, 350);
+          }
+        };
+
+        // If this is an Imported Audio layer OR has a GitHub sounds/ override, load real audio!
+        if (id.startsWith('imp-') || GITHUB_AUDIO_FILES[id]) {
+          this.getSampleBuffer(id).then((buf) => {
+            if (!this.activeNodes[id] || this.activeNodes[id].gain !== outGain) return;
+            if (buf) {
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf;
+              src.loop = true;
+              src.connect(outGain);
+              addSource(src);
+            } else if (!id.startsWith('imp-')) {
+              this.attachSynthChannel(id, outGain, addSource, cleanupFns);
+            }
+          });
+          return;
+        }
+
+        this.attachSynthChannel(id, outGain, addSource, cleanupFns);
+      },
+
+      attachSynthChannel(id, outGain, addSource, cleanupFns) {
 
         if (id === 'whiteNoise') {
           const s = this.createLoopSource('white');
@@ -1825,8 +2034,7 @@
           }, 190);
           cleanupFns.push(() => clearInterval(crackleIv));
         }
-        else if (id === 'cafe') {
-          // Warm muffled coffee-shop room tone with gentle conversational swells
+                else if (id === 'cafe') {
           const s = this.createLoopSource('brown');
           const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 340; bp.Q.value = 0.9;
           const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.22;
@@ -1835,20 +2043,45 @@
           s.connect(bp).connect(outGain);
           addSource(s); addSource(lfo);
         }
-
-        this.activeNodes[id] = {
-          gain: outGain,
-          stop: () => {
-            try {
-              outGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
-            } catch (_) {}
-            setTimeout(() => {
-              cleanupFns.forEach(fn => fn());
-              try { outGain.disconnect(); } catch (_) {}
-            }, 350);
-          }
-        };
+        else if (id === 'chatter') {
+          // Soft distant campfire/crowd murmur (upgradeable via GITHUB_AUDIO_FILES.chatter!)
+          const s = this.createLoopSource('pink');
+          const bp1 = this.ctx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.frequency.value = 460; bp1.Q.value = 2.4;
+          const bp2 = this.ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = 920; bp2.Q.value = 3.0;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.45;
+          const lfoG = this.ctx.createGain(); lfoG.gain.value = 140;
+          lfo.connect(lfoG).connect(bp1.frequency);
+          const g2 = this.ctx.createGain(); g2.gain.value = 0.35;
+          s.connect(bp1).connect(outGain);
+          s.connect(bp2).connect(g2).connect(outGain);
+          addSource(s); addSource(lfo);
+        }
+        else if (id === 'birds') {
+          // Gentle distant songbird chirps (upgradeable via GITHUB_AUDIO_FILES.birds!)
+          const chirpIv = setInterval(() => {
+            if (!this.ctx || !this.activeNodes[id] || this.ctx.state !== 'running') return;
+            if (Math.random() < 0.55) {
+              const now = this.ctx.currentTime;
+              const notes = 2 + Math.floor(Math.random() * 2);
+              const base = 2200 + Math.random() * 1400;
+              for (let n = 0; n < notes; n++) {
+                const t0 = now + n * 0.14;
+                const osc = this.ctx.createOscillator(); osc.type = 'sine';
+                osc.frequency.setValueAtTime(base, t0);
+                osc.frequency.exponentialRampToValueAtTime(base * (Math.random() < 0.5 ? 1.28 : 0.82), t0 + 0.09);
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(0.045, t0 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+                osc.connect(g).connect(outGain);
+                osc.start(t0); osc.stop(t0 + 0.13);
+              }
+            }
+          }, 2600);
+          cleanupFns.push(() => clearInterval(chirpIv));
+        }
       },
+
 
       stopChannel(id) {
         if (this.activeNodes[id]) {
@@ -1894,10 +2127,11 @@
         this.activePresetRef = null;
         this.isPlaying = true;
 
-        Object.entries(this.mixerValues).forEach(([k, v]) => {
+                Object.entries(this.mixerValues).forEach(([k, v]) => {
           if (v > 0.01) this.startChannel(k, v);
         });
-        if (this.userGenerativeOn) this.startGenerative();
+        if (this.userGenerativeOn) this.startGenerative(this.userGenStyle || 'drift');
+
 
         this.currentTrack = {
           id: 'custom-live',
@@ -2093,6 +2327,226 @@
           };
           playCosmic();
           this.generativeTimer = setInterval(playCosmic, 9600);
+        }
+                else if (style === 'lullaby') {
+          // 4. MUSIC BOX LULLABY (Delicate celesta bell melodies in a dreamy waltz)
+          const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+          const bass = [261.63, 220.00, 174.61, 196.00];
+          let step = 0;
+          const playBox = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const f = notes[Math.floor(Math.random() * notes.length)];
+            const osc = this.ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = f;
+            const bell = this.ctx.createOscillator(); bell.type = 'sine'; bell.frequency.value = f * 3;
+            const bg = this.ctx.createGain(); bg.gain.setValueAtTime(0.022, now); bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.095, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 2.9);
+            osc.connect(g).connect(genBus); bell.connect(bg).connect(g);
+            osc.start(now); bell.start(now); osc.stop(now + 3.1); bell.stop(now + 0.55);
+
+            if (step % 3 === 0) {
+              const bf = bass[(step / 3) % bass.length];
+              const bOsc = this.ctx.createOscillator(); bOsc.type = 'sine'; bOsc.frequency.value = bf;
+              const bGain = this.ctx.createGain();
+              bGain.gain.setValueAtTime(0.0001, now);
+              bGain.gain.linearRampToValueAtTime(0.065, now + 0.08);
+              bGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+              bOsc.connect(bGain).connect(genBus);
+              bOsc.start(now); bOsc.stop(now + 4.0);
+            }
+            step++;
+          };
+          playBox();
+          this.generativeTimer = setInterval(playBox, 1250);
+        }
+        else if (style === 'zen') {
+          // 5. ZEN GARDEN KOTO & SINGING BOWLS (Japanese Hirajoshi scale)
+          const kotoScale = [220.00, 246.94, 261.63, 329.63, 349.23, 440.00, 493.88, 523.25];
+          let count = 0;
+          const playZen = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const plucks = 1 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < plucks; i++) {
+              const t0 = now + i * (0.42 + Math.random() * 0.35);
+              const f = kotoScale[Math.floor(Math.random() * kotoScale.length)];
+              const osc = this.ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = f;
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
+              lp.frequency.setValueAtTime(2200, t0); lp.frequency.exponentialRampToValueAtTime(340, t0 + 1.8);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.11, t0 + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.6);
+              osc.connect(lp).connect(g).connect(genBus);
+              osc.start(t0); osc.stop(t0 + 2.8);
+            }
+            if (count % 3 === 0) {
+              const bowlF = Math.random() < 0.5 ? 146.83 : 220.00;
+              [1, 2.756].forEach((m, idx) => {
+                const b = this.ctx.createOscillator(); b.type = 'sine'; b.frequency.value = bowlF * m;
+                const bg = this.ctx.createGain();
+                bg.gain.setValueAtTime(0.0001, now);
+                bg.gain.linearRampToValueAtTime(idx === 0 ? 0.085 : 0.028, now + 0.3);
+                bg.gain.exponentialRampToValueAtTime(0.0001, now + 7.5);
+                b.connect(bg).connect(genBus); b.start(now); b.stop(now + 7.8);
+              });
+            }
+            count++;
+          };
+          playZen();
+          this.generativeTimer = setInterval(playZen, 3400);
+        }
+        else if (style === 'cello') {
+          // 6. MIDNIGHT CELLO DRONE (Deep, rich bowed string harmonies)
+          const chords = [
+            [65.41, 130.81, 196.00],  // C
+            [55.00, 110.00, 164.81],  // Am
+            [73.42, 146.83, 220.00],  // Dm
+            [87.31, 130.81, 174.61]   // F
+          ];
+          const playCello = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const dur = 12.5;
+            let idx = Math.floor(Math.random() * chords.length);
+            if (idx === lastIdx) idx = (idx + 1) % chords.length;
+            lastIdx = idx;
+            chords[idx].forEach((freq, i) => {
+              [-0.003, 0.003].forEach((det) => {
+                const osc = this.ctx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = freq * (1 + det);
+                const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = i === 0 ? 240 : 380; lp.Q.value = 1.4;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(i === 0 ? 0.085 : 0.045, now + 4.4);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                osc.connect(lp).connect(g).connect(genBus);
+                osc.start(now); osc.stop(now + dur + 0.3);
+              });
+            });
+          };
+          playCello();
+          this.generativeTimer = setInterval(playCello, 8800);
+        }
+        else if (style === 'glass') {
+          // 7. GLASS MARIMBA RIPPLES (Warm woody/glassy mallet overtones)
+          const pool = [261.63, 293.66, 329.63, 392.00, 440.00, 493.88, 587.33, 659.25];
+          const playRipple = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const hits = 2 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < hits; i++) {
+              const t0 = now + i * (0.28 + Math.random() * 0.18);
+              const f = pool[Math.floor(Math.random() * pool.length)];
+              const body = this.ctx.createOscillator(); body.type = 'sine'; body.frequency.value = f;
+              const strike = this.ctx.createOscillator(); strike.type = 'sine'; strike.frequency.value = f * 4;
+              const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.04, t0); sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.11, t0 + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.2);
+              body.connect(g).connect(genBus); strike.connect(sg).connect(g);
+              body.start(t0); strike.start(t0); body.stop(t0 + 2.4); strike.stop(t0 + 0.2);
+            }
+          };
+          playRipple();
+          this.generativeTimer = setInterval(playRipple, 2500);
+        }
+        else if (style === 'piano') {
+          // 8. NOCTURNE FELT PIANO (Intimate, soft-hammered muffled upright chords)
+          const voicings = [
+            [130.81, 196.00, 246.94, 293.66], // Cmaj9
+            [110.00, 164.81, 220.00, 261.63], // Am7
+            [174.61, 220.00, 261.63, 329.63], // Fmaj7
+            [146.83, 220.00, 261.63, 329.63], // Dm9
+            [164.81, 196.00, 246.94, 329.63]  // Em7
+          ];
+          const playFelt = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            let idx = Math.floor(Math.random() * voicings.length);
+            if (idx === lastIdx) idx = (idx + 1) % voicings.length;
+            lastIdx = idx;
+            voicings[idx].forEach((freq, i) => {
+              const t0 = now + i * 0.16;
+              const osc = this.ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = freq;
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 540;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.11, t0 + 0.035);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.4);
+              osc.connect(lp).connect(g).connect(genBus);
+              osc.start(t0); osc.stop(t0 + 6.7);
+            });
+          };
+          playFelt();
+          this.generativeTimer = setInterval(playFelt, 6200);
+        }
+        else if (style === 'aurora') {
+          // 9. SOLAR CHOIR SHIMMER (Formant-filtered vocal "ooh/aah" pad washes)
+          const chords = [
+            [196.00, 246.94, 293.66, 392.00], // G
+            [164.81, 246.94, 329.63, 392.00], // Em7
+            [130.81, 196.00, 246.94, 329.63], // Cmaj7
+            [146.83, 220.00, 293.66, 369.99]  // D
+          ];
+          const playChoir = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const dur = 12.0;
+            let idx = Math.floor(Math.random() * chords.length);
+            if (idx === lastIdx) idx = (idx + 1) % chords.length;
+            lastIdx = idx;
+            chords[idx].forEach((freq) => {
+              const osc = this.ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = freq;
+              const f1 = this.ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 430; f1.Q.value = 2.6;
+              const f2 = this.ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 920; f2.Q.value = 3.2;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.065, now + 4.2);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+              osc.connect(f1).connect(g);
+              osc.connect(f2).connect(g);
+              g.connect(genBus);
+              osc.start(now); osc.stop(now + dur + 0.3);
+            });
+          };
+          playChoir();
+          this.generativeTimer = setInterval(playChoir, 8400);
+        }
+        else if (style === 'lofi') {
+          // 10. TWILIGHT LO-FI GUITAR (Warm muted nylon-string fingerpicking)
+          const patterns = [
+            [164.81, 246.94, 329.63, 392.00],
+            [130.81, 196.00, 261.63, 329.63],
+            [146.83, 220.00, 293.66, 349.23],
+            [196.00, 246.94, 293.66, 392.00]
+          ];
+          let patIdx = 0;
+          const playGuitar = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const pat = patterns[patIdx % patterns.length];
+            patIdx++;
+            pat.forEach((f, i) => {
+              const t0 = now + i * 0.52;
+              const osc = this.ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = f;
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
+              lp.frequency.setValueAtTime(1150, t0); lp.frequency.exponentialRampToValueAtTime(320, t0 + 1.5);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.115, t0 + 0.018);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.1);
+              osc.connect(lp).connect(g).connect(genBus);
+              osc.start(t0); osc.stop(t0 + 2.3);
+            });
+          };
+          playGuitar();
+          this.generativeTimer = setInterval(playGuitar, 2300);
         }
         else {
           // DEFAULT 'drift': Warm Pentatonic / Major-9 Ambient Pads + Soft Chimes
@@ -3403,6 +3857,13 @@
     /* =========================================================
        11. CUSTOM MIXER CRUD (Save, Edit, Delete with Confirmation)
        ========================================================= */
+        function changeMixerGenStyle(style) {
+      AudioEngine.userGenStyle = style;
+      if (AudioEngine.playbackSource === 'mixer' && AudioEngine.userGenerativeOn) {
+        AudioEngine.startGenerative(style);
+      }
+    }
+
     function toggleGenerativeInMixer() {
       AudioEngine.userGenerativeOn = !AudioEngine.userGenerativeOn;
       if (AudioEngine.playbackSource !== 'mixer') {
@@ -3411,7 +3872,7 @@
         return;
       }
       if (AudioEngine.userGenerativeOn) {
-        AudioEngine.startGenerative();
+        AudioEngine.startGenerative(AudioEngine.userGenStyle || 'drift');
         AudioEngine.isPlaying = true;
         AudioEngine.setAnchorPlaying(true);
         AudioEngine.ensureSessionTracking();
@@ -3424,7 +3885,7 @@
     }
 
     function resetMixerSliders() {
-      MIXER_CHANNELS.forEach(ch => { AudioEngine.mixerValues[ch.id] = 0; });
+      Object.keys(AudioEngine.mixerValues).forEach(k => { AudioEngine.mixerValues[k] = 0; });
       AudioEngine.userGenerativeOn = false;
       if (AudioEngine.playbackSource === 'mixer') {
         AudioEngine.stopAllSynth(false);
@@ -3433,6 +3894,7 @@
       syncMixerUI();
       showToast('Mixer cleared');
     }
+
 
     function openSaveMixModal(editId = null) {
       const nameInput = document.getElementById('mix-name-input');
@@ -3492,9 +3954,11 @@
           scene,
           badge: 'Custom Mix',
           icon: '&#127899;',
-          layers: activeLayers,
-          generative: AudioEngine.userGenerativeOn
+                    layers: activeLayers,
+          generative: AudioEngine.userGenerativeOn,
+          genStyle: AudioEngine.userGenStyle || 'drift'
         });
+
         showToast('Custom soundscape saved!');
       }
 
@@ -3612,11 +4076,13 @@
           mime: pendingImportFile.type || 'audio/mpeg',
           createdAt: Date.now()
         });
-        saveState();
+                saveState();
         renderImportedAudio();
+        renderMixerImportedLayers();
         renderSleepGrid();
         closeModal('modal-import');
         showToast('Saved offline to your library!');
+
       } catch (err) {
         console.error(err);
         showToast('Storage full or unavailable', 'rose');
@@ -3636,10 +4102,14 @@
       if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === id) stopAllAudio();
       await idbDeleteBlob(id);
       appState.importedMeta = appState.importedMeta.filter(x => x.id !== id);
+            delete AudioEngine.sampleBuffers[id];
+      delete AudioEngine.mixerValues[id];
       saveState();
       renderImportedAudio();
+      renderMixerImportedLayers();
       renderSleepGrid();
       showToast('Imported audio deleted');
+
     }
 
     /* =========================================================
@@ -3937,7 +4407,7 @@
       `).join('');
     }
 
-    function renderMixerChannels() {
+        function renderMixerChannels() {
       document.getElementById('mixer-channels').innerHTML = MIXER_CHANNELS.map(ch => `
         <div class="rounded-2xl glass p-3.5 space-y-2.5" id="mix-card-${ch.id}">
           <div class="flex items-center justify-between">
@@ -3951,8 +4421,36 @@
                  oninput="handleMixerSlider('${ch.id}', this.value)" />
         </div>
       `).join('');
+      renderMixerImportedLayers();
+    }
+
+    function renderMixerImportedLayers() {
+      const wrap = document.getElementById('mixer-imported-wrap');
+      const grid = document.getElementById('mixer-imported-channels');
+      if (!wrap || !grid) return;
+      if (!appState.importedMeta.length) {
+        wrap.classList.add('hidden');
+        grid.innerHTML = '';
+        syncMixerUI();
+        return;
+      }
+      wrap.classList.remove('hidden');
+      grid.innerHTML = appState.importedMeta.map(m => `
+        <div class="rounded-2xl glass p-3.5 space-y-2.5" id="mix-card-${m.id}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-emerald-300 shrink-0">${ICONS.music}</span>
+              <span class="text-sm font-medium text-white truncate">${escapeHtml(m.title)}</span>
+            </div>
+            <span id="mix-val-${m.id}" class="text-[11px] font-medium text-indigo-200/70 tabular-nums shrink-0">Off</span>
+          </div>
+          <input type="range" id="mix-slider-${m.id}" min="0" max="1" step="0.02" value="${AudioEngine.mixerValues[m.id] || 0}"
+                 oninput="handleMixerSlider('${m.id}', this.value)" />
+        </div>
+      `).join('');
       syncMixerUI();
     }
+
 
     function handleMixerSlider(id, val) {
       const num = parseFloat(val);
@@ -3963,16 +4461,23 @@
       if (card) card.classList.toggle('border-indigo-400/50', num > 0.01);
     }
 
-    function syncMixerUI() {
-      MIXER_CHANNELS.forEach(ch => {
-        const val = AudioEngine.mixerValues[ch.id] || 0;
-        const sl = document.getElementById(`mix-slider-${ch.id}`);
-        const lb = document.getElementById(`mix-val-${ch.id}`);
-        const card = document.getElementById(`mix-card-${ch.id}`);
+        function syncMixerUI() {
+      const allIds = [
+        ...MIXER_CHANNELS.map(c => c.id),
+        ...appState.importedMeta.map(m => m.id)
+      ];
+      allIds.forEach(id => {
+        const val = AudioEngine.mixerValues[id] || 0;
+        const sl = document.getElementById(`mix-slider-${id}`);
+        const lb = document.getElementById(`mix-val-${id}`);
+        const card = document.getElementById(`mix-card-${id}`);
         if (sl) sl.value = val;
         if (lb) lb.textContent = val > 0.01 ? `${Math.round(val * 100)}%` : 'Off';
         if (card) card.classList.toggle('border-indigo-400/50', val > 0.01);
       });
+      const styleSel = document.getElementById('mixer-gen-style');
+      if (styleSel) styleSel.value = AudioEngine.userGenStyle || 'drift';
+
       const genBtn = document.getElementById('mixer-gen-toggle');
       if (genBtn) {
         const knob = genBtn.querySelector('span');
