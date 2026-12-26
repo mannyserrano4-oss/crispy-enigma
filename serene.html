@@ -380,12 +380,12 @@
   <!-- Dedicated Imported Audio Playback Element -->
   <audio id="imported-audio-player" playsinline loop class="hidden"></audio>
 
-  <!-- Live Full-Viewport Ambient Scene Canvas (Background Layer) -->
-  <canvas id="ambient-scene-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
-  <div id="scene-scrim" class="fixed inset-0 pointer-events-none z-0 transition-opacity duration-700"
-       style="background: linear-gradient(180deg, rgba(16,13,33,0.42) 0%, rgba(16,13,33,0.72) 45%, rgba(16,13,33,0.95) 100%);"></div>
-  <!-- Bedroom Night Dimmer Overlay (Dims animated scene cleanly without covering controls) -->
-  <div id="night-dimmer-overlay" class="fixed inset-0 bg-black pointer-events-none transition-opacity duration-700" style="z-index: 1; opacity: 0;"></div>
+    <!-- Live Full-Viewport Ambient Scene Canvas (Background Layer) -->
+  <canvas id="ambient-scene-canvas" class="fixed inset-x-0 top-0 w-full pointer-events-none z-0" style="height: calc(100lvh + 60px);"></canvas>
+  <div id="scene-scrim" class="fixed inset-x-0 top-0 pointer-events-none z-0 transition-opacity duration-700"
+       style="bottom: -60px; background: linear-gradient(180deg, rgba(16,13,33,0.42) 0%, rgba(16,13,33,0.72) 45%, rgba(16,13,33,0.95) 100%);"></div>
+  <!-- Bedroom Night Dimmer Overlay (Dims animated scene cleanly edge-to-edge) -->
+  <div id="night-dimmer-overlay" class="fixed inset-x-0 top-0 bg-black pointer-events-none transition-opacity duration-700" style="bottom: -60px; z-index: 1; opacity: 0;"></div>
 
   <!-- Smooth Toast Feedback Banner -->
   <div id="toast" class="fixed top-4 left-1/2 z-[100] px-5 py-3 rounded-2xl glass-strong text-sm font-medium text-white shadow-2xl flex items-center gap-2.5 max-w-[90vw]"
@@ -1537,9 +1537,14 @@
       pagoda: svgIcon('<path d="M12 3l-5 4h10l-5-4zM5 11h14M7 7v4m10-4v4M4 16h16M6 11v5m12-5v5M5 21h14M8 16v5m8-5v5"/>'),
       crystal: svgIcon('<path d="M12 2l6 7-6 13-6-13 6-7z"/><path d="M6 9h12M12 2v20"/>'),
       lighthouse: svgIcon('<path d="M9 21l1.5-12h3L15 21M8 21h8M9.5 9h5M10 9V6l2-2 2 2v3M4 7l3 1M20 7l-3 1"/>'),
-            bowl: svgIcon('<path d="M4 12a8 8 0 0016 0H4z"/><path d="M8 20h8M15 7l5-3"/>'),
-      hz: svgIcon('<path d="M2 12c1.5-5 3.5-5 5 0s3.5 5 5 0 3.5-5 5 0 3.5 5 5 0"/>')
+      bowl: svgIcon('<path d="M4 12a8 8 0 0016 0H4z"/><path d="M8 20h8M15 7l5-3"/>'),
+      hz: svgIcon('<path d="M2 12c1.5-5 3.5-5 5 0s3.5 5 5 0 3.5-5 5 0 3.5 5 5 0"/>'),
+      redwood: svgIcon('<path d="M12 2l4 6h-2.5l3.5 6h-3l3.5 5H6.5L10 14H7l3.5-6H8l4-6z"/><path d="M10.5 19v3m3-3v3"/>'),
+      cavern: svgIcon('<path d="M3 20l4-11 4 5 4-9 6 15H3z"/><path d="M12 2v3m-3.5 1.5L10 8m5.5-1.5L14 8"/>'),
+      airship: svgIcon('<ellipse cx="12" cy="10" rx="9" ry="5"/><path d="M3 10h18M9 15l1 3h4l1-3M6 6.5c2 2 2 5 0 7m12-7c-2 2-2 5 0 7"/>'),
+      hotspring: svgIcon('<path d="M3 16c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M5 20h14"/><path d="M8 12c0-2 1.5-2.5 1.5-4.5S8 5 8 4m4 8c0-2 1.5-2.5 1.5-4.5S12 5 12 4m4 8c0-2 1.5-2.5 1.5-4.5S16 5 16 4"/>')
     };
+
 
 
     /* =========================================================
@@ -1587,8 +1592,13 @@
       { id: 'monsoon', name: 'Twilight Monsoon Pagoda', accent: 'from-violet-950 via-slate-900 to-indigo-950', tag: 'Rain', orb: ['#a5b4fc', '#67e8f9'], glow: 'rgba(165,180,252,0.48)' },
       { id: 'glacier', name: 'Arctic Glacier Lagoon', accent: 'from-cyan-950 via-sky-950 to-indigo-950', tag: 'Arctic', orb: ['#67e8f9', '#a5b4fc'], glow: 'rgba(103,232,249,0.52)' },
       { id: 'cliff', name: 'Starry Coastal Lighthouse', accent: 'from-blue-950 via-slate-900 to-indigo-950', tag: 'Coast', orb: ['#fde68a', '#60a5fa'], glow: 'rgba(253,230,138,0.50)' },
-      { id: 'peaks', name: 'Himalayan Star Peaks', accent: 'from-purple-950 via-indigo-950 to-slate-950', tag: 'Alpine', orb: ['#d8b4fe', '#93c5fd'], glow: 'rgba(216,180,254,0.50)' }
+      { id: 'peaks', name: 'Himalayan Star Peaks', accent: 'from-purple-950 via-indigo-950 to-slate-950', tag: 'Alpine', orb: ['#d8b4fe', '#93c5fd'], glow: 'rgba(216,180,254,0.50)' },
+      { id: 'redwood', name: 'Ancient Redwood Canopy', accent: 'from-emerald-950 via-stone-900 to-slate-950', tag: 'Forest', orb: ['#86efac', '#fde68a'], glow: 'rgba(134,239,172,0.48)' },
+      { id: 'cavern', name: 'Crystal Cavern Depths', accent: 'from-violet-950 via-fuchsia-950 to-slate-950', tag: 'Crystal', orb: ['#e879f9', '#818cf8'], glow: 'rgba(232,121,249,0.52)' },
+      { id: 'airship', name: 'Cloudtop Brass Airship', accent: 'from-indigo-950 via-amber-950 to-slate-950', tag: 'Sky', orb: ['#fcd34d', '#93c5fd'], glow: 'rgba(252,211,77,0.48)' },
+      { id: 'hotspring', name: 'Volcanic Hot Spring', accent: 'from-rose-950 via-stone-900 to-slate-950', tag: 'Thermal', orb: ['#fb923c', '#fda4af'], glow: 'rgba(251,146,60,0.52)' }
     ];
+
 
 
     let playerActiveScene = null;
@@ -1678,7 +1688,7 @@
         layers: {},
         special: 'trench'
       },
-      {
+            {
         id: 'world-train',
         title: 'Cozy Snowstorm Train',
         category: 'worlds',
@@ -1690,7 +1700,56 @@
         layers: { heavyWind: 0.34, brownNoise: 0.24 },
         special: 'train'
       },
+      {
+        id: 'world-redwood',
+        title: 'Ancient Redwood Sanctuary',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'redwood',
+        icon: ICONS.redwood,
+        grad: 'from-emerald-900/80 via-stone-900/80 to-slate-950/95',
+        desc: 'Towering canopy winds, warm creaking old-growth timber & soft distant woodland owl calls.',
+        layers: { forest: 0.36, river: 0.16 },
+        special: 'redwood'
+      },
+      {
+        id: 'world-cavern',
+        title: 'Subterranean Crystal Cavern',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'cavern',
+        icon: ICONS.cavern,
+        grad: 'from-violet-900/80 via-fuchsia-950/80 to-slate-950/95',
+        desc: 'Deep resonant cavern air, echoing mineral water droplets & shimmering crystal overtones.',
+        layers: {},
+        special: 'cavern'
+      },
+      {
+        id: 'world-airship',
+        title: 'Floating Cloud Airship',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'airship',
+        icon: ICONS.airship,
+        grad: 'from-indigo-900/80 via-amber-950/75 to-slate-950/95',
+        desc: 'Warm brass-engine hum, steady hypnotic propeller pulse & rushing high-altitude cloud winds.',
+        layers: { heavyWind: 0.24 },
+        special: 'airship'
+      },
+      {
+        id: 'world-hotspring',
+        title: 'Volcanic Hot Spring',
+        category: 'worlds',
+        badge: 'Imaginative World',
+        scene: 'hotspring',
+        icon: ICONS.hotspring,
+        grad: 'from-rose-900/80 via-stone-900/80 to-slate-950/95',
+        desc: 'Warm subterranean geothermal rumble, simmering thermal bubbles & soft drifting steam vents.',
+        layers: {},
+        special: 'hotspring'
+      },
       // Nature & Noise
+
       {
         id: 'nat-storm',
         title: 'Midnight Thunderstorm',
@@ -3740,14 +3799,199 @@
               s.connect(bp).connect(g).connect(bus);
               s.start(now + offset, Math.random(), 0.22);
             };
-            hit(0, 0.36);
+                        hit(0, 0.36);
             hit(0.22, 0.26);
             step++;
           };
           clack();
           this.specialTimer = setInterval(clack, 1350);
         }
+        else if (mode === 'redwood') {
+          // ANCIENT REDWOOD SANCTUARY: Deep forest floor air + warm timber sway + distant owl hoots
+          const canopy = this.createLoopSource('brown');
+          const cBp = this.ctx.createBiquadFilter(); cBp.type = 'bandpass'; cBp.frequency.value = 195; cBp.Q.value = 1.4;
+          const cLfo = this.ctx.createOscillator(); cLfo.type = 'sine'; cLfo.frequency.value = 0.07;
+          const cLfoG = this.ctx.createGain(); cLfoG.gain.value = 65;
+          cLfo.connect(cLfoG).connect(cBp.frequency);
+          const cG = this.ctx.createGain(); cG.gain.value = 0.42;
+          canopy.connect(cBp).connect(cG).connect(bus);
+          canopy.start(); cLfo.start();
+          this.specialNodes.push(canopy, cBp, cLfo, cLfoG, cG);
+
+          const forestTick = () => {
+            if (this.specialMode !== 'redwood' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            // Distant soothing woodland owl call (two soft hollow hoots)
+            if (Math.random() < 0.48) {
+              const base = 310 + Math.random() * 45;
+              [0, 0.52].forEach((off, i) => {
+                const t0 = now + off;
+                const osc = this.ctx.createOscillator(); osc.type = 'sine';
+                osc.frequency.setValueAtTime(base * (i === 0 ? 1.04 : 0.96), t0);
+                osc.frequency.exponentialRampToValueAtTime(base * 0.88, t0 + (i === 0 ? 0.34 : 0.72));
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(0.042, t0 + 0.08);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i === 0 ? 0.38 : 0.82));
+                osc.connect(g).connect(bus);
+                osc.start(t0); osc.stop(t0 + 0.88);
+              });
+            }
+            // Subtle warm ancient tree trunk creak resonance
+            if (Math.random() < 0.42) {
+              const t0 = now + 1.4;
+              const osc = this.ctx.createOscillator(); osc.type = 'triangle';
+              osc.frequency.setValueAtTime(92, t0);
+              osc.frequency.exponentialRampToValueAtTime(74, t0 + 2.2);
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.065, t0 + 0.65);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
+              osc.connect(lp).connect(g).connect(bus);
+              osc.start(t0); osc.stop(t0 + 2.5);
+            }
+          };
+          forestTick();
+          this.specialTimer = setInterval(forestTick, 5200);
+        }
+        else if (mode === 'cavern') {
+          // SUBTERRANEAN CRYSTAL CAVERN: Resonant cave air + echoing droplets + crystal chimes
+          const caveAir = this.createLoopSource('brown');
+          const cLp = this.ctx.createBiquadFilter(); cLp.type = 'lowpass'; cLp.frequency.value = 160;
+          const cG = this.ctx.createGain(); cG.gain.value = 0.34;
+          caveAir.connect(cLp).connect(cG).connect(bus);
+          caveAir.start();
+
+          // Lush cavern echo return for droplets & crystal tones
+          const echo = this.ctx.createDelay(1.5); echo.delayTime.value = 0.42;
+          const echoFb = this.ctx.createGain(); echoFb.gain.value = 0.42;
+          const echoLp = this.ctx.createBiquadFilter(); echoLp.type = 'lowpass'; echoLp.frequency.value = 1600;
+          const echoIn = this.ctx.createGain(); echoIn.gain.value = 1.0;
+          echoIn.connect(bus);
+          echoIn.connect(echo);
+          echo.connect(echoLp).connect(echoFb).connect(echo);
+          echoLp.connect(bus);
+          this.specialNodes.push(caveAir, cLp, cG, echo, echoFb, echoLp, echoIn);
+
+          const crystalNotes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+          const cavernTick = () => {
+            if (this.specialMode !== 'cavern' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            // Echoing mineral water droplet ("plip")
+            if (Math.random() < 0.78) {
+              const t0 = now + Math.random() * 0.9;
+              const f = 620 + Math.random() * 520;
+              const osc = this.ctx.createOscillator(); osc.type = 'sine';
+              osc.frequency.setValueAtTime(f * 0.72, t0);
+              osc.frequency.exponentialRampToValueAtTime(f * 1.45, t0 + 0.065);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.055, t0 + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+              osc.connect(g).connect(echoIn);
+              osc.start(t0); osc.stop(t0 + 0.12);
+            }
+            // Ethereal resonant crystal harmonic swell
+            if (Math.random() < 0.52) {
+              const t0 = now + 0.5;
+              const f = crystalNotes[Math.floor(Math.random() * crystalNotes.length)];
+              const osc = this.ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = f;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.036, t0 + 1.3);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.0);
+              osc.connect(g).connect(echoIn);
+              osc.start(t0); osc.stop(t0 + 5.2);
+            }
+          };
+          cavernTick();
+          this.specialTimer = setInterval(cavernTick, 3200);
+        }
+        else if (mode === 'airship') {
+          // FLOATING CLOUD AIRSHIP: Warm low brass-engine hum + gentle rhythmic propeller thrum
+          const eng1 = this.ctx.createOscillator(); eng1.type = 'triangle'; eng1.frequency.value = 58;
+          const eng2 = this.ctx.createOscillator(); eng2.type = 'sine'; eng2.frequency.value = 87;
+          const engLp = this.ctx.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 155;
+          const engG = this.ctx.createGain(); engG.gain.value = 0.24;
+          // Gentle slow propeller cadence modulation (~1.4 Hz)
+          const propLfo = this.ctx.createOscillator(); propLfo.type = 'sine'; propLfo.frequency.value = 1.45;
+          const propAmp = this.ctx.createGain(); propAmp.gain.value = 0.055;
+          propLfo.connect(propAmp).connect(engG.gain);
+          eng1.connect(engLp); eng2.connect(engLp); engLp.connect(engG).connect(bus);
+          eng1.start(); eng2.start(); propLfo.start();
+
+          // Soft pressurized cabin air
+          const cabin = this.createLoopSource('brown');
+          const cabLp = this.ctx.createBiquadFilter(); cabLp.type = 'lowpass'; cabLp.frequency.value = 260;
+          const cabG = this.ctx.createGain(); cabG.gain.value = 0.34;
+          cabin.connect(cabLp).connect(cabG).connect(bus);
+          cabin.start();
+          this.specialNodes.push(eng1, eng2, engLp, engG, propLfo, propAmp, cabin, cabLp, cabG);
+
+          const shipTick = () => {
+            if (this.specialMode !== 'airship' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            // Subtle warm wooden hull & rigging creak
+            if (Math.random() < 0.45) {
+              const osc = this.ctx.createOscillator(); osc.type = 'triangle';
+              const f = 115 + Math.random() * 40;
+              osc.frequency.setValueAtTime(f, now);
+              osc.frequency.exponentialRampToValueAtTime(f * 0.84, now + 1.4);
+              const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 210; bp.Q.value = 2.5;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.048, now + 0.35);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+              osc.connect(bp).connect(g).connect(bus);
+              osc.start(now); osc.stop(now + 1.7);
+            }
+          };
+          this.specialTimer = setInterval(shipTick, 4800);
+        }
+        else if (mode === 'hotspring') {
+          // VOLCANIC HOT SPRING: Warm geothermal earth rumble + soft steam hiss + gentle thermal bubbles
+          const earth = this.createLoopSource('brown');
+          const eLp = this.ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 125;
+          const eG = this.ctx.createGain(); eG.gain.value = 0.46;
+          earth.connect(eLp).connect(eG).connect(bus);
+          earth.start();
+
+          // Soft billowing thermal steam
+          const steam = this.createLoopSource('pink');
+          const sBp = this.ctx.createBiquadFilter(); sBp.type = 'bandpass'; sBp.frequency.value = 980; sBp.Q.value = 0.65;
+          const sLfo = this.ctx.createOscillator(); sLfo.type = 'sine'; sLfo.frequency.value = 0.13;
+          const sLfoG = this.ctx.createGain(); sLfoG.gain.value = 0.08;
+          const sG = this.ctx.createGain(); sG.gain.value = 0.20;
+          sLfo.connect(sLfoG).connect(sG.gain);
+          steam.connect(sBp).connect(sG).connect(bus);
+          steam.start(); sLfo.start();
+          this.specialNodes.push(earth, eLp, eG, steam, sBp, sLfo, sLfoG, sG);
+
+          const springTick = () => {
+            if (this.specialMode !== 'hotspring' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            // Gentle simmering mineral water bubbles
+            const count = 2 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < count; i++) {
+              const t0 = now + i * (0.18 + Math.random() * 0.22);
+              const f = 190 + Math.random() * 190;
+              const osc = this.ctx.createOscillator(); osc.type = 'sine';
+              osc.frequency.setValueAtTime(f, t0);
+              osc.frequency.exponentialRampToValueAtTime(f * 1.65, t0 + 0.11);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.036, t0 + 0.018);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+              osc.connect(g).connect(bus);
+              osc.start(t0); osc.stop(t0 + 0.15);
+            }
+          };
+          springTick();
+          this.specialTimer = setInterval(springTick, 1800);
+        }
       },
+
 
 
            stopSpecial() {
@@ -4399,9 +4643,18 @@
           grad.addColorStop(0, '#071126'); grad.addColorStop(0.55, '#15274a'); grad.addColorStop(1, '#070f1f');
         } else if (scene === 'peaks') {
           grad.addColorStop(0, '#100a26'); grad.addColorStop(0.52, '#281d52'); grad.addColorStop(1, '#0e1129');
+        } else if (scene === 'redwood') {
+          grad.addColorStop(0, '#071714'); grad.addColorStop(0.52, '#143329'); grad.addColorStop(1, '#0b1612');
+        } else if (scene === 'cavern') {
+          grad.addColorStop(0, '#0d061f'); grad.addColorStop(0.55, '#261142'); grad.addColorStop(1, '#080514');
+        } else if (scene === 'airship') {
+          grad.addColorStop(0, '#0c102b'); grad.addColorStop(0.52, '#272352'); grad.addColorStop(1, '#19142c');
+        } else if (scene === 'hotspring') {
+          grad.addColorStop(0, '#1a0c1c'); grad.addColorStop(0.52, '#3d1924'); grad.addColorStop(1, '#120b14');
         } else {
           grad.addColorStop(0, '#1c1012'); grad.addColorStop(0.55, '#3b1810'); grad.addColorStop(1, '#120808');
         }
+
 
 
         this.cachedSkyKey = key;
@@ -4695,12 +4948,82 @@
           ctx.fillStyle = mw; ctx.fillRect(0, 0, w, h * 0.65);
           ctx.fillStyle = 'rgba(28,22,58,0.82)';
           ctx.beginPath(); ctx.moveTo(0, h * 0.66); ctx.lineTo(w * 0.24, h * 0.38); ctx.lineTo(w * 0.52, h * 0.58); ctx.lineTo(w * 0.78, h * 0.32); ctx.lineTo(w, h * 0.56); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = 'rgba(12,12,32,0.94)';
+                    ctx.fillStyle = 'rgba(12,12,32,0.94)';
           ctx.beginPath(); ctx.moveTo(0, h * 0.74); ctx.lineTo(w * 0.38, h * 0.48); ctx.lineTo(w * 0.66, h * 0.66); ctx.lineTo(w, h * 0.50); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+        else if (scene === 'redwood') {
+          // Soft filtered forest moonbeams + towering ancient redwood trunks
+          const rg = ctx.createRadialGradient(w * 0.5, h * 0.14, 10, w * 0.5, h * 0.25, w * 0.65);
+          rg.addColorStop(0, 'rgba(253,230,138,0.22)'); rg.addColorStop(0.5, 'rgba(52,211,153,0.10)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+          const trunks = [[0.06, 26], [0.22, 18], [0.76, 22], [0.92, 30]];
+          trunks.forEach(([tx, tw], idx) => {
+            ctx.fillStyle = idx % 2 === 0 ? 'rgba(10,22,16,0.92)' : 'rgba(18,38,28,0.72)';
+            ctx.fillRect(tx * w - tw / 2, 0, tw, h);
+          });
+          ctx.fillStyle = 'rgba(8,18,14,0.9)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.5, h * 0.70, w, h * 0.78);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+        else if (scene === 'cavern') {
+          // Glowing amethyst crystal spires + subterranean archway
+          const cg = ctx.createRadialGradient(w * 0.5, h * 0.62, 10, w * 0.5, h * 0.62, w * 0.62);
+          cg.addColorStop(0, 'rgba(232,121,249,0.28)'); cg.addColorStop(0.5, 'rgba(129,140,248,0.14)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = cg; ctx.fillRect(0, 0, w, h);
+          const spires = [[0.18, 0.54, 24], [0.36, 0.60, 18], [0.64, 0.50, 28], [0.82, 0.58, 22]];
+          spires.forEach(([sx, sy, sw], idx) => {
+            const pulse = 0.24 + 0.10 * Math.sin(t * 1.4 + idx);
+            ctx.fillStyle = idx % 2 === 0 ? `rgba(217,70,239,${pulse})` : `rgba(129,140,248,${pulse})`;
+            ctx.beginPath();
+            ctx.moveTo(sx * w - sw, h); ctx.lineTo(sx * w, sy * h); ctx.lineTo(sx * w + sw, h);
+            ctx.closePath(); ctx.fill();
+          });
+        }
+        else if (scene === 'airship') {
+          // Gently bobbing airship silhouette + gliding sea of clouds below
+          const bob = Math.sin(t * 0.9) * 8;
+          const ax = w * 0.5, ay = h * 0.30 + bob;
+          const ag = ctx.createRadialGradient(ax, ay + 24, 6, ax, ay + 24, 95);
+          ag.addColorStop(0, 'rgba(252,211,77,0.34)'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ag; ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = 'rgba(22,18,46,0.82)';
+          ctx.beginPath(); ctx.ellipse(ax, ay, 72, 26, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(ax - 18, ay + 28, 36, 10);
+          ctx.fillStyle = 'rgba(252,211,77,0.75)';
+          ctx.fillRect(ax - 10, ay + 31, 5, 4); ctx.fillRect(ax - 1, ay + 31, 5, 4); ctx.fillRect(ax + 8, ay + 31, 5, 4);
+
+          for (let c = 0; c < 4; c++) {
+            const cx = ((w * (0.15 + c * 0.3) - t * (10 + c * 3)) % (w + 260) + (w + 260)) % (w + 260) - 130;
+            ctx.fillStyle = 'rgba(203,213,225,0.12)';
+            ctx.beginPath(); ctx.ellipse(cx, h * (0.68 + c * 0.08), 145, 36, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (scene === 'hotspring') {
+          // Distant volcanic ember glow + dark thermal mineral pool with soft ripples
+          const hg = ctx.createRadialGradient(w * 0.5, h * 0.58, 12, w * 0.5, h * 0.58, w * 0.65);
+          hg.addColorStop(0, 'rgba(251,146,60,0.30)'); hg.addColorStop(0.5, 'rgba(244,63,94,0.14)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = hg; ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = 'rgba(26,14,22,0.88)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.64); ctx.lineTo(w * 0.34, h * 0.44); ctx.lineTo(w * 0.58, h * 0.58);
+          ctx.lineTo(w * 0.82, h * 0.48); ctx.lineTo(w, h * 0.62); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = 'rgba(14,10,20,0.9)';
+          ctx.fillRect(0, h * 0.68, w, h * 0.32);
+          ctx.strokeStyle = 'rgba(253,186,116,0.18)'; ctx.lineWidth = 1.5;
+          for (let i = 0; i < 5; i++) {
+            const ry = h * 0.72 + i * 24;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.2 + Math.sin(t + i) * 14, ry);
+            ctx.lineTo(w * 0.8 + Math.cos(t + i) * 14, ry);
+            ctx.stroke();
+          }
         }
 
 
         // Particles (Stars, Snow, Rain, Petals, Lanterns, Fireflies, Spores, Embers)
+
         this.particles.forEach((p) => {
           if (scene === 'cyberpunk' || scene === 'monsoon') {
             p.y += p.vy * 4.2;
@@ -4740,15 +5063,24 @@
             if (p.x < 0) p.x = 1;
             ctx.fillStyle = 'rgba(226,232,240,0.45)';
             ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r * 1.1, 0, Math.PI * 2); ctx.fill();
-          } else if (scene === 'fireplace' || scene === 'trench') {
-            p.y -= p.vy * (scene === 'fireplace' ? 1.1 : 0.5);
+                    } else if (scene === 'fireplace' || scene === 'trench' || scene === 'cavern' || scene === 'hotspring' || scene === 'redwood') {
+            p.y -= p.vy * (scene === 'fireplace' ? 1.1 : scene === 'hotspring' ? 0.65 : 0.42);
             p.x += Math.sin(t * 1.2 + p.phase) * 0.0005;
             if (p.y < 0) { p.y = 1; p.x = Math.random(); }
-            const alpha = 0.25 + 0.35 * Math.sin(t * 2 + p.phase);
+            const alpha = 0.22 + 0.35 * Math.sin(t * 2 + p.phase);
             ctx.fillStyle = scene === 'fireplace'
               ? `rgba(251,191,36,${alpha})`
-              : `rgba(56,239,215,${alpha})`;
-            ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r * 1.2, 0, Math.PI * 2); ctx.fill();
+              : scene === 'trench'
+              ? `rgba(56,239,215,${alpha})`
+              : scene === 'cavern'
+              ? `rgba(232,121,249,${alpha})`
+              : scene === 'redwood'
+              ? `rgba(253,230,138,${alpha})`
+              : `rgba(254,215,170,${alpha * 0.8})`;
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.r * (scene === 'hotspring' ? 2.4 : 1.2), 0, Math.PI * 2);
+            ctx.fill();
+
           } else {
             // Twinkling Stars / Dust
             const alpha = 0.2 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.4 + p.phase));
@@ -5061,10 +5393,17 @@
       const btn = document.getElementById('player-dimmer-btn');
       if (!overlay || !fp) return;
 
-      const lvl = activeInPlayer ? nightDimmerLevel : 0;
+            const lvl = activeInPlayer ? nightDimmerLevel : 0;
       overlay.style.opacity = lvl === 2 ? '0.90' : lvl === 1 ? '0.52' : '0';
       fp.classList.toggle('night-dim-soft', lvl === 1);
       fp.classList.toggle('night-dim-deep', lvl === 2);
+
+      // Keep iOS bottom home-indicator strip & status bar seamlessly matched
+      const bgCol = lvl === 2 ? '#020205' : lvl === 1 ? '#090714' : '#141029';
+      document.documentElement.style.backgroundColor = bgCol;
+      document.body.style.backgroundColor = bgCol;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', bgCol);
 
       if (label) label.textContent = nightDimmerLevel === 2 ? 'Dark' : nightDimmerLevel === 1 ? 'Dim 50%' : 'Dim';
       if (btn) btn.classList.toggle('bg-white/25', nightDimmerLevel > 0);
