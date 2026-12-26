@@ -299,6 +299,31 @@
       position: absolute;
       inset: 0;
     }
+    .breath-zen-hide {
+      transition: opacity 0.45s var(--ease-out-expo), transform 0.45s var(--ease-out-expo);
+    }
+    #full-player.breathing-zen .breath-zen-hide {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96);
+    }
+    #full-player.breathing-zen .player-top-bar,
+    #full-player.breathing-zen .player-bottom-bar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+    #breath-zen-btn {
+      transition: opacity 0.45s var(--ease-out-expo), transform 0.25s var(--ease-out-expo), background-color 0.3s ease;
+    }
+    #full-player.breathing-zen #breath-zen-btn {
+      opacity: 0.26;
+      background: rgba(0, 0, 0, 0.2);
+    }
+    #full-player.breathing-zen #breath-zen-btn:active {
+      opacity: 0.75;
+    }
+
 
 
     /* Toast Notification */
@@ -638,8 +663,8 @@
        FULL-SCREEN MINIMAL PLAYER (Pure Scene Canvas Behind UI)
        ========================================================= -->
   <div id="full-player" class="flex flex-col justify-between" onclick="toggleMinimalPlayerChrome(event)">
-    <!-- Top Chrome -->
-    <div class="player-chrome px-5 pt-4 flex items-center justify-between" style="padding-top: calc(1rem + var(--safe-top));">
+        <!-- Top Chrome -->
+    <div class="player-chrome player-top-bar px-5 pt-4 flex items-center justify-between" style="padding-top: calc(1rem + var(--safe-top));">
       <button onclick="closeFullPlayer(event)" aria-label="Minimize Player"
               class="w-11 h-11 rounded-full glass flex items-center justify-center text-white tap-card">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -665,9 +690,18 @@
       </div>
 
       <!-- Scene-Color-Matched In-Player Breathing Overlay -->
-      <div id="player-breath-panel" class="w-full max-w-sm mx-auto flex flex-col items-center justify-center space-y-4" onclick="event.stopPropagation()">
+      <div id="player-breath-panel" class="w-full max-w-sm mx-auto flex flex-col items-center justify-center space-y-4 relative" onclick="event.stopPropagation()">
+        <!-- Zen Focus Eyeball Toggle (Always accessible, dims softly when hidden) -->
+        <button id="breath-zen-btn" onclick="toggleBreathZenMode(event)" aria-label="Toggle Minimal Breathing View"
+                class="w-10 h-10 rounded-full glass flex items-center justify-center text-white/90 tap-card">
+          <svg id="breath-zen-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+
         <!-- Technique Selector Pills -->
-        <div class="grid grid-cols-3 gap-2 w-full">
+        <div class="breath-zen-hide grid grid-cols-3 gap-2 w-full">
           <button onclick="selectBreathPreset('box')" id="bp-box" class="breath-preset-btn px-2 py-2 rounded-2xl text-xs font-medium bg-white/20 border border-white/35 text-white transition">
             Box<br/><span class="text-[10px] opacity-75">4-4-4-4</span>
           </button>
@@ -679,21 +713,22 @@
           </button>
         </div>
 
-        <!-- Animated Orb -->
+        <!-- Tappable Animated Orb (Acts as Start / Stop Button!) -->
         <div class="py-3 relative flex items-center justify-center">
-          <div id="breath-orb-ring" class="w-40 h-40 rounded-full bg-white/5 border border-white/20 flex items-center justify-center relative">
-            <div id="breath-orb" class="w-24 h-24 rounded-full opacity-90 flex items-center justify-center"
+          <button type="button" id="breath-orb-ring" onclick="toggleBreathingRun()" aria-label="Start or Stop Breathing"
+                  class="w-44 h-44 rounded-full bg-white/5 border border-white/20 flex items-center justify-center relative cursor-pointer focus:outline-none">
+            <div id="breath-orb" class="w-24 h-24 rounded-full opacity-90 flex items-center justify-center pointer-events-none"
                  style="transform: scale(0.85); background: linear-gradient(135deg, #818cf8, #c084fc); box-shadow: 0 0 42px rgba(129,140,248,0.5);">
             </div>
-            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-3">
               <span id="breath-phase-text" class="text-sm font-semibold text-white drop-shadow">Ready</span>
-              <span id="breath-count-text" class="text-xs text-white/85 mt-0.5">Tap Start</span>
+              <span id="breath-count-text" class="text-xs text-white/85 mt-0.5">Tap Orb</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <!-- Inline Collapsible Technique Info -->
-        <div id="breath-inline-info-wrap" class="accordion-item w-full rounded-2xl bg-black/30 border border-white/15 backdrop-blur-md overflow-hidden">
+        <div id="breath-inline-info-wrap" class="breath-zen-hide accordion-item w-full rounded-2xl bg-black/30 border border-white/15 backdrop-blur-md overflow-hidden">
           <button onclick="toggleInlineBreathInfo()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-medium text-white/90">
             <span id="breath-inline-info-title">About Box Breathing</span>
             <svg class="accordion-chevron w-4 h-4 text-white/75 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -706,7 +741,7 @@
         </div>
 
         <!-- Controls -->
-        <div class="flex items-center justify-between gap-2.5 w-full">
+        <div class="breath-zen-hide flex items-center justify-between gap-2.5 w-full">
           <button onclick="toggleBreathAudioCue()" id="breath-cue-btn"
                   class="px-3 py-2.5 rounded-xl bg-black/30 border border-white/15 text-xs font-medium text-white/90 flex items-center gap-1.5 tap-card">
             <span>&#128276;</span> Chime: On
@@ -721,7 +756,7 @@
 
 
     <!-- Bottom Controls -->
-    <div class="player-chrome px-6 pb-8 space-y-6 max-w-md w-full mx-auto" style="padding-bottom: calc(2.2rem + var(--safe-bottom));" onclick="event.stopPropagation()">
+    <div class="player-chrome player-bottom-bar px-6 pb-8 space-y-6 max-w-md w-full mx-auto" style="padding-bottom: calc(2.2rem + var(--safe-bottom));" onclick="event.stopPropagation()">
       <!-- Volume Bar -->
       <div class="flex items-center gap-3 px-2">
         <svg class="w-4 h-4 text-indigo-200/70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/></svg>
@@ -1172,47 +1207,80 @@
       }
     })();
 
-    /* =========================================================
-       2. STATIC CATALOGS (SCENES, MIXER CHANNELS, WORLDS, SCRIPTS)
+        /* =========================================================
+       2. UNIFORM MINIMALIST SVG ICONS & STATIC CATALOGS
        ========================================================= */
+    function svgIcon(path, cls = 'w-5 h-5') {
+      return `<svg class="${cls} inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">${path}</svg>`;
+    }
+
+    const ICONS = {
+      rain: svgIcon('<path d="M4 14.899A7 7 0 1115.71 8h1.79a4.5 4.5 0 012.5 8.242"/><path d="M8 19v2m4-2v2m4-2v2"/>'),
+      storm: svgIcon('<path d="M4 14.899A7 7 0 1115.71 8h1.79a4.5 4.5 0 012.5 8.242"/><path d="M13 12l-2 5h3l-2 5"/>'),
+      bolt: svgIcon('<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>'),
+      wave: svgIcon('<path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>'),
+      drop: svgIcon('<path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>'),
+      tree: svgIcon('<path d="M12 3l6 8h-4l5 7H5l5-7H6l6-8z"/><path d="M12 18v3"/>'),
+      wind: svgIcon('<path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/>'),
+      fire: svgIcon('<path d="M12 2c1 4-2 6-2 10a4 4 0 008 0c0-3-2-5-2-8-1 2-2 2-4-2z"/><path d="M12 22a7 7 0 01-7-7c0-3 2-5 3-7"/>'),
+      cafe: svgIcon('<path d="M17 8h1a4 4 0 010 8h-1"/><path d="M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8z"/><path d="M6 2v3m4-3v3m4-3v3"/>'),
+      noise: svgIcon('<path d="M2 12h2m2-4v8m4-11v14m4-10v6m4-8v10m2-5h2"/>'),
+      dino: svgIcon('<path d="M3 19l5-6 4 3 5-8 4 6v5H3z"/><path d="M7 7a2 2 0 100-4 2 2 0 000 4z"/>'),
+      planet: svgIcon('<circle cx="12" cy="12" r="6"/><path d="M3 14c3 2 15-2 18-4"/>'),
+      orbit: svgIcon('<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-25 12 12)"/>'),
+      city: svgIcon('<path d="M3 21h18M5 21V7l4-2v16m4 0V3l6 3v15M9 11h1m5-3h1m-1 4h1m-1 4h1"/>'),
+      trench: svgIcon('<path d="M2 10c3-2 6 2 9 0s6 2 11 0"/><circle cx="8" cy="16" r="1.5"/><circle cx="15" cy="18" r="1"/><circle cx="18" cy="14" r="1.5"/>'),
+      train: svgIcon('<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M9 17l-2 4m8-4l2 4M9 14h.01M15 14h.01"/>'),
+      infinity: svgIcon('<path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/>'),
+      keys: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v8m4-8v8m4-8v8m-8 0v6m4-6v6m4-6v6"/>'),
+      sparkle: svgIcon('<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>'),
+      mixer: svgIcon('<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>'),
+      music: svgIcon('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>')
+    };
+
+    // [CTRL+F: SCENES_CATALOG] 12 Live Animated Visual Scenes
     const SCENES = [
       { id: 'lake', name: 'Moonlit Mountain Lake', accent: 'from-indigo-900 to-slate-900', tag: 'Classic', orb: ['#818cf8', '#a5b4fc'], glow: 'rgba(129,140,248,0.52)' },
+      { id: 'aurora', name: 'Northern Lights', accent: 'from-emerald-950 via-teal-900 to-indigo-950', tag: 'Aurora', orb: ['#34d399', '#a78bfa'], glow: 'rgba(52,211,153,0.52)' },
       { id: 'dinosaur', name: 'Winter Dinosaur Valley', accent: 'from-slate-800 to-cyan-950', tag: 'Prehistoric', orb: ['#7dd3fc', '#cbd5e1'], glow: 'rgba(125,211,252,0.48)' },
       { id: 'alien', name: 'Alien Planet Desert', accent: 'from-rose-950 to-indigo-950', tag: 'Sci-Fi', orb: ['#fb7185', '#f472b6'], glow: 'rgba(251,113,133,0.52)' },
       { id: 'space', name: 'Deep Space Observatory', accent: 'from-violet-950 to-slate-950', tag: 'Cosmic', orb: ['#a78bfa', '#38bdf8'], glow: 'rgba(167,139,250,0.52)' },
       { id: 'cyberpunk', name: 'Rainy Cyberpunk Loft', accent: 'from-fuchsia-950 to-indigo-950', tag: 'Neon Rain', orb: ['#e879f9', '#22d3ee'], glow: 'rgba(232,121,249,0.52)' },
       { id: 'trench', name: 'Bioluminescent Trench', accent: 'from-cyan-950 to-slate-950', tag: 'Deep Sea', orb: ['#2dd4bf', '#38bdf8'], glow: 'rgba(45,212,191,0.52)' },
       { id: 'train', name: 'Snowstorm Night Train', accent: 'from-sky-950 to-slate-900', tag: 'Cozy', orb: ['#93c5fd', '#e2e8f0'], glow: 'rgba(147,197,253,0.48)' },
-      { id: 'fireplace', name: 'Warm Hearth Embers', accent: 'from-amber-950 to-stone-950', tag: 'Cozy', orb: ['#fb923c', '#facc15'], glow: 'rgba(251,146,60,0.55)' }
+      { id: 'fireplace', name: 'Warm Hearth Embers', accent: 'from-amber-950 to-stone-950', tag: 'Cozy', orb: ['#fb923c', '#facc15'], glow: 'rgba(251,146,60,0.55)' },
+      { id: 'oasis', name: 'Starry Desert Oasis', accent: 'from-indigo-950 via-amber-950 to-stone-950', tag: 'Night', orb: ['#fbbf24', '#818cf8'], glow: 'rgba(251,191,36,0.48)' },
+      { id: 'forest', name: 'Misty Pine Forest', accent: 'from-emerald-950 to-slate-950', tag: 'Nature', orb: ['#6ee7b7', '#34d399'], glow: 'rgba(110,231,183,0.48)' },
+      { id: 'sunset', name: 'Sunset Ocean Horizon', accent: 'from-rose-900 via-purple-950 to-indigo-950', tag: 'Horizon', orb: ['#fb923c', '#c084fc'], glow: 'rgba(251,146,60,0.52)' }
     ];
 
     let playerActiveScene = null;
 
     const MIXER_CHANNELS = [
-      { id: 'lightRain', name: 'Light Rain', icon: '&#127783;', color: 'text-sky-300' },
-      { id: 'heavyRain', name: 'Heavy Rain', icon: '&#9928;', color: 'text-blue-300' },
-      { id: 'thunder', name: 'Thunderstorm', icon: '&#9889;', color: 'text-amber-300' },
-      { id: 'beach', name: 'Ocean Waves', icon: '&#127754;', color: 'text-cyan-300' },
-      { id: 'river', name: 'River & Stream', icon: '&#128167;', color: 'text-teal-300' },
-      { id: 'forest', name: 'Forest Breeze', icon: '&#127794;', color: 'text-emerald-300' },
-      { id: 'heavyWind', name: 'Heavy Wind', icon: '&#127788;', color: 'text-slate-300' },
-      { id: 'campfire', name: 'Campfire / Hearth', icon: '&#128293;', color: 'text-orange-300' },
-      { id: 'cafe', name: 'Coffee Shop Hum', icon: '&#9749;', color: 'text-amber-200' },
-      { id: 'whiteNoise', name: 'White Noise', icon: '&#9898;', color: 'text-slate-200' },
-      { id: 'pinkNoise', name: 'Pink Noise', icon: '&#127800;', color: 'text-pink-300' },
-      { id: 'brownNoise', name: 'Brown Noise', icon: '&#129704;', color: 'text-amber-400' },
-      { id: 'greenNoise', name: 'Green Noise', icon: '&#127807;', color: 'text-green-300' }
+      { id: 'lightRain', name: 'Light Rain', icon: ICONS.rain, color: 'text-sky-300' },
+      { id: 'heavyRain', name: 'Heavy Rain', icon: ICONS.storm, color: 'text-blue-300' },
+      { id: 'thunder', name: 'Thunderstorm', icon: ICONS.bolt, color: 'text-amber-300' },
+      { id: 'beach', name: 'Ocean Waves', icon: ICONS.wave, color: 'text-cyan-300' },
+      { id: 'river', name: 'River & Stream', icon: ICONS.drop, color: 'text-teal-300' },
+      { id: 'forest', name: 'Forest Breeze', icon: ICONS.tree, color: 'text-emerald-300' },
+      { id: 'heavyWind', name: 'Heavy Wind', icon: ICONS.wind, color: 'text-slate-300' },
+      { id: 'campfire', name: 'Campfire / Hearth', icon: ICONS.fire, color: 'text-orange-300' },
+      { id: 'cafe', name: 'Coffee Shop Hum', icon: ICONS.cafe, color: 'text-amber-200' },
+      { id: 'whiteNoise', name: 'White Noise', icon: ICONS.noise, color: 'text-slate-200' },
+      { id: 'pinkNoise', name: 'Pink Noise', icon: ICONS.noise, color: 'text-pink-300' },
+      { id: 'brownNoise', name: 'Brown Noise', icon: ICONS.noise, color: 'text-amber-400' },
+      { id: 'greenNoise', name: 'Green Noise', icon: ICONS.noise, color: 'text-green-300' }
     ];
 
     const SOUNDSCAPE_PRESETS = [
-      // Imaginative Worlds (Procedural multi-layer + special synthesis)
+      // Imaginative Worlds (Distinct Procedural Synthesis)
       {
         id: 'world-dinosaur',
         title: 'Dinosaurs in Winter',
         category: 'worlds',
         badge: 'Imaginative World',
         scene: 'dinosaur',
-        icon: '&#129429;',
+        icon: ICONS.dino,
         grad: 'from-slate-700/80 via-cyan-900/70 to-indigo-950/90',
         desc: 'Howling arctic snow winds, distant sub-bass footsteps & resonant prehistoric calls across a frozen valley.',
         layers: { heavyWind: 0.48, brownNoise: 0.22 },
@@ -1224,7 +1292,7 @@
         category: 'worlds',
         badge: 'Imaginative World',
         scene: 'alien',
-        icon: '&#129680;',
+        icon: ICONS.planet,
         grad: 'from-rose-900/80 via-purple-900/75 to-indigo-950/90',
         desc: 'Sweeping crimson dune winds, low planetary resonance & shimmering crystalline sky harmonics.',
         layers: { heavyWind: 0.35, pinkNoise: 0.14 },
@@ -1236,12 +1304,13 @@
         category: 'worlds',
         badge: 'Imaginative World',
         scene: 'space',
-        icon: '&#127756;',
+        icon: ICONS.orbit,
         grad: 'from-violet-900/80 via-indigo-950/80 to-slate-950/95',
-        desc: 'Quiet orbital cabin hum, drifting cosmic pads & delicate starlight pulsar overtones.',
-        layers: { brownNoise: 0.25 },
+        desc: 'Low orbital hull hum, soft distant telemetry pings & deep slow-swelling cosmic sub-pads.',
+        layers: {},
         special: 'space',
-        generative: true
+        generative: true,
+        genStyle: 'space'
       },
       {
         id: 'world-cyberpunk',
@@ -1249,12 +1318,13 @@
         category: 'worlds',
         badge: 'Imaginative World',
         scene: 'cyberpunk',
-        icon: '&#127750;',
+        icon: ICONS.city,
         grad: 'from-fuchsia-900/80 via-purple-950/80 to-slate-950/95',
-        desc: 'Steady rain against high-rise glass, muffled neon city hum & lush late-night synth chords.',
-        layers: { lightRain: 0.55, brownNoise: 0.28 },
+        desc: 'Muffled rain against high-rise glass, warm neon city hum & late-night analog synth chords.',
+        layers: {},
         special: 'cyberpunk',
-        generative: true
+        generative: true,
+        genStyle: 'cyberpunk'
       },
       {
         id: 'world-trench',
@@ -1262,10 +1332,10 @@
         category: 'worlds',
         badge: 'Imaginative World',
         scene: 'trench',
-        icon: '&#129724;',
+        icon: ICONS.trench,
         grad: 'from-cyan-900/80 via-teal-950/80 to-slate-950/95',
-        desc: 'Deep muffled ocean pressure, distant whale-like resonant swells & softly rising bubble currents.',
-        layers: { brownNoise: 0.38 },
+        desc: 'Deep muffled underwater pressure, rising bubble currents & haunting melodic whale songs.',
+        layers: {},
         special: 'trench'
       },
       {
@@ -1274,7 +1344,7 @@
         category: 'worlds',
         badge: 'Imaginative World',
         scene: 'train',
-        icon: '&#128646;',
+        icon: ICONS.train,
         grad: 'from-sky-900/80 via-slate-800/80 to-indigo-950/95',
         desc: 'Rhythmic gentle rail cadence, howling blizzard outside frosted windows & warm sleeper-car hum.',
         layers: { heavyWind: 0.34, brownNoise: 0.24 },
@@ -1287,7 +1357,7 @@
         category: 'nature',
         badge: 'Nature',
         scene: 'lake',
-        icon: '&#9928;',
+        icon: ICONS.storm,
         grad: 'from-slate-800/85 to-indigo-950/90',
         desc: 'Heavy rainfall with soft rolling distant thunder.',
         layers: { heavyRain: 0.65, thunder: 0.55, lightRain: 0.25 }
@@ -1297,8 +1367,8 @@
         title: 'Peaceful Mountain Stream',
         category: 'nature',
         badge: 'Nature',
-        scene: 'lake',
-        icon: '&#127754;',
+        scene: 'forest',
+        icon: ICONS.wave,
         grad: 'from-teal-900/80 to-indigo-950/90',
         desc: 'Trickling clear alpine water with gentle pine breeze.',
         layers: { river: 0.68, forest: 0.32 }
@@ -1309,7 +1379,7 @@
         category: 'nature',
         badge: 'Nature',
         scene: 'fireplace',
-        icon: '&#128293;',
+        icon: ICONS.fire,
         grad: 'from-amber-900/80 to-stone-950/90',
         desc: 'Crackling cabin hearth while gentle rain falls outside.',
         layers: { campfire: 0.72, lightRain: 0.38 }
@@ -1319,8 +1389,8 @@
         title: 'Pure Green Noise',
         category: 'nature',
         badge: 'Color Noise',
-        scene: 'lake',
-        icon: '&#127807;',
+        scene: 'forest',
+        icon: ICONS.noise,
         grad: 'from-emerald-900/80 to-slate-950/90',
         desc: 'Soothing mid-range nature noise for calm rest.',
         layers: { greenNoise: 0.65 }
@@ -1330,38 +1400,54 @@
         title: 'Deep Brown Noise',
         category: 'nature',
         badge: 'Color Noise',
-        scene: 'space',
-        icon: '&#129704;',
+        scene: 'oasis',
+        icon: ICONS.noise,
         grad: 'from-stone-800/85 to-indigo-950/90',
         desc: 'Warm low-frequency blanket that quiets busy thoughts.',
         layers: { brownNoise: 0.68 }
       },
-      // Infinite Generative Music
+      // Infinite Generative Music (3 Distinct Musical Engines!)
       {
         id: 'mus-infinite',
         title: 'Infinite Drift',
         category: 'music',
         badge: 'Infinite Generative',
-        scene: 'space',
-        icon: '&infin;',
+        scene: 'aurora',
+        icon: ICONS.infinity,
         grad: 'from-indigo-700/80 via-purple-800/75 to-slate-950/90',
-        desc: 'Algorithmically composed ambient chords and soft chimes that evolve endlessly without repeating.',
+        desc: 'Warm evolving ambient synth pads and soft chimes that drift endlessly without repeating.',
         layers: {},
-        generative: true
+        generative: true,
+        genStyle: 'drift'
+      },
+      {
+        id: 'mus-unwind',
+        title: 'Celestial Harp',
+        category: 'music',
+        badge: 'Infinite Generative',
+        scene: 'oasis',
+        icon: ICONS.sparkle,
+        grad: 'from-violet-700/80 via-indigo-800/75 to-slate-950/90',
+        desc: 'Delicate plucked harp & kalimba arpeggios floating gently through a quiet night sky.',
+        layers: {},
+        generative: true,
+        genStyle: 'unwind'
       },
       {
         id: 'mus-rain-pads',
-        title: 'Rain & Ethereal Chords',
+        title: 'Rain & Ethereal Keys',
         category: 'music',
         badge: 'Infinite Generative',
-        scene: 'cyberpunk',
-        icon: '&#127929;',
+        scene: 'sunset',
+        icon: ICONS.keys,
         grad: 'from-purple-800/80 via-indigo-900/80 to-slate-950/90',
-        desc: 'Endless slow harmonic synth washes gently paired with soft rainfall.',
-        layers: { lightRain: 0.34 },
-        generative: true
+        desc: 'Soft lo-fi Rhodes electric piano chords gently paired with steady twilight rainfall.',
+        layers: { lightRain: 0.32 },
+        generative: true,
+        genStyle: 'ethereal'
       }
     ];
+
 
     /* =========================================================
        3. STATE & PERSISTENCE (localStorage + IndexedDB)
@@ -1842,19 +1928,20 @@
       },
 
 
-      /* Infinite Non-Repeating Generative Ambient Music Engine (Warm & Lush) */
-      startGenerative() {
+            /* [CTRL+F: GENERATIVE_MUSIC_ENGINES] 5 Distinct Non-Repeating Generative Styles */
+      startGenerative(style = 'drift') {
         this.ensureContext();
-        if (this.generativeOn) return;
+        if (this.generativeOn) this.stopGenerative();
         this.generativeOn = true;
 
-        // Lush Stereo Feedback Delay for dreamy ambient space
-        const delayL = this.ctx.createDelay(); delayL.delayTime.value = 0.46;
-        const delayR = this.ctx.createDelay(); delayR.delayTime.value = 0.64;
-        const fbL = this.ctx.createGain(); fbL.gain.value = 0.38;
-        const fbR = this.ctx.createGain(); fbR.gain.value = 0.38;
-        const wetFilter = this.ctx.createBiquadFilter(); wetFilter.type = 'lowpass'; wetFilter.frequency.value = 950;
-        const genBus = this.ctx.createGain(); genBus.gain.value = 0.28;
+        // Lush Stereo Feedback Delay for ambient depth
+        const delayL = this.ctx.createDelay(); delayL.delayTime.value = style === 'unwind' ? 0.38 : 0.52;
+        const delayR = this.ctx.createDelay(); delayR.delayTime.value = style === 'unwind' ? 0.57 : 0.72;
+        const fbL = this.ctx.createGain(); fbL.gain.value = style === 'space' ? 0.48 : 0.36;
+        const fbR = this.ctx.createGain(); fbR.gain.value = style === 'space' ? 0.48 : 0.36;
+        const wetFilter = this.ctx.createBiquadFilter(); wetFilter.type = 'lowpass';
+        wetFilter.frequency.value = style === 'unwind' ? 1600 : style === 'cyberpunk' ? 820 : 1050;
+        const genBus = this.ctx.createGain(); genBus.gain.value = style === 'space' ? 0.24 : 0.30;
 
         genBus.connect(this.masterGain);
         genBus.connect(delayL);
@@ -1866,62 +1953,192 @@
         this._genBus = genBus;
         this._genExtras = [delayL, delayR, fbL, fbR, wetFilter];
 
-        // Warm Pentatonic / Major-9 Voicings (Never Clashes, Soft & Dreamy)
-        const progressions = [
-          [130.81, 196.00, 246.94, 329.63], // Cmaj7
-          [174.61, 220.00, 261.63, 329.63], // Fmaj7
-          [146.83, 220.00, 261.63, 329.63], // Dm9
-          [164.81, 196.00, 246.94, 293.66], // Em7
-          [110.00, 164.81, 220.00, 261.63]  // Am7
-        ];
-        const chimePool = [392.00, 440.00, 523.25, 587.33, 659.25];
-        let lastProgIdx = -1;
+        let lastIdx = -1;
 
-        const playChord = () => {
-          if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
-          const now = this.ctx.currentTime;
-          const dur = 9.0 + Math.random() * 3.5;
-
-          let idx = Math.floor(Math.random() * progressions.length);
-          if (idx === lastProgIdx) idx = (idx + 1) % progressions.length;
-          lastProgIdx = idx;
-          const chord = progressions[idx];
-
-          chord.forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.value = freq * (1 + (Math.random() - 0.5) * 0.003);
-            const lp = this.ctx.createBiquadFilter();
-            lp.type = 'lowpass';
-            lp.frequency.value = 680;
-            const g = this.ctx.createGain();
-            g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(i === 0 ? 0.14 : 0.075, now + 3.4);
-            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-            osc.connect(lp).connect(g).connect(genBus);
-            osc.start(now);
-            osc.stop(now + dur + 0.3);
-          });
-
-          // Occasional soft distant bell note
-          if (Math.random() < 0.65) {
-            const chimeDelay = 2.0 + Math.random() * 3.5;
-            const cFreq = chimePool[Math.floor(Math.random() * chimePool.length)];
-            const cOsc = this.ctx.createOscillator();
-            cOsc.type = 'sine';
-            cOsc.frequency.value = cFreq;
-            const cg = this.ctx.createGain();
-            cg.gain.setValueAtTime(0.0001, now + chimeDelay);
-            cg.gain.linearRampToValueAtTime(0.045, now + chimeDelay + 0.18);
-            cg.gain.exponentialRampToValueAtTime(0.0001, now + chimeDelay + 4.2);
-            cOsc.connect(cg).connect(genBus);
-            cOsc.start(now + chimeDelay);
-            cOsc.stop(now + chimeDelay + 4.5);
-          }
-        };
-
-        playChord();
-        this.generativeTimer = setInterval(playChord, 6800);
+        if (style === 'unwind') {
+          // CELESTIAL HARP & KALIMBA ARPEGGIOS (Delicate plucked notes)
+          const scales = [
+            [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25], // C major pentatonic
+            [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25],         // A minor pentatonic
+            [196.00, 220.00, 246.94, 293.66, 329.63, 392.00, 493.88]          // G major pentatonic
+          ];
+          let scaleIdx = 0;
+          const playPluckPhrase = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            if (Math.random() < 0.28) scaleIdx = (scaleIdx + 1) % scales.length;
+            const pool = scales[scaleIdx];
+            const notes = 3 + Math.floor(Math.random() * 3);
+            for (let n = 0; n < notes; n++) {
+              const t0 = now + n * (0.48 + Math.random() * 0.22);
+              const freq = pool[Math.floor(Math.random() * pool.length)];
+              const osc = this.ctx.createOscillator();
+              osc.type = 'triangle';
+              osc.frequency.value = freq;
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
+              lp.frequency.setValueAtTime(1800, t0);
+              lp.frequency.exponentialRampToValueAtTime(420, t0 + 2.8);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.11, t0 + 0.025);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4);
+              osc.connect(lp).connect(g).connect(genBus);
+              osc.start(t0); osc.stop(t0 + 3.6);
+            }
+          };
+          playPluckPhrase();
+          this.generativeTimer = setInterval(playPluckPhrase, 3600);
+        }
+        else if (style === 'ethereal') {
+          // LO-FI ETHEREAL ELECTRIC PIANO / RHODES CHORDS (Warm dreamy keys)
+          const chords = [
+            [146.83, 220.00, 261.63, 329.63, 349.23], // Dm9
+            [196.00, 246.94, 293.66, 349.23, 440.00], // G9
+            [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
+            [110.00, 164.81, 196.00, 246.94, 261.63]  // Am9
+          ];
+          const playKeys = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            let idx = Math.floor(Math.random() * chords.length);
+            if (idx === lastIdx) idx = (idx + 1) % chords.length;
+            lastIdx = idx;
+            chords[idx].forEach((freq, i) => {
+              const t0 = now + i * 0.09; // gentle rolled piano chord
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sine';
+              osc.frequency.value = freq;
+              const tine = this.ctx.createOscillator();
+              tine.type = 'sine';
+              tine.frequency.value = freq * 2;
+              const tg = this.ctx.createGain();
+              tg.gain.setValueAtTime(0.03, t0);
+              tg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.8);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.095, t0 + 0.06);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.8);
+              osc.connect(g).connect(genBus);
+              tine.connect(tg).connect(g);
+              osc.start(t0); tine.start(t0);
+              osc.stop(t0 + 6.0); tine.stop(t0 + 1.0);
+            });
+          };
+          playKeys();
+          this.generativeTimer = setInterval(playKeys, 5400);
+        }
+        else if (style === 'cyberpunk') {
+          // LUSH ANALOG SYNTH CHORDS (Warm detuned sawtooth low-pass Blade Runner vibe)
+          const progressions = [
+            [110.00, 164.81, 220.00, 261.63, 329.63], // Am9
+            [87.31, 130.81, 174.61, 220.00, 261.63],  // Fmaj7
+            [98.00, 146.83, 196.00, 246.94, 293.66],  // G6
+            [130.81, 196.00, 246.94, 329.63]          // Cmaj7
+          ];
+          const playSynth = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const dur = 10.5;
+            let idx = Math.floor(Math.random() * progressions.length);
+            if (idx === lastIdx) idx = (idx + 1) % progressions.length;
+            lastIdx = idx;
+            progressions[idx].forEach((freq) => {
+              [-0.004, 0.004].forEach((det) => {
+                const osc = this.ctx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = freq * (1 + det);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(220, now);
+                lp.frequency.linearRampToValueAtTime(640, now + 4.2);
+                lp.frequency.exponentialRampToValueAtTime(190, now + dur);
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(0.032, now + 3.6);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                osc.connect(lp).connect(g).connect(genBus);
+                osc.start(now); osc.stop(now + dur + 0.2);
+              });
+            });
+          };
+          playSynth();
+          this.generativeTimer = setInterval(playSynth, 8200);
+        }
+        else if (style === 'space') {
+          // DEEP SLOW COSMIC SUB-PADS (Open fifths & floating celestial harmonics)
+          const pads = [
+            [65.41, 130.81, 196.00, 293.66],
+            [73.42, 146.83, 220.00, 329.63],
+            [55.00, 110.00, 164.81, 246.94]
+          ];
+          const playCosmic = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const dur = 13.5;
+            let idx = Math.floor(Math.random() * pads.length);
+            if (idx === lastIdx) idx = (idx + 1) % pads.length;
+            lastIdx = idx;
+            pads[idx].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = i === 0 ? 'sine' : 'triangle';
+              osc.frequency.value = freq;
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(i === 0 ? 0.16 : 0.06, now + 5.2);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+              osc.connect(lp).connect(g).connect(genBus);
+              osc.start(now); osc.stop(now + dur + 0.3);
+            });
+          };
+          playCosmic();
+          this.generativeTimer = setInterval(playCosmic, 9600);
+        }
+        else {
+          // DEFAULT 'drift': Warm Pentatonic / Major-9 Ambient Pads + Soft Chimes
+          const progressions = [
+            [130.81, 196.00, 246.94, 329.63],
+            [174.61, 220.00, 261.63, 329.63],
+            [146.83, 220.00, 261.63, 329.63],
+            [164.81, 196.00, 246.94, 293.66],
+            [110.00, 164.81, 220.00, 261.63]
+          ];
+          const chimePool = [392.00, 440.00, 523.25, 587.33, 659.25];
+          const playChord = () => {
+            if (!this.generativeOn || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const dur = 9.0 + Math.random() * 3.5;
+            let idx = Math.floor(Math.random() * progressions.length);
+            if (idx === lastIdx) idx = (idx + 1) % progressions.length;
+            lastIdx = idx;
+            progressions[idx].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sine';
+              osc.frequency.value = freq * (1 + (Math.random() - 0.5) * 0.003);
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 680;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(i === 0 ? 0.14 : 0.075, now + 3.4);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+              osc.connect(lp).connect(g).connect(genBus);
+              osc.start(now); osc.stop(now + dur + 0.3);
+            });
+            if (Math.random() < 0.65) {
+              const chimeDelay = 2.0 + Math.random() * 3.5;
+              const cFreq = chimePool[Math.floor(Math.random() * chimePool.length)];
+              const cOsc = this.ctx.createOscillator();
+              cOsc.type = 'sine'; cOsc.frequency.value = cFreq;
+              const cg = this.ctx.createGain();
+              cg.gain.setValueAtTime(0.0001, now + chimeDelay);
+              cg.gain.linearRampToValueAtTime(0.045, now + chimeDelay + 0.18);
+              cg.gain.exponentialRampToValueAtTime(0.0001, now + chimeDelay + 4.2);
+              cOsc.connect(cg).connect(genBus);
+              cOsc.start(now + chimeDelay); cOsc.stop(now + chimeDelay + 4.5);
+            }
+          };
+          playChord();
+          this.generativeTimer = setInterval(playChord, 6800);
+        }
       },
 
       stopGenerative() {
@@ -1954,11 +2171,9 @@
         this.specialNodes.push(bus);
 
         if (mode === 'dinosaur') {
-          // Distant sub-bass footsteps + deep resonant organic calls across snowy valley
           const tick = () => {
             if (this.specialMode !== 'dinosaur' || !this.ctx || this.ctx.state !== 'running') return;
             const now = this.ctx.currentTime;
-            // Distant heavy footstep thud
             if (Math.random() < 0.7) {
               const osc = this.ctx.createOscillator();
               osc.type = 'sine';
@@ -1971,7 +2186,6 @@
               osc.connect(g).connect(bus);
               osc.start(now); osc.stop(now + 0.75);
             }
-            // Distant warm resonant dinosaur herd call
             if (Math.random() < 0.42) {
               const t0 = now + 0.8 + Math.random() * 1.2;
               const osc = this.ctx.createOscillator();
@@ -1993,7 +2207,6 @@
           this.specialTimer = setInterval(tick, 3400);
         }
         else if (mode === 'alien') {
-          // Planetary low resonant drone + crystalline sky shimmers
           const d1 = this.ctx.createOscillator(); d1.type = 'sine'; d1.frequency.value = 55;
           const d2 = this.ctx.createOscillator(); d2.type = 'triangle'; d2.frequency.value = 82.41;
           const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
@@ -2019,36 +2232,118 @@
           this.specialTimer = setInterval(shimmer, 4200);
         }
         else if (mode === 'space') {
-          const d1 = this.ctx.createOscillator(); d1.type = 'sine'; d1.frequency.value = 65.41;
-          const d2 = this.ctx.createOscillator(); d2.type = 'sine'; d2.frequency.value = 98.0;
-          const dg = this.ctx.createGain(); dg.gain.value = 0.11;
-          d1.connect(dg); d2.connect(dg); dg.connect(bus);
-          d1.start(); d2.start();
-          this.specialNodes.push(d1, d2, dg);
-        }
-        else if (mode === 'trench') {
-          // Deep whale-like slow glides + gentle muffled bubble filter blips
-          const tick = () => {
-            if (this.specialMode !== 'trench' || !this.ctx || this.ctx.state !== 'running') return;
-            const now = this.ctx.currentTime;
+          // DEEP SPACE OBSERVATORY: Low orbital hull hum + occasional soft telemetry beeps (No wind!)
+          const hull1 = this.ctx.createOscillator(); hull1.type = 'sine'; hull1.frequency.value = 54;
+          const hull2 = this.ctx.createOscillator(); hull2.type = 'sine'; hull2.frequency.value = 81;
+          const hullGain = this.ctx.createGain(); hullGain.gain.value = 0.18;
+          const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.08;
+          const lfoG = this.ctx.createGain(); lfoG.gain.value = 0.04;
+          lfo.connect(lfoG).connect(hullGain.gain);
+          hull1.connect(hullGain); hull2.connect(hullGain); hullGain.connect(bus);
+          hull1.start(); hull2.start(); lfo.start();
+          this.specialNodes.push(hull1, hull2, hullGain, lfo, lfoG);
+
+          const ping = () => {
+            if (this.specialMode !== 'space' || !this.ctx || this.ctx.state !== 'running') return;
             if (Math.random() < 0.65) {
-              const osc = this.ctx.createOscillator(); osc.type = 'sine';
-              const f = 120 + Math.random() * 90;
-              osc.frequency.setValueAtTime(f, now);
-              osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 3.8);
-              const g = this.ctx.createGain();
-              g.gain.setValueAtTime(0.0001, now);
-              g.gain.linearRampToValueAtTime(0.09, now + 1.4);
-              g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
-              osc.connect(g).connect(bus);
-              osc.start(now); osc.stop(now + 4.6);
+              const now = this.ctx.currentTime;
+              const notes = [880, 1046.5, 1174.66, 1318.5];
+              const f = notes[Math.floor(Math.random() * notes.length)];
+              const count = Math.random() < 0.4 ? 2 : 1;
+              for (let c = 0; c < count; c++) {
+                const t0 = now + c * 0.24;
+                const osc = this.ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = f;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(0.032, t0 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+                osc.connect(g).connect(bus);
+                osc.start(t0); osc.stop(t0 + 0.48);
+              }
             }
           };
-          tick();
-          this.specialTimer = setInterval(tick, 4800);
+          setTimeout(ping, 1600);
+          this.specialTimer = setInterval(ping, 5800);
+        }
+        else if (mode === 'cyberpunk') {
+          // RAINY CYBERPUNK LOFT: Muffled rain against closed window glass + warm neon city hum
+          const rainSrc = this.createLoopSource('pink');
+          const lpGlass = this.ctx.createBiquadFilter(); lpGlass.type = 'lowpass'; lpGlass.frequency.value = 740; lpGlass.Q.value = 1.2;
+          const hpGlass = this.ctx.createBiquadFilter(); hpGlass.type = 'highpass'; hpGlass.frequency.value = 180;
+          const rainG = this.ctx.createGain(); rainG.gain.value = 0.58;
+          rainSrc.connect(hpGlass).connect(lpGlass).connect(rainG).connect(bus);
+          rainSrc.start();
+
+          const citySrc = this.createLoopSource('brown');
+          const cityLp = this.ctx.createBiquadFilter(); cityLp.type = 'lowpass'; cityLp.frequency.value = 165;
+          const cityG = this.ctx.createGain(); cityG.gain.value = 0.36;
+          citySrc.connect(cityLp).connect(cityG).connect(bus);
+          citySrc.start();
+
+          const neonHum = this.ctx.createOscillator(); neonHum.type = 'sine'; neonHum.frequency.value = 110;
+          const nhG = this.ctx.createGain(); nhG.gain.value = 0.035;
+          neonHum.connect(nhG).connect(bus); neonHum.start();
+          this.specialNodes.push(rainSrc, lpGlass, hpGlass, rainG, citySrc, cityLp, cityG, neonHum, nhG);
+        }
+        else if (mode === 'trench') {
+          // BIOLUMINESCENT TRENCH: Deep underwater pressure + rising bubbles + melodic whale songs
+          const water = this.createLoopSource('brown');
+          const wLp = this.ctx.createBiquadFilter(); wLp.type = 'lowpass'; wLp.frequency.value = 210; wLp.Q.value = 2.2;
+          const wLfo = this.ctx.createOscillator(); wLfo.type = 'sine'; wLfo.frequency.value = 0.11;
+          const wLfoG = this.ctx.createGain(); wLfoG.gain.value = 75;
+          wLfo.connect(wLfoG).connect(wLp.frequency);
+          const wG = this.ctx.createGain(); wG.gain.value = 0.55;
+          water.connect(wLp).connect(wG).connect(bus);
+          water.start(); wLfo.start();
+          this.specialNodes.push(water, wLp, wLfo, wLfoG, wG);
+
+          const oceanTick = () => {
+            if (this.specialMode !== 'trench' || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            // Gentle rising liquid bubble cluster
+            if (Math.random() < 0.72) {
+              const bCount = 2 + Math.floor(Math.random() * 3);
+              for (let i = 0; i < bCount; i++) {
+                const t0 = now + i * (0.14 + Math.random() * 0.12);
+                const bOsc = this.ctx.createOscillator(); bOsc.type = 'sine';
+                const startF = 240 + Math.random() * 220;
+                bOsc.frequency.setValueAtTime(startF, t0);
+                bOsc.frequency.exponentialRampToValueAtTime(startF * 1.9, t0 + 0.13);
+                const bg = this.ctx.createGain();
+                bg.gain.setValueAtTime(0.0001, t0);
+                bg.gain.linearRampToValueAtTime(0.032, t0 + 0.02);
+                bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+                bOsc.connect(bg).connect(bus);
+                bOsc.start(t0); bOsc.stop(t0 + 0.18);
+              }
+            }
+            // Melodic pure-sine whale song (sweeping harmonic glide, completely distinct from dino!)
+            if (Math.random() < 0.55) {
+              const t0 = now + 0.6;
+              const baseF = 185 + Math.random() * 145;
+              const up = Math.random() < 0.5;
+              const osc = this.ctx.createOscillator(); osc.type = 'sine';
+              osc.frequency.setValueAtTime(baseF, t0);
+              osc.frequency.exponentialRampToValueAtTime(up ? baseF * 1.48 : baseF * 0.68, t0 + 2.4);
+              osc.frequency.exponentialRampToValueAtTime(up ? baseF * 1.18 : baseF * 0.85, t0 + 4.4);
+              const osc2 = this.ctx.createOscillator(); osc2.type = 'sine';
+              osc2.frequency.setValueAtTime(baseF * 2, t0);
+              osc2.frequency.exponentialRampToValueAtTime((up ? baseF * 1.48 : baseF * 0.68) * 2, t0 + 2.4);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(0.068, t0 + 1.3);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.6);
+              const g2 = this.ctx.createGain(); g2.gain.value = 0.25;
+              osc.connect(g).connect(bus);
+              osc2.connect(g2).connect(g);
+              osc.start(t0); osc2.start(t0);
+              osc.stop(t0 + 4.8); osc2.stop(t0 + 4.8);
+            }
+          };
+          oceanTick();
+          this.specialTimer = setInterval(oceanTick, 4600);
         }
         else if (mode === 'train') {
-          // Gentle soothing sleeper-train rail cadence ("da-dum ... da-dum")
           let step = 0;
           const clack = () => {
             if (this.specialMode !== 'train' || !this.ctx || this.ctx.state !== 'running') return;
@@ -2071,6 +2366,7 @@
           this.specialTimer = setInterval(clack, 1350);
         }
       },
+
 
       stopSpecial() {
         this.specialMode = null;
@@ -2106,7 +2402,7 @@
           if (v > 0.01) this.startChannel(k, v);
         });
 
-        if (preset.generative) this.startGenerative();
+                if (preset.generative) this.startGenerative(preset.genStyle || 'drift');
         if (preset.special) this.startSpecial(preset.special);
 
                 if (document.body.classList.contains('player-open')) {
@@ -2211,27 +2507,33 @@
       }
     };
 
-    /* Singing Bowl Bell (for Meditation & Breath Transitions) */
+        /* Dedicated Singing Bowl Context (Never resumes paused music!) */
+    let bowlCtx = null;
     function playSingingBowl(pitch = 220, volume = 0.2) {
       try {
-        AudioEngine.ensureContext();
-        const ctx = AudioEngine.ctx;
-        const now = ctx.currentTime;
+        if (!bowlCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          bowlCtx = new AC();
+        }
+        if (bowlCtx.state === 'suspended') bowlCtx.resume().catch(() => {});
+        const now = bowlCtx.currentTime;
+        const scaledVol = volume * Math.max(0.25, appState.masterVolume);
         [1, 2.756, 5.14].forEach((mult, idx) => {
-          const osc = ctx.createOscillator();
+          const osc = bowlCtx.createOscillator();
           osc.type = 'sine';
           osc.frequency.value = pitch * mult;
-          const g = ctx.createGain();
-          const amp = volume / (idx + 1);
+          const g = bowlCtx.createGain();
+          const amp = scaledVol / (idx + 1);
           g.gain.setValueAtTime(0.0001, now);
           g.gain.linearRampToValueAtTime(amp, now + 0.03);
           g.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 4.2 : 2.1));
-          osc.connect(g).connect(AudioEngine.masterGain);
+          osc.connect(g).connect(bowlCtx.destination);
           osc.start(now);
           osc.stop(now + 4.4);
         });
       } catch (_) {}
     }
+
 
     /* =========================================================
        5. SLEEP TIMER (Pause/Resume Synced + Clean Fade-Out End)
@@ -2311,12 +2613,14 @@
             AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
           }
         }
+                if (breathRunning) stopBreathing();
         AudioEngine.isPlaying = false;
         AudioEngine.setAnchorPlaying(false);
         AudioEngine.flushSessionMinutes();
         cancelSleepTimer(true);
         updatePlayerUI();
         showToast('Sleep timer finished');
+
         return;
       }
       updateSleepTimerUI();
@@ -2434,11 +2738,20 @@
           grad.addColorStop(0, '#130926'); grad.addColorStop(0.55, '#2b124c'); grad.addColorStop(1, '#0c1026');
         } else if (scene === 'trench') {
           grad.addColorStop(0, '#041c2c'); grad.addColorStop(0.55, '#062c3e'); grad.addColorStop(1, '#020b14');
-        } else if (scene === 'train') {
+                } else if (scene === 'train') {
           grad.addColorStop(0, '#0e172a'); grad.addColorStop(0.6, '#1e293b'); grad.addColorStop(1, '#0f1322');
+        } else if (scene === 'aurora') {
+          grad.addColorStop(0, '#071521'); grad.addColorStop(0.55, '#112a3d'); grad.addColorStop(1, '#091124');
+        } else if (scene === 'oasis') {
+          grad.addColorStop(0, '#100d28'); grad.addColorStop(0.55, '#2b2048'); grad.addColorStop(1, '#1b1426');
+        } else if (scene === 'forest') {
+          grad.addColorStop(0, '#081b1a'); grad.addColorStop(0.55, '#13312d'); grad.addColorStop(1, '#071413');
+        } else if (scene === 'sunset') {
+          grad.addColorStop(0, '#1e1036'); grad.addColorStop(0.48, '#6b274b'); grad.addColorStop(0.75, '#b85042'); grad.addColorStop(1, '#191432');
         } else {
           grad.addColorStop(0, '#1c1012'); grad.addColorStop(0.55, '#3b1810'); grad.addColorStop(1, '#120808');
         }
+
         this.cachedSkyKey = key;
         this.cachedSkyGrad = grad;
         return grad;
@@ -2533,8 +2846,7 @@
             ctx.fillRect(bx * w, h * (1 - bH[idx]), w * 0.15, h * bH[idx]);
           });
         }
-        else if (scene === 'fireplace') {
-          // Flickering Hearth Glow
+                else if (scene === 'fireplace') {
           const pulse = 0.28 + Math.sin(t * 4.2) * 0.05 + Math.cos(t * 7.1) * 0.03;
           const fg = ctx.createRadialGradient(w * 0.5, h * 0.85, 20, w * 0.5, h * 0.85, h * 0.72);
           fg.addColorStop(0, `rgba(251,146,60,${pulse + 0.28})`);
@@ -2542,6 +2854,80 @@
           fg.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
         }
+        else if (scene === 'aurora') {
+          // Swaying Northern Lights Ribbons
+          for (let r = 0; r < 2; r++) {
+            const ay = h * (0.24 + r * 0.12);
+            const ag = ctx.createLinearGradient(0, ay - 90, 0, ay + 110);
+            ag.addColorStop(0, 'rgba(52,211,153,0)');
+            ag.addColorStop(0.5, r === 0 ? 'rgba(52,211,153,0.26)' : 'rgba(167,139,250,0.22)');
+            ag.addColorStop(1, 'rgba(56,189,248,0)');
+            ctx.fillStyle = ag;
+            ctx.beginPath();
+            ctx.moveTo(0, ay + 90);
+            for (let x = 0; x <= w; x += Math.max(40, w / 8)) {
+              const wave = Math.sin(x * 0.008 + t * (0.6 + r * 0.25) + r) * 32;
+              ctx.lineTo(x, ay + wave - 50);
+            }
+            ctx.lineTo(w, ay + 110);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Snow-capped dark horizon
+          ctx.fillStyle = 'rgba(8,14,28,0.88)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.72);
+          ctx.lineTo(w * 0.3, h * 0.58); ctx.lineTo(w * 0.62, h * 0.68); ctx.lineTo(w, h * 0.56);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+        else if (scene === 'oasis') {
+          // Crescent Glow + Warm Desert Dunes + Shimmering Oasis Pool
+          const og = ctx.createRadialGradient(w * 0.68, h * 0.22, 6, w * 0.68, h * 0.22, 95);
+          og.addColorStop(0, 'rgba(254,240,138,0.75)'); og.addColorStop(0.4, 'rgba(251,191,36,0.2)'); og.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = og; ctx.beginPath(); ctx.arc(w * 0.68, h * 0.22, 95, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = 'rgba(42,28,52,0.78)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.62);
+          ctx.quadraticCurveTo(w * 0.35, h * 0.50, w, h * 0.64);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = 'rgba(20,14,32,0.92)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.72);
+          ctx.quadraticCurveTo(w * 0.55, h * 0.62, w, h * 0.75);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+        else if (scene === 'forest') {
+          // Layered Misty Pine Ridges
+          ctx.fillStyle = 'rgba(18,52,46,0.65)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.60);
+          for (let x = 0; x <= w; x += 28) ctx.lineTo(x, h * 0.56 + (x % 56 === 0 ? -18 : 6));
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = 'rgba(7,22,20,0.92)';
+          ctx.beginPath(); ctx.moveTo(0, h * 0.72);
+          for (let x = 0; x <= w; x += 22) ctx.lineTo(x, h * 0.68 + (x % 44 === 0 ? -24 : 8));
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+        }
+        else if (scene === 'sunset') {
+          // Low Setting Sun + Ocean Horizon Ripples
+          const sg = ctx.createRadialGradient(w * 0.5, h * 0.62, 12, w * 0.5, h * 0.62, 140);
+          sg.addColorStop(0, 'rgba(253,186,116,0.82)'); sg.addColorStop(0.45, 'rgba(244,114,182,0.28)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.62, 140, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = 'rgba(20,16,42,0.85)';
+          ctx.fillRect(0, h * 0.64, w, h * 0.36);
+
+          ctx.strokeStyle = 'rgba(253,186,116,0.22)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 6; i++) {
+            const ry = h * 0.67 + i * 22;
+            const spread = 50 + i * 24;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5 - spread + Math.sin(t + i) * 12, ry);
+            ctx.lineTo(w * 0.5 + spread + Math.cos(t + i) * 12, ry);
+            ctx.stroke();
+          }
+        }
+
 
         // Particles (Stars, Snow, Rain, Bioluminescent Spores, Embers)
         this.particles.forEach((p) => {
@@ -2622,13 +3008,14 @@
       }
     };
 
-    function togglePlayerBreathing(event) {
+        function togglePlayerBreathing(event) {
       if (event) event.stopPropagation();
       const fp = document.getElementById('full-player');
       const btn = document.getElementById('player-breath-btn');
       const opening = !fp.classList.contains('breathing-open');
       fp.classList.toggle('breathing-open', opening);
-      fp.classList.remove('minimal-hidden');
+      fp.classList.remove('minimal-hidden', 'breathing-zen');
+      updateZenEyeIcon(false);
       if (btn) {
         btn.classList.toggle('bg-white/25', opening);
         btn.classList.toggle('border-white/40', opening);
@@ -2639,6 +3026,22 @@
         stopBreathing();
       }
     }
+
+    function toggleBreathZenMode(event) {
+      if (event) event.stopPropagation();
+      const fp = document.getElementById('full-player');
+      const isZen = fp.classList.toggle('breathing-zen');
+      updateZenEyeIcon(isZen);
+    }
+
+    function updateZenEyeIcon(isClosed) {
+      const svg = document.getElementById('breath-zen-icon');
+      if (!svg) return;
+      svg.innerHTML = isClosed
+        ? '<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>'
+        : '<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><circle cx="12" cy="12" r="3"/>';
+    }
+
 
     function applyBreathSceneTheme(sceneId) {
       const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
@@ -2707,10 +3110,12 @@
       orb.style.transitionDuration = `${step.sec}s`;
       orb.style.transform = `scale(${step.scale})`;
 
-      if (appState.breathChimes) {
-        const pitch = step.label.includes('Inhale') ? 261.63 : step.label.includes('Exhale') ? 196.0 : 220.0;
-        playSingingBowl(pitch, 0.12);
+            if (appState.breathChimes) {
+        // Distinct musical interval: Inhale (E4 bright), Hold (C4 centered), Exhale (F3 grounding)
+        const pitch = step.label.includes('Inhale') ? 329.63 : step.label.includes('Exhale') ? 174.61 : 261.63;
+        playSingingBowl(pitch, 0.14);
       }
+
 
       let remaining = step.sec;
       countEl.textContent = `${remaining}s`;
@@ -2734,7 +3139,7 @@
       orb.style.transitionDuration = '0.6s';
       orb.style.transform = 'scale(0.85)';
       document.getElementById('breath-phase-text').textContent = 'Ready';
-      document.getElementById('breath-count-text').textContent = 'Tap Start';
+      document.getElementById('breath-count-text').textContent = 'Tap Orb';
       document.getElementById('breath-run-btn').textContent = 'Start Breathing';
     }
 
@@ -2864,8 +3269,9 @@
     function closeFullPlayer(event) {
       if (event) event.stopPropagation();
       if (breathRunning) stopBreathing();
-      const fp = document.getElementById('full-player');
-      fp.classList.remove('open', 'breathing-open');
+            const fp = document.getElementById('full-player');
+      fp.classList.remove('open', 'breathing-open', 'breathing-zen');
+      updateZenEyeIcon(false);
       const bBtn = document.getElementById('player-breath-btn');
       if (bBtn) bBtn.classList.remove('bg-white/25', 'border-white/40');
       document.body.classList.remove('player-open');
@@ -2959,10 +3365,11 @@
     }
 
     function startInfiniteMusic() {
-      const preset = SOUNDSCAPE_PRESETS.find(p => p.id === 'mus-infinite');
+      const preset = SOUNDSCAPE_PRESETS.find(p => p.id === 'mus-unwind') || SOUNDSCAPE_PRESETS.find(p => p.id === 'mus-infinite');
       AudioEngine.playPreset(preset);
       openFullPlayer();
     }
+
 
     function updatePlayerUI() {
       const mini = document.getElementById('mini-player');
