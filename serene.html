@@ -223,11 +223,25 @@
     .player-chrome {
       transition: opacity 0.55s var(--ease-out-expo), transform 0.55s var(--ease-out-expo);
     }
-    #full-player.minimal-hidden .player-chrome {
+       #full-player.minimal-hidden .player-chrome {
       opacity: 0;
       pointer-events: none;
       transform: translateY(8px);
     }
+
+    /* Bedroom Night Dimmer: softens UI glare in pitch-dark rooms */
+    #full-player.night-dim-soft .player-chrome {
+      opacity: 0.72;
+    }
+    #full-player.night-dim-deep .player-chrome {
+      opacity: 0.36;
+    }
+    #full-player.night-dim-deep #full-play-btn {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
 
     /* Smooth Colored Accordion (CSS Grid height animation - zero jitter) */
     .accordion-content {
@@ -370,6 +384,8 @@
   <canvas id="ambient-scene-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
   <div id="scene-scrim" class="fixed inset-0 pointer-events-none z-0 transition-opacity duration-700"
        style="background: linear-gradient(180deg, rgba(16,13,33,0.42) 0%, rgba(16,13,33,0.72) 45%, rgba(16,13,33,0.95) 100%);"></div>
+  <!-- Bedroom Night Dimmer Overlay (Dims animated scene cleanly without covering controls) -->
+  <div id="night-dimmer-overlay" class="fixed inset-0 bg-black pointer-events-none transition-opacity duration-700" style="z-index: 1; opacity: 0;"></div>
 
   <!-- Smooth Toast Feedback Banner -->
   <div id="toast" class="fixed top-4 left-1/2 z-[100] px-5 py-3 rounded-2xl glass-strong text-sm font-medium text-white shadow-2xl flex items-center gap-2.5 max-w-[90vw]"
@@ -836,21 +852,41 @@
         </div>
       </div>
 
-      <!-- Action Row -->
-      <div class="flex items-center justify-around">
-        <button onclick="openModal('modal-timer')" aria-label="Sleep Timer"
+            <!-- Primary Transport Row (Prev / Play-Pause / Next) -->
+      <div class="flex items-center justify-center gap-7">
+        <button onclick="stepPlayerTrack(-1)" aria-label="Previous Track"
                 class="w-12 h-12 rounded-full glass flex items-center justify-center text-indigo-100 tap-card">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
         <button onclick="togglePlayPause()" id="full-play-btn" aria-label="Play or Pause"
-                class="w-18 h-18 w-[72px] h-[72px] rounded-full bg-white text-twilight-950 flex items-center justify-center shadow-2xl tap-card">
+                class="w-[72px] h-[72px] rounded-full bg-white text-twilight-950 flex items-center justify-center shadow-2xl tap-card transition-all duration-500">
           <svg id="full-play-icon" class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
         </button>
-        <button onclick="stopAllAudio(); closeFullPlayer();" aria-label="Stop"
+        <button onclick="stepPlayerTrack(1)" aria-label="Next Track"
                 class="w-12 h-12 rounded-full glass flex items-center justify-center text-indigo-100 tap-card">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
       </div>
+
+      <!-- Secondary Utility Row (Sleep Timer / Bedroom Night Dimmer / Stop) -->
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="openModal('modal-timer')" aria-label="Sleep Timer"
+                class="h-10 px-4 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+          <span>Timer</span>
+        </button>
+        <button id="player-dimmer-btn" onclick="cycleNightDimmer(event)" aria-label="Bedroom Night Dimmer"
+                class="h-10 px-4 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <span id="player-dimmer-label">Dim</span>
+        </button>
+        <button onclick="stopAllAudio(); closeFullPlayer();" aria-label="Stop"
+                class="h-10 px-4 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          <span>Stop</span>
+        </button>
+      </div>
+
     </div>
   </div>
 
@@ -3836,10 +3872,12 @@
           applyBreathSceneTheme(playerActiveScene);
         }
 
+                this.fadeInMaster(2.5);
         this.setAnchorPlaying(true);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
         recordRecent(preset.id);
+
         syncMixerUI();
         updatePlayerUI();
       },
@@ -3857,9 +3895,11 @@
           const el = document.getElementById('imported-audio-player');
           if (this.importedUrl) URL.revokeObjectURL(this.importedUrl);
           this.importedUrl = URL.createObjectURL(blob);
-          el.src = this.importedUrl;
-          el.volume = appState.masterVolume;
+                    el.src = this.importedUrl;
+          el.volume = 0;
           await el.play();
+          this.fadeInImported(2200);
+
 
           this.mode = 'imported';
           this.isPlaying = true;
@@ -3886,10 +3926,47 @@
         }
       },
 
+            importedFadeRaf: null,
+
+      /* Smooth 2.5-second fade-in so nighttime playback never startles you */
+      fadeInMaster(durationSec = 2.5) {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+        const target = Math.max(0.001, appState.masterVolume);
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setValueAtTime(0.001, now);
+        this.masterGain.gain.linearRampToValueAtTime(target, now + durationSec);
+      },
+
+      fadeInImported(durationMs = 2200) {
+        const el = document.getElementById('imported-audio-player');
+        if (!el) return;
+        if (this.importedFadeRaf) cancelAnimationFrame(this.importedFadeRaf);
+        const start = performance.now();
+        el.volume = 0;
+        const step = (now) => {
+          if (el.paused) { this.importedFadeRaf = null; return; }
+          const pct = Math.min(1, (now - start) / durationMs);
+          el.volume = Math.max(0, Math.min(1, appState.masterVolume * pct));
+          if (pct < 1) this.importedFadeRaf = requestAnimationFrame(step);
+          else this.importedFadeRaf = null;
+        };
+        this.importedFadeRaf = requestAnimationFrame(step);
+      },
+
+      cancelImportedFade() {
+        if (this.importedFadeRaf) {
+          cancelAnimationFrame(this.importedFadeRaf);
+          this.importedFadeRaf = null;
+        }
+      },
+
       stopImportedIfRunning() {
+        this.cancelImportedFade();
         const el = document.getElementById('imported-audio-player');
         if (!el.paused) el.pause();
       },
+
 
       stopAllSynth(resetValues = true) {
         Object.keys(this.activeNodes).forEach(id => this.stopChannel(id));
@@ -4974,7 +5051,93 @@
     /* =========================================================
        9. PLAYER CONTROLS & FULL-SCREEN MINIMAL MODE
        ========================================================= */
+        let nightDimmerLevel = 0; // 0 = Normal, 1 = Dim (55%), 2 = Pitch Dark OLED (90%)
+    let playerSwipeBound = false;
+
+    function applyNightDimmer(activeInPlayer = true) {
+      const overlay = document.getElementById('night-dimmer-overlay');
+      const fp = document.getElementById('full-player');
+      const label = document.getElementById('player-dimmer-label');
+      const btn = document.getElementById('player-dimmer-btn');
+      if (!overlay || !fp) return;
+
+      const lvl = activeInPlayer ? nightDimmerLevel : 0;
+      overlay.style.opacity = lvl === 2 ? '0.90' : lvl === 1 ? '0.52' : '0';
+      fp.classList.toggle('night-dim-soft', lvl === 1);
+      fp.classList.toggle('night-dim-deep', lvl === 2);
+
+      if (label) label.textContent = nightDimmerLevel === 2 ? 'Dark' : nightDimmerLevel === 1 ? 'Dim 50%' : 'Dim';
+      if (btn) btn.classList.toggle('bg-white/25', nightDimmerLevel > 0);
+    }
+
+    function cycleNightDimmer(event) {
+      if (event) event.stopPropagation();
+      nightDimmerLevel = (nightDimmerLevel + 1) % 3;
+      applyNightDimmer(true);
+      const names = ['Brightness: Normal', 'Night Dimmer: Soft (50%)', 'Night Dimmer: Pitch Dark'];
+      showToast(names[nightDimmerLevel]);
+    }
+
+    function stepPlayerTrack(dir) {
+      const cur = AudioEngine.currentTrack;
+      if (!cur) return;
+
+      // 1. Imported Audio Playlist
+      if (AudioEngine.mode === 'imported' && appState.importedMeta.length > 1) {
+        const idx = appState.importedMeta.findIndex(m => m.id === cur.id);
+        const nextIdx = (idx + dir + appState.importedMeta.length) % appState.importedMeta.length;
+        AudioEngine.playImported(appState.importedMeta[nextIdx]);
+        return;
+      }
+
+      // 2. Saved Custom Mixes Playlist
+      const mixIdx = appState.customMixes.findIndex(m => m.id === cur.id);
+      if (mixIdx !== -1 && appState.customMixes.length > 1) {
+        const nextIdx = (mixIdx + dir + appState.customMixes.length) % appState.customMixes.length;
+        AudioEngine.playPreset(appState.customMixes[nextIdx]);
+        return;
+      }
+
+      // 3. Built-in Presets (cycles cleanly within the same category: Infinite Music, Worlds, Nature, or Hz!)
+      const curPreset = SOUNDSCAPE_PRESETS.find(p => p.id === cur.id);
+      if (curPreset) {
+        const group = SOUNDSCAPE_PRESETS.filter(p => p.category === curPreset.category);
+        if (group.length > 1) {
+          const idx = group.findIndex(p => p.id === curPreset.id);
+          const next = group[(idx + dir + group.length) % group.length];
+          AudioEngine.playPreset(next);
+          return;
+        }
+      }
+
+      showToast('Only one track in this group');
+    }
+
+    function initPlayerSwipe() {
+      if (playerSwipeBound) return;
+      playerSwipeBound = true;
+      const fp = document.getElementById('full-player');
+      let startX = 0, startY = 0, ignore = false;
+      fp.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || e.target.closest('input') || fp.classList.contains('breathing-open')) {
+          ignore = true; return;
+        }
+        ignore = false;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      fp.addEventListener('touchend', (e) => {
+        if (ignore || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepPlayerTrack(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
+
     function openFullPlayer() {
+      initPlayerSwipe();
       playerActiveScene = (AudioEngine.currentTrack && AudioEngine.currentTrack.scene)
         ? AudioEngine.currentTrack.scene
         : appState.activeScene;
@@ -4984,20 +5147,23 @@
       fp.classList.add('open');
       fp.classList.remove('minimal-hidden');
       document.getElementById('scene-scrim').style.opacity = '0.18';
+      applyNightDimmer(true);
     }
 
     function closeFullPlayer(event) {
       if (event) event.stopPropagation();
       if (breathRunning) stopBreathing();
-            const fp = document.getElementById('full-player');
+      const fp = document.getElementById('full-player');
       fp.classList.remove('open', 'breathing-open', 'breathing-zen');
       updateZenEyeIcon(false);
       const bBtn = document.getElementById('player-breath-btn');
       if (bBtn) bBtn.classList.remove('bg-white/25', 'border-white/40');
       document.body.classList.remove('player-open');
       document.getElementById('scene-scrim').style.opacity = '1';
+      applyNightDimmer(false);
       playerActiveScene = null;
     }
+
 
 
     function toggleMinimalPlayerChrome(event) {
@@ -5011,14 +5177,15 @@
     }
 
     function togglePlayPause() {
-      if (AudioEngine.mode === 'imported') {
+            if (AudioEngine.mode === 'imported') {
         const el = document.getElementById('imported-audio-player');
         if (el.paused) {
-          el.volume = appState.masterVolume;
-          el.play().catch(() => {});
+          el.volume = 0;
+          el.play().then(() => AudioEngine.fadeInImported(1800)).catch(() => {});
           AudioEngine.isPlaying = true;
           resumeSleepTimer();
         } else {
+          AudioEngine.cancelImportedFade();
           el.pause();
           AudioEngine.isPlaying = false;
           pauseSleepTimer();
@@ -5026,6 +5193,7 @@
         updatePlayerUI();
         return;
       }
+
 
       if (!AudioEngine.ctx) {
         startInfiniteMusic();
@@ -5039,11 +5207,8 @@
         AudioEngine.flushSessionMinutes();
         pauseSleepTimer();
       } else {
-        if (AudioEngine.masterGain) {
-          AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
-          AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
-        }
-        AudioEngine.ctx.resume().catch(() => {});
+                AudioEngine.ctx.resume().then(() => AudioEngine.fadeInMaster(1.8)).catch(() => {});
+
         AudioEngine.isPlaying = true;
         AudioEngine.setAnchorPlaying(true);
         AudioEngine.ensureSessionTracking();
@@ -5220,16 +5385,20 @@
 
 
 
-    function setMasterVolume(val) {
+        function setMasterVolume(val) {
       const v = parseFloat(val);
       appState.masterVolume = v;
       saveState();
+      AudioEngine.cancelImportedFade();
       if (AudioEngine.masterGain && AudioEngine.ctx) {
-        AudioEngine.masterGain.gain.setTargetAtTime(v, AudioEngine.ctx.currentTime, 0.06);
+        const now = AudioEngine.ctx.currentTime;
+        AudioEngine.masterGain.gain.cancelScheduledValues(now);
+        AudioEngine.masterGain.gain.setTargetAtTime(v, now, 0.06);
       }
       const imp = document.getElementById('imported-audio-player');
       if (imp) imp.volume = v;
     }
+
 
     function seekImportedAudio(pct) {
       const el = document.getElementById('imported-audio-player');
@@ -5820,15 +5989,31 @@
       try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
     }
 
+        const GEMINI_MODEL_CACHE = 'serene_gemini_working_model';
+    const GEMINI_MODEL_CHAIN = [
+      'gemini-flash-latest',
+      'gemini-4-hydrogen',
+      'gemini-3.8-flash',
+      'gemini-flash-lite-latest',
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash'
+    ];
+
     function syncGeminiSettingsUI() {
       const key = getGeminiKey();
+      const verifiedModel = localStorage.getItem(GEMINI_MODEL_CACHE) || '';
       const pill = document.getElementById('gemini-status-pill');
       const input = document.getElementById('gemini-key-input');
       const clearBtn = document.getElementById('btn-clear-gemini');
       if (!pill) return;
-      if (key) {
-        pill.textContent = 'Connected';
+      if (key && verifiedModel) {
+        pill.textContent = 'Verified';
         pill.className = 'text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/30';
+        if (input) input.value = key;
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else if (key) {
+        pill.textContent = 'Key Saved';
+        pill.className = 'text-[10px] px-2.5 py-1 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/30';
         if (input) input.value = key;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
@@ -5840,12 +6025,13 @@
     }
 
     function saveGeminiKey() {
-      const val = (document.getElementById('gemini-key-input').value || '').trim();
+      const val = (document.getElementById('gemini-key-input').value || '').replace(/\s+/g, '');
       if (!val) { showToast('Paste a Gemini API key first', 'rose'); return; }
       localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      localStorage.removeItem(GEMINI_MODEL_CACHE);
       syncGeminiSettingsUI();
       renderInfoGuide();
-      showToast('Gemini API key saved on this device!');
+      showToast('Testing Gemini connection...');
       prefetchGeminiQuotesIfNeeded(true);
     }
 
@@ -5858,28 +6044,67 @@
       });
       if (!ok) return;
       localStorage.removeItem(GEMINI_KEY_STORAGE);
+      localStorage.removeItem(GEMINI_MODEL_CACHE);
       syncGeminiSettingsUI();
       renderInfoGuide();
       showToast('API key removed');
     }
 
     async function callGeminiJSON(promptText) {
-      const apiKey = getGeminiKey();
-      if (!apiKey) throw new Error('NO_KEY');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.9 }
-        })
-      });
-      if (!res.ok) throw new Error(`HTTP_${res.status}`);
-      const data = await res.json();
-      let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      raw = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      return JSON.parse(raw);
+      const apiKey = getGeminiKey().replace(/\s+/g, '');
+      if (!apiKey) throw new Error('No API key saved');
+
+      const cached = localStorage.getItem(GEMINI_MODEL_CACHE);
+      const candidates = cached
+        ? [cached, ...GEMINI_MODEL_CHAIN.filter(m => m !== cached)]
+        : [...GEMINI_MODEL_CHAIN];
+
+      let lastErr = 'Unable to reach Gemini API';
+      for (const model of candidates) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.9 }
+            })
+          });
+
+          if (!res.ok) {
+            let apiMsg = `HTTP ${res.status}`;
+            try {
+              const errBody = await res.json();
+              if (errBody?.error?.message) apiMsg = errBody.error.message;
+            } catch (_) {}
+            lastErr = `${res.status}: ${apiMsg}`;
+            // Only try the next model on 404 (deprecated/unavailable model) or 400 model mismatch
+            if (res.status === 404 || res.status === 400) continue;
+            throw new Error(lastErr);
+          }
+
+          const data = await res.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const textPart = parts.find(p => p.text && !p.thought) || parts.find(p => p.text);
+          let raw = (textPart && textPart.text) ? textPart.text : '';
+          raw = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          // Extract JSON object or array safely even if wrapped in stray text
+          const firstBracket = raw.search(/[\[{]/);
+          const lastBracket = Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}'));
+          if (firstBracket !== -1 && lastBracket !== -1) raw = raw.slice(firstBracket, lastBracket + 1);
+          const parsed = JSON.parse(raw);
+
+          localStorage.setItem(GEMINI_MODEL_CACHE, model);
+          syncGeminiSettingsUI();
+          return parsed;
+        } catch (err) {
+          lastErr = (err && err.message) ? err.message : String(err);
+          // Stop immediately on auth (401/403) or rate-limit (429) errors
+          if (/^(401|403|429):/.test(lastErr)) throw new Error(lastErr);
+        }
+      }
+      throw new Error(lastErr);
     }
 
     async function prefetchGeminiQuotesIfNeeded(force = false) {
@@ -5906,17 +6131,21 @@
             saveState();
             if (force) {
               renderGreeting();
-              showToast(`Added ${clean.length} fresh AI quotes!`);
+              showToast(`Verified! Added ${clean.length} fresh AI quotes`);
             }
           }
         }
       } catch (err) {
-        console.warn('Background quote fetch skipped:', err);
-        if (force) showToast('Could not reach Gemini (check API key)', 'rose');
+        console.warn('Gemini quote fetch error:', err);
+        if (force) {
+          const shortMsg = String(err?.message || 'Connection failed').slice(0, 58);
+          showToast(`Gemini: ${shortMsg}`, 'rose');
+        }
       } finally {
         if (force && btn) { btn.textContent = 'Refresh Quotes Now'; btn.disabled = false; }
       }
     }
+
 
     function toggleAISceneCreator() {
       const wrap = document.getElementById('ai-scene-creator-wrap');
@@ -5977,10 +6206,12 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         setActiveScene(newScene.id);
         toggleAISceneCreator();
         showToast(`Created scene: ${newScene.name}!`);
-      } catch (err) {
+            } catch (err) {
         console.error(err);
-        showToast('Could not generate scene (check API key)', 'rose');
+        const shortMsg = String(err?.message || 'Generation failed').slice(0, 58);
+        showToast(`Gemini: ${shortMsg}`, 'rose');
       } finally {
+
         btn.textContent = 'Generate Animated Scene';
         btn.disabled = false;
       }
