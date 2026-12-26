@@ -275,12 +275,31 @@
       transform: scale(1.18);
     }
 
-    /* Breathing Orb Smooth Scale */
+    /* Breathing Orb Smooth Scale & In-Player Panel */
     #breath-orb {
-      transition-property: transform, box-shadow, opacity;
+      transition-property: transform, box-shadow, opacity, background;
       transition-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
       will-change: transform;
     }
+    #player-center-title,
+    #player-breath-panel {
+      transition: opacity 0.36s var(--ease-out-expo), transform 0.36s var(--ease-out-expo);
+    }
+    #full-player.breathing-open #player-center-title {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+    #full-player:not(.breathing-open) #player-breath-panel {
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+
 
     /* Toast Notification */
     #toast {
@@ -347,7 +366,6 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="text-xl font-semibold tracking-tight bg-gradient-to-r from-indigo-200 via-white to-purple-200 bg-clip-text text-transparent">Serene</span>
-            <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-white/10 text-indigo-200/90 border border-white/10">Offline</span>
           </div>
           <p id="header-subtitle" class="text-xs text-indigo-200/70">Moonlit Mountain Lake</p>
         </div>
@@ -387,9 +405,9 @@
         <div class="rounded-3xl glass p-5 relative overflow-hidden">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <p id="greeting-text" class="text-xs uppercase tracking-widest text-indigo-300/90 font-medium mb-1">Good Evening</p>
-              <h1 class="text-2xl font-semibold text-white leading-tight">Unwind Offline</h1>
-              <p class="text-sm text-indigo-200/75 mt-1">Zero buffering. Pure synthesized soundscapes & calm.</p>
+               <p id="greeting-text" class="text-xs uppercase tracking-widest text-indigo-300/90 font-medium mb-1">Good Evening</p>
+              <h1 id="greeting-headline" class="text-2xl font-semibold text-white leading-tight">Unwind Offline</h1>
+              <p id="daily-quote-text" class="text-xs italic text-indigo-100/80 mt-2 leading-relaxed">"Quiet the mind, and the soul will speak."</p>
             </div>
             <button onclick="startInfiniteMusic()" class="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-900/50 tap-card" aria-label="Play Infinite Music">
               <svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -537,13 +555,13 @@
       </section>
 
       <!-- =====================================================
-           TAB 4: LIBRARY & BREATHE (Optional Breathing + Imports)
+           TAB 4: LIBRARY (Offline Imported Audio & Stories)
            ===================================================== -->
       <section id="tab-library" class="tab-view space-y-6 pt-2">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h1 class="text-2xl font-semibold text-white">Library</h1>
-            <p class="text-xs text-indigo-200/70 mt-0.5">Optional breathing &amp; your offline audio files</p>
+            <p class="text-xs text-indigo-200/70 mt-0.5">Your offline audio files &amp; sleep stories</p>
           </div>
           <button onclick="openImportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg shadow-indigo-950/40 tap-card shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -551,64 +569,6 @@
           </button>
         </div>
 
-        <!-- Optional Breathing Exercises Section (Can Be Toggled Off Completely) -->
-        <div class="accordion-item open rounded-3xl glass p-5 space-y-4">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-semibold text-white">Breathing Exercises</h2>
-              <p class="text-xs text-indigo-200/70">Visual &amp; gentle chime pacing (optional)</p>
-            </div>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <span id="breath-enabled-label" class="text-[11px] text-indigo-200/80">Shown</span>
-              <button id="breath-section-toggle" onclick="toggleBreathingSection()"
-                      class="w-11 h-6 rounded-full bg-indigo-500 relative transition-colors duration-300" aria-label="Show or hide breathing exercises">
-                <span class="block w-4 h-4 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300 translate-x-5"></span>
-              </button>
-            </label>
-          </div>
-
-          <div id="breathing-collapsible" class="accordion-content">
-            <div class="accordion-inner space-y-4">
-              <!-- Technique Selector Pills -->
-              <div class="grid grid-cols-3 gap-2">
-                <button onclick="selectBreathPreset('box')" id="bp-box" class="breath-preset-btn px-2 py-2.5 rounded-2xl text-xs font-medium bg-indigo-500/35 border border-indigo-400/50 text-white transition">
-                  Box<br/><span class="text-[10px] opacity-75">4-4-4-4</span>
-                </button>
-                <button onclick="selectBreathPreset('478')" id="bp-478" class="breath-preset-btn px-2 py-2.5 rounded-2xl text-xs font-medium bg-white/5 border border-white/10 text-indigo-100 transition">
-                  Sleep 4-7-8<br/><span class="text-[10px] opacity-75">Relax</span>
-                </button>
-                <button onclick="selectBreathPreset('coherent')" id="bp-coherent" class="breath-preset-btn px-2 py-2.5 rounded-2xl text-xs font-medium bg-white/5 border border-white/10 text-indigo-100 transition">
-                  Resonant<br/><span class="text-[10px] opacity-75">5.5-5.5</span>
-                </button>
-              </div>
-
-              <!-- Animated Breathing Orb -->
-              <div class="flex flex-col items-center justify-center py-5 relative">
-                <div class="w-40 h-40 rounded-full bg-indigo-500/10 border border-indigo-300/20 flex items-center justify-center relative">
-                  <div id="breath-orb" class="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-400 via-purple-400 to-sky-300 opacity-85 shadow-[0_0_40px_rgba(129,140,248,0.45)] flex items-center justify-center"
-                       style="transform: scale(0.85);">
-                  </div>
-                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
-                    <span id="breath-phase-text" class="text-sm font-semibold text-white drop-shadow">Ready</span>
-                    <span id="breath-count-text" class="text-xs text-indigo-100/85 mt-0.5">Tap Start</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Controls -->
-              <div class="flex items-center justify-between gap-3">
-                <button onclick="toggleBreathAudioCue()" id="breath-cue-btn"
-                        class="px-3.5 py-2.5 rounded-xl bg-white/10 text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
-                  <span>&#128276;</span> Chime Cues: On
-                </button>
-                <button onclick="toggleBreathingRun()" id="breath-run-btn"
-                        class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 tap-card">
-                  Start Breathing
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <!-- Imported Audio Library -->
         <div class="space-y-3">
@@ -685,18 +645,80 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
       <span id="player-timer-badge" class="hidden px-3 py-1.5 rounded-full glass text-xs font-medium text-indigo-100"></span>
-      <button onclick="openModalFromPlayer(event, 'modal-scenes')" aria-label="Change Scene"
-              class="w-11 h-11 rounded-full glass flex items-center justify-center text-white tap-card">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-5 4 4 5-6 4 5M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+      <button id="player-breath-btn" onclick="togglePlayerBreathing(event)" aria-label="Breathing Exercise"
+              class="h-11 px-3.5 rounded-full glass flex items-center gap-1.5 text-white text-xs font-medium tap-card transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 9 9 0 000-18z"/>
+          <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.35"/>
+        </svg>
+        <span>Breathe</span>
       </button>
     </div>
 
-    <!-- Center Title -->
-    <div class="player-chrome px-8 text-center my-auto pointer-events-none">
-      <p id="player-category" class="text-xs uppercase tracking-[0.22em] text-indigo-200/80 mb-2">Soundscape</p>
-      <h2 id="player-title" class="text-3xl font-semibold text-white tracking-tight drop-shadow-lg">Dinosaurs in Winter</h2>
-      <p id="player-desc" class="text-sm text-indigo-100/80 mt-2 max-w-sm mx-auto leading-relaxed">Tap anywhere to enjoy the scene cleanly</p>
+    <!-- Center Area (Swaps smoothly between Title and In-Player Breathing Overlay) -->
+    <div class="player-chrome relative flex-1 flex items-center justify-center px-6 overflow-hidden">
+      <!-- Standard Center Title -->
+      <div id="player-center-title" class="text-center pointer-events-none flex flex-col items-center justify-center">
+        <p id="player-category" class="text-xs uppercase tracking-[0.22em] text-indigo-200/80 mb-2">Soundscape</p>
+        <h2 id="player-title" class="text-3xl font-semibold text-white tracking-tight drop-shadow-lg">Dinosaurs in Winter</h2>
+        <p id="player-desc" class="text-sm text-indigo-100/80 mt-2 max-w-sm mx-auto leading-relaxed">Tap anywhere to enjoy the scene cleanly</p>
+      </div>
+
+      <!-- Scene-Color-Matched In-Player Breathing Overlay -->
+      <div id="player-breath-panel" class="w-full max-w-sm mx-auto flex flex-col items-center justify-center space-y-4" onclick="event.stopPropagation()">
+        <!-- Technique Selector Pills -->
+        <div class="grid grid-cols-3 gap-2 w-full">
+          <button onclick="selectBreathPreset('box')" id="bp-box" class="breath-preset-btn px-2 py-2 rounded-2xl text-xs font-medium bg-white/20 border border-white/35 text-white transition">
+            Box<br/><span class="text-[10px] opacity-75">4-4-4-4</span>
+          </button>
+          <button onclick="selectBreathPreset('478')" id="bp-478" class="breath-preset-btn px-2 py-2 rounded-2xl text-xs font-medium bg-black/25 border border-white/15 text-indigo-100 transition">
+            Sleep 4-7-8<br/><span class="text-[10px] opacity-75">Relax</span>
+          </button>
+          <button onclick="selectBreathPreset('coherent')" id="bp-coherent" class="breath-preset-btn px-2 py-2 rounded-2xl text-xs font-medium bg-black/25 border border-white/15 text-indigo-100 transition">
+            Resonant<br/><span class="text-[10px] opacity-75">5.5-5.5</span>
+          </button>
+        </div>
+
+        <!-- Animated Orb -->
+        <div class="py-3 relative flex items-center justify-center">
+          <div id="breath-orb-ring" class="w-40 h-40 rounded-full bg-white/5 border border-white/20 flex items-center justify-center relative">
+            <div id="breath-orb" class="w-24 h-24 rounded-full opacity-90 flex items-center justify-center"
+                 style="transform: scale(0.85); background: linear-gradient(135deg, #818cf8, #c084fc); box-shadow: 0 0 42px rgba(129,140,248,0.5);">
+            </div>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
+              <span id="breath-phase-text" class="text-sm font-semibold text-white drop-shadow">Ready</span>
+              <span id="breath-count-text" class="text-xs text-white/85 mt-0.5">Tap Start</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Collapsible Technique Info -->
+        <div id="breath-inline-info-wrap" class="accordion-item w-full rounded-2xl bg-black/30 border border-white/15 backdrop-blur-md overflow-hidden">
+          <button onclick="toggleInlineBreathInfo()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-medium text-white/90">
+            <span id="breath-inline-info-title">About Box Breathing</span>
+            <svg class="accordion-chevron w-4 h-4 text-white/75 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner px-3.5 pb-3 text-[11px] text-white/80 leading-relaxed" id="breath-inline-info-body">
+              Inhale 4s, hold 4s, exhale 4s, hold 4s. Ideal for calming acute stress, quieting racing thoughts, and resetting focus.
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center justify-between gap-2.5 w-full">
+          <button onclick="toggleBreathAudioCue()" id="breath-cue-btn"
+                  class="px-3 py-2.5 rounded-xl bg-black/30 border border-white/15 text-xs font-medium text-white/90 flex items-center gap-1.5 tap-card">
+            <span>&#128276;</span> Chime: On
+          </button>
+          <button onclick="toggleBreathingRun()" id="breath-run-btn"
+                  class="flex-1 py-2.5 rounded-xl bg-white text-twilight-950 text-xs font-semibold shadow-lg tap-card">
+            Start Breathing
+          </button>
+        </div>
+      </div>
     </div>
+
 
     <!-- Bottom Controls -->
     <div class="player-chrome px-6 pb-8 space-y-6 max-w-md w-full mx-auto" style="padding-bottom: calc(2.2rem + var(--safe-bottom));" onclick="event.stopPropagation()">
@@ -1154,15 +1176,17 @@
        2. STATIC CATALOGS (SCENES, MIXER CHANNELS, WORLDS, SCRIPTS)
        ========================================================= */
     const SCENES = [
-      { id: 'lake', name: 'Moonlit Mountain Lake', accent: 'from-indigo-900 to-slate-900', tag: 'Classic' },
-      { id: 'dinosaur', name: 'Winter Dinosaur Valley', accent: 'from-slate-800 to-cyan-950', tag: 'Prehistoric' },
-      { id: 'alien', name: 'Alien Planet Desert', accent: 'from-rose-950 to-indigo-950', tag: 'Sci-Fi' },
-      { id: 'space', name: 'Deep Space Observatory', accent: 'from-violet-950 to-slate-950', tag: 'Cosmic' },
-      { id: 'cyberpunk', name: 'Rainy Cyberpunk Loft', accent: 'from-fuchsia-950 to-indigo-950', tag: 'Neon Rain' },
-      { id: 'trench', name: 'Bioluminescent Trench', accent: 'from-cyan-950 to-slate-950', tag: 'Deep Sea' },
-      { id: 'train', name: 'Snowstorm Night Train', accent: 'from-sky-950 to-slate-900', tag: 'Cozy' },
-      { id: 'fireplace', name: 'Warm Hearth Embers', accent: 'from-amber-950 to-stone-950', tag: 'Cozy' }
+      { id: 'lake', name: 'Moonlit Mountain Lake', accent: 'from-indigo-900 to-slate-900', tag: 'Classic', orb: ['#818cf8', '#a5b4fc'], glow: 'rgba(129,140,248,0.52)' },
+      { id: 'dinosaur', name: 'Winter Dinosaur Valley', accent: 'from-slate-800 to-cyan-950', tag: 'Prehistoric', orb: ['#7dd3fc', '#cbd5e1'], glow: 'rgba(125,211,252,0.48)' },
+      { id: 'alien', name: 'Alien Planet Desert', accent: 'from-rose-950 to-indigo-950', tag: 'Sci-Fi', orb: ['#fb7185', '#f472b6'], glow: 'rgba(251,113,133,0.52)' },
+      { id: 'space', name: 'Deep Space Observatory', accent: 'from-violet-950 to-slate-950', tag: 'Cosmic', orb: ['#a78bfa', '#38bdf8'], glow: 'rgba(167,139,250,0.52)' },
+      { id: 'cyberpunk', name: 'Rainy Cyberpunk Loft', accent: 'from-fuchsia-950 to-indigo-950', tag: 'Neon Rain', orb: ['#e879f9', '#22d3ee'], glow: 'rgba(232,121,249,0.52)' },
+      { id: 'trench', name: 'Bioluminescent Trench', accent: 'from-cyan-950 to-slate-950', tag: 'Deep Sea', orb: ['#2dd4bf', '#38bdf8'], glow: 'rgba(45,212,191,0.52)' },
+      { id: 'train', name: 'Snowstorm Night Train', accent: 'from-sky-950 to-slate-900', tag: 'Cozy', orb: ['#93c5fd', '#e2e8f0'], glow: 'rgba(147,197,253,0.48)' },
+      { id: 'fireplace', name: 'Warm Hearth Embers', accent: 'from-amber-950 to-stone-950', tag: 'Cozy', orb: ['#fb923c', '#facc15'], glow: 'rgba(251,146,60,0.55)' }
     ];
+
+    let playerActiveScene = null;
 
     const MIXER_CHANNELS = [
       { id: 'lightRain', name: 'Light Rain', icon: '&#127783;', color: 'text-sky-300' },
@@ -2085,7 +2109,11 @@
         if (preset.generative) this.startGenerative();
         if (preset.special) this.startSpecial(preset.special);
 
-        if (preset.scene) setActiveScene(preset.scene);
+                if (document.body.classList.contains('player-open')) {
+          playerActiveScene = preset.scene || appState.activeScene;
+          applyBreathSceneTheme(playerActiveScene);
+        }
+
         this.setAnchorPlaying(true);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
@@ -2121,7 +2149,11 @@
             icon: '&#127925;',
             scene: meta.scene || appState.activeScene
           };
-          if (meta.scene) setActiveScene(meta.scene);
+                    if (document.body.classList.contains('player-open')) {
+            playerActiveScene = meta.scene || appState.activeScene;
+            applyBreathSceneTheme(playerActiveScene);
+          }
+
           this.ensureSessionTracking();
           this.updateMediaSession(meta.title, meta.category);
           updatePlayerUI();
@@ -2202,20 +2234,49 @@
     }
 
     /* =========================================================
-       5. SLEEP TIMER (Wall-Clock Accurate + Smooth Fade-Out)
+       5. SLEEP TIMER (Pause/Resume Synced + Clean Fade-Out End)
        ========================================================= */
     let sleepTimerEndTs = null;
+    let sleepTimerPausedRemMs = null;
     let sleepTimerInterval = null;
     let isFadingOut = false;
 
     function startSleepTimer(minutes) {
       cancelSleepTimer(true);
-      sleepTimerEndTs = Date.now() + minutes * 60 * 1000;
+      const ms = minutes * 60 * 1000;
       isFadingOut = false;
+      if (AudioEngine.isPlaying) {
+        sleepTimerEndTs = Date.now() + ms;
+        sleepTimerInterval = setInterval(tickSleepTimer, 500);
+      } else {
+        sleepTimerPausedRemMs = ms;
+      }
       updateSleepTimerUI();
-      sleepTimerInterval = setInterval(tickSleepTimer, 500);
       closeModal('modal-timer');
       showToast(`Sleep timer set for ${minutes} min`);
+    }
+
+    function pauseSleepTimer() {
+      if (!sleepTimerEndTs) return;
+      sleepTimerPausedRemMs = Math.max(1000, sleepTimerEndTs - Date.now());
+      sleepTimerEndTs = null;
+      isFadingOut = false;
+      if (sleepTimerInterval) { clearInterval(sleepTimerInterval); sleepTimerInterval = null; }
+      if (AudioEngine.ctx && AudioEngine.masterGain) {
+        AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
+        AudioEngine.masterGain.gain.setTargetAtTime(appState.masterVolume, AudioEngine.ctx.currentTime, 0.08);
+      }
+      updateSleepTimerUI();
+    }
+
+    function resumeSleepTimer() {
+      if (sleepTimerPausedRemMs === null || sleepTimerPausedRemMs <= 0) return;
+      sleepTimerEndTs = Date.now() + sleepTimerPausedRemMs;
+      sleepTimerPausedRemMs = null;
+      isFadingOut = false;
+      if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+      sleepTimerInterval = setInterval(tickSleepTimer, 500);
+      updateSleepTimerUI();
     }
 
     function tickSleepTimer() {
@@ -2229,13 +2290,32 @@
           AudioEngine.masterGain.gain.setValueAtTime(AudioEngine.masterGain.gain.value, now);
           AudioEngine.masterGain.gain.linearRampToValueAtTime(0.0001, now + remMs / 1000);
         }
-      }
-      if (remMs <= 0) {
-        stopAllAudio();
-        if (AudioEngine.ctx && AudioEngine.masterGain) {
-          AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
+        const imp = document.getElementById('imported-audio-player');
+        if (AudioEngine.mode === 'imported' && imp && !imp.paused) {
+          imp.volume = Math.max(0, appState.masterVolume * (remMs / 10000));
         }
+      } else if (isFadingOut && AudioEngine.mode === 'imported') {
+        const imp = document.getElementById('imported-audio-player');
+        if (imp) imp.volume = Math.max(0, appState.masterVolume * (remMs / 10000));
+      }
+
+      if (remMs <= 0) {
+        // Pause cleanly so track stays loaded & Play button flips to Play (▶)
+        if (AudioEngine.mode === 'imported') {
+          const imp = document.getElementById('imported-audio-player');
+          if (imp) { imp.pause(); imp.volume = appState.masterVolume; }
+        } else if (AudioEngine.ctx) {
+          AudioEngine.ctx.suspend().catch(() => {});
+          if (AudioEngine.masterGain) {
+            AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
+            AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
+          }
+        }
+        AudioEngine.isPlaying = false;
+        AudioEngine.setAnchorPlaying(false);
+        AudioEngine.flushSessionMinutes();
         cancelSleepTimer(true);
+        updatePlayerUI();
         showToast('Sleep timer finished');
         return;
       }
@@ -2244,12 +2324,15 @@
 
     function cancelSleepTimer(silent = false) {
       sleepTimerEndTs = null;
+      sleepTimerPausedRemMs = null;
       isFadingOut = false;
       if (sleepTimerInterval) { clearInterval(sleepTimerInterval); sleepTimerInterval = null; }
       if (AudioEngine.ctx && AudioEngine.masterGain) {
         AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
         AudioEngine.masterGain.gain.setTargetAtTime(appState.masterVolume, AudioEngine.ctx.currentTime, 0.15);
       }
+      const imp = document.getElementById('imported-audio-player');
+      if (imp) imp.volume = appState.masterVolume;
       updateSleepTimerUI();
       if (!silent) showToast('Sleep timer cancelled');
     }
@@ -2260,20 +2343,22 @@
       const modalRem = document.getElementById('timer-modal-remaining');
       const sleepBtnLabel = document.getElementById('sleep-tab-timer-label');
 
-      if (!sleepTimerEndTs) {
+      const activeMs = sleepTimerEndTs ? (sleepTimerEndTs - Date.now()) : sleepTimerPausedRemMs;
+      if (activeMs === null || activeMs === undefined) {
         badge.classList.add('hidden');
         banner.classList.add('hidden');
         sleepBtnLabel.textContent = 'Timer';
         return;
       }
-      const totalSec = Math.max(0, Math.ceil((sleepTimerEndTs - Date.now()) / 1000));
+      const totalSec = Math.max(0, Math.ceil(activeMs / 1000));
       const m = Math.floor(totalSec / 60);
       const s = totalSec % 60;
       const formatted = `${m}:${String(s).padStart(2, '0')}`;
-      badge.textContent = `Timer ${formatted}`;
+      const isPaused = !sleepTimerEndTs && sleepTimerPausedRemMs !== null;
+      badge.textContent = isPaused ? `Paused ${formatted}` : `Timer ${formatted}`;
       badge.classList.remove('hidden');
       banner.classList.remove('hidden');
-      modalRem.textContent = formatted;
+      modalRem.textContent = isPaused ? `${formatted} (Paused)` : formatted;
       sleepBtnLabel.textContent = formatted;
     }
 
@@ -2330,7 +2415,8 @@
         if (ts - this.lastFrameTs < 32) return;
         this.lastFrameTs = ts;
         this.t += 0.024;
-        this.draw(appState.activeScene);
+        this.draw(appSta        this.draw(playerActiveScene || appState.activeScene);
+te.activeScene);
       },
 
       getSkyGradient(scene) {
@@ -2522,29 +2608,51 @@
     let breathCountdownIv = null;
     let breathStepIdx = 0;
 
-    function toggleBreathingSection() {
-      appState.showBreathing = !appState.showBreathing;
-      if (!appState.showBreathing && breathRunning) stopBreathing();
-      saveState();
-      renderBreathingVisibility();
+    const BREATH_DESCRIPTIONS = {
+      box: {
+        title: 'About Box Breathing (4-4-4-4)',
+        body: 'Inhale 4s, hold 4s, exhale 4s, hold 4s. Used to steady nerves fast—ideal for acute stress, racing thoughts, and resetting calm focus.'
+      },
+      '478': {
+        title: 'About 4-7-8 Sleep Breathing',
+        body: 'Inhale 4s, hold 7s, exhale slowly for 8s. The extended exhale signals your nervous system to slow down—best for falling asleep and easing nighttime anxiety.'
+      },
+      coherent: {
+        title: 'About Resonant Breathing (5.5s)',
+        body: 'Smooth 5.5s inhale and 5.5s exhale with no holds. Balances heart-rate variability and gently eases tension without feeling breathless.'
+      }
+    };
+
+    function togglePlayerBreathing(event) {
+      if (event) event.stopPropagation();
+      const fp = document.getElementById('full-player');
+      const btn = document.getElementById('player-breath-btn');
+      const opening = !fp.classList.contains('breathing-open');
+      fp.classList.toggle('breathing-open', opening);
+      fp.classList.remove('minimal-hidden');
+      if (btn) {
+        btn.classList.toggle('bg-white/25', opening);
+        btn.classList.toggle('border-white/40', opening);
+      }
+      if (opening) {
+        applyBreathSceneTheme(playerActiveScene || appState.activeScene);
+      } else if (breathRunning) {
+        stopBreathing();
+      }
     }
 
-    function renderBreathingVisibility() {
-      const wrap = document.getElementById('breathing-collapsible');
-      const toggle = document.getElementById('breath-section-toggle');
-      const knob = toggle.querySelector('span');
-      const label = document.getElementById('breath-enabled-label');
-      if (appState.showBreathing) {
-        wrap.parentElement.classList.add('open');
-        toggle.classList.replace('bg-white/15', 'bg-indigo-500');
-        knob.classList.add('translate-x-5');
-        label.textContent = 'Shown';
-      } else {
-        wrap.parentElement.classList.remove('open');
-        toggle.classList.replace('bg-indigo-500', 'bg-white/15');
-        knob.classList.remove('translate-x-5');
-        label.textContent = 'Hidden';
+    function applyBreathSceneTheme(sceneId) {
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      const orb = document.getElementById('breath-orb');
+      if (orb && sc.orb) {
+        orb.style.background = `linear-gradient(135deg, ${sc.orb[0]}, ${sc.orb[1]})`;
+        orb.style.boxShadow = `0 0 44px ${sc.glow}`;
       }
+    }
+
+    function toggleInlineBreathInfo() {
+      const wrap = document.getElementById('breath-inline-info-wrap');
+      if (wrap) wrap.classList.toggle('open');
     }
 
     function selectBreathPreset(key) {
@@ -2552,22 +2660,28 @@
       saveState();
       if (breathRunning) stopBreathing();
       document.querySelectorAll('.breath-preset-btn').forEach(btn => {
-        btn.classList.remove('bg-indigo-500/35', 'border-indigo-400/50', 'text-white');
-        btn.classList.add('bg-white/5', 'border-white/10', 'text-indigo-100');
+        btn.classList.remove('bg-white/20', 'border-white/35', 'text-white');
+        btn.classList.add('bg-black/25', 'border-white/15', 'text-indigo-100');
       });
       const active = document.getElementById(`bp-${key}`);
       if (active) {
-        active.classList.remove('bg-white/5', 'border-white/10', 'text-indigo-100');
-        active.classList.add('bg-indigo-500/35', 'border-indigo-400/50', 'text-white');
+        active.classList.remove('bg-black/25', 'border-white/15', 'text-indigo-100');
+        active.classList.add('bg-white/20', 'border-white/35', 'text-white');
       }
+      const info = BREATH_DESCRIPTIONS[key] || BREATH_DESCRIPTIONS.box;
+      const tEl = document.getElementById('breath-inline-info-title');
+      const bEl = document.getElementById('breath-inline-info-body');
+      if (tEl) tEl.textContent = info.title;
+      if (bEl) bEl.textContent = info.body;
     }
 
     function toggleBreathAudioCue() {
       appState.breathChimes = !appState.breathChimes;
       saveState();
       document.getElementById('breath-cue-btn').innerHTML =
-        `<span>&#128276;</span> Chime Cues: ${appState.breathChimes ? 'On' : 'Off'}`;
+        `<span>&#128276;</span> Chime: ${appState.breathChimes ? 'On' : 'Off'}`;
     }
+
 
     function toggleBreathingRun() {
       if (breathRunning) stopBreathing();
@@ -2737,18 +2851,29 @@
        9. PLAYER CONTROLS & FULL-SCREEN MINIMAL MODE
        ========================================================= */
     function openFullPlayer() {
+      playerActiveScene = (AudioEngine.currentTrack && AudioEngine.currentTrack.scene)
+        ? AudioEngine.currentTrack.scene
+        : appState.activeScene;
+      applyBreathSceneTheme(playerActiveScene);
       document.body.classList.add('player-open');
-      document.getElementById('full-player').classList.add('open');
-      document.getElementById('full-player').classList.remove('minimal-hidden');
+      const fp = document.getElementById('full-player');
+      fp.classList.add('open');
+      fp.classList.remove('minimal-hidden');
       document.getElementById('scene-scrim').style.opacity = '0.18';
     }
 
     function closeFullPlayer(event) {
       if (event) event.stopPropagation();
+      if (breathRunning) stopBreathing();
+      const fp = document.getElementById('full-player');
+      fp.classList.remove('open', 'breathing-open');
+      const bBtn = document.getElementById('player-breath-btn');
+      if (bBtn) bBtn.classList.remove('bg-white/25', 'border-white/40');
       document.body.classList.remove('player-open');
-      document.getElementById('full-player').classList.remove('open');
       document.getElementById('scene-scrim').style.opacity = '1';
+      playerActiveScene = null;
     }
+
 
     function toggleMinimalPlayerChrome(event) {
       if (event.target.closest('button') || event.target.closest('input')) return;
@@ -2764,11 +2889,14 @@
       if (AudioEngine.mode === 'imported') {
         const el = document.getElementById('imported-audio-player');
         if (el.paused) {
+          el.volume = appState.masterVolume;
           el.play().catch(() => {});
           AudioEngine.isPlaying = true;
+          resumeSleepTimer();
         } else {
           el.pause();
           AudioEngine.isPlaying = false;
+          pauseSleepTimer();
         }
         updatePlayerUI();
         return;
@@ -2784,14 +2912,21 @@
         AudioEngine.isPlaying = false;
         AudioEngine.setAnchorPlaying(false);
         AudioEngine.flushSessionMinutes();
+        pauseSleepTimer();
       } else {
+        if (AudioEngine.masterGain) {
+          AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
+          AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
+        }
         AudioEngine.ctx.resume().catch(() => {});
         AudioEngine.isPlaying = true;
         AudioEngine.setAnchorPlaying(true);
         AudioEngine.ensureSessionTracking();
+        resumeSleepTimer();
       }
       updatePlayerUI();
     }
+
 
     function stopAllAudio() {
       AudioEngine.stopAllSynth(false); // keeps your Mixer sliders intact!
@@ -2834,10 +2969,17 @@
       const mini = document.getElementById('mini-player');
       const track = AudioEngine.currentTrack;
 
+      const playSvg = AudioEngine.isPlaying
+        ? '<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+      document.getElementById('mini-play-icon').innerHTML = playSvg;
+      document.getElementById('full-play-icon').innerHTML = playSvg;
+
       if (!track) {
         mini.classList.remove('visible');
         return;
       }
+
 
       mini.classList.add('visible');
       document.getElementById('mini-art').innerHTML = track.icon || '&#10024;';
@@ -3267,11 +3409,98 @@
       renderSleepGrid();
     }
 
-    function renderGreeting() {
-      const h = new Date().getHours();
-      const g = h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
-      document.getElementById('greeting-text').textContent = g;
+    const OFFLINE_QUOTES = [
+      "Quiet the mind, and the soul will speak.",
+      "You do not have to control your thoughts—just stop letting them control you.",
+      "Within you, there is a stillness and a sanctuary to which you can retreat at any time.",
+      "Breathe in calm, breathe out tension. Right now, nothing else is required.",
+      "Almost everything will work again if you unplug it for a few minutes—including you.",
+      "Peace comes from within. Do not seek it without.",
+      "Rest is not a reward for finishing everything; it is how you stay whole.",
+      "Slow down. Notice the weight of your shoulders dropping.",
+      "You are allowed to be both a work in progress and completely at peace tonight.",
+      "The present moment is the only place where peace actually lives.",
+      "Let today be enough. Tomorrow can carry its own weight.",
+      "Feelings come and go like clouds in a windy sky. Conscious breathing is your anchor.",
+      "Soften your jaw, unclench your hands, and take one unhurried breath.",
+      "Silence is not empty; it is full of answers.",
+      "When you let go of rushing, you arrive right where you need to be.",
+      "Your nervous system deserves gentleness as much as your goals deserve effort.",
+      "Even a five-minute pause can change the entire rhythm of a day.",
+      "Nothing in nature blooms all year—give yourself permission to rest.",
+      "Worry pretends to be necessary, yet peace is far more powerful.",
+      "Every exhale is a quiet invitation to start fresh.",
+      "Be where your feet are. This moment is safe.",
+      "Stillness is where clarity quietly gathers.",
+      "You have survived 100% of your hardest days. Tonight, let yourself unwind.",
+      "A calm mind brings inner strength and quiet confidence.",
+      "Drop the story of what should have happened and breathe into what is.",
+      "Gentle consistency beats frantic perfection every single time.",
+      "Listen to the quiet spaces between sounds.",
+      "Sleep is the gentlest meditation of all.",
+      "Kindness toward yourself is the fastest path out of stress.",
+      "Let your thoughts drift past like leaves on a slow stream.",
+      "You don't need to figure out the whole staircase—just rest tonight.",
+      "Tension is who you think you should be. Relaxation is who you are.",
+      "One slow breath can interrupt an entire spiral of stress.",
+      "Give your mind the same quiet grace you would give a tired friend.",
+      "Not every thought deserves your belief or your energy.",
+      "Tonight, trade urgency for stillness.",
+      "The sky does not fight the storm; it simply holds space until it passes.",
+      "Calm is a superpower you can practice anytime.",
+      "Step out of the noise and back into your own breath.",
+      "Small moments of quiet add up to a deeply peaceful life.",
+      "Release what you cannot fix tonight. It will wait.",
+      "Ease is not laziness—it is alignment.",
+      "Let the dark sky remind you how vast and unhurried the universe is.",
+      "Inhale stillness. Exhale the weight of the day.",
+      "You are right on time. Take a breath and let go."
+    ];
+
+    function getHolidayOrBirthday(now) {
+      const m = now.getMonth() + 1; // 1..12
+      const d = now.getDate();
+      // Birthday (April 26)
+      if (m === 4 && d === 26) return { label: 'Happy Birthday!', headline: 'Wishing You a Peaceful Year' };
+      if (m === 1 && d === 1) return { label: 'Happy New Year', headline: 'Fresh Start, Quiet Mind' };
+      if (m === 2 && d === 14) return { label: "Happy Valentine's Day", headline: 'Warmth & Gentle Rest' };
+      if (m === 3 && d === 17) return { label: "Happy St. Patrick's Day", headline: 'Good Fortune & Calm' };
+      if (m === 4 && d === 22) return { label: 'Happy Earth Day', headline: 'Grounded in Nature' };
+      if (m === 6 && d === 21) return { label: 'Summer Solstice', headline: 'Long Light, Deep Rest' };
+      if (m === 7 && d === 4) return { label: 'Happy 4th of July', headline: 'Peaceful Summer Night' };
+      if (m === 10 && d === 31) return { label: 'Happy Halloween', headline: 'Cozy Autumn Stillness' };
+      if (m === 12 && d === 21) return { label: 'Winter Solstice', headline: 'Cozy Longest Night' };
+      if (m === 12 && d === 24) return { label: 'Christmas Eve', headline: 'Silent Night, Deep Peace' };
+      if (m === 12 && d === 25) return { label: 'Merry Christmas', headline: 'Warmth, Joy & Stillness' };
+      if (m === 12 && d === 31) return { label: "New Year's Eve", headline: 'Reflect & Unwind' };
+      // US Thanksgiving (4th Thursday of November)
+      if (m === 11 && now.getDay() === 4 && d >= 22 && d <= 28) {
+        return { label: 'Happy Thanksgiving', headline: 'Gratitude & Quiet Rest' };
+      }
+      return null;
     }
+
+    function renderGreeting() {
+      const now = new Date();
+      const h = now.getHours();
+      const special = getHolidayOrBirthday(now);
+      const timeLabel = h < 5 ? 'Late Night Calm' : h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
+
+      document.getElementById('greeting-text').textContent = special ? special.label : timeLabel;
+      const headEl = document.getElementById('greeting-headline');
+      if (headEl) headEl.textContent = special ? special.headline : 'Unwind Offline';
+
+      // Pick a non-repeating quote instantly (0ms delay)
+      const quoteEl = document.getElementById('daily-quote-text');
+      if (quoteEl) {
+        const lastIdx = parseInt(localStorage.getItem('serene_last_quote_idx') || '-1', 10);
+        let idx = Math.floor(Math.random() * OFFLINE_QUOTES.length);
+        if (idx === lastIdx) idx = (idx + 1) % OFFLINE_QUOTES.length;
+        localStorage.setItem('serene_last_quote_idx', String(idx));
+        quoteEl.textContent = `"${OFFLINE_QUOTES[idx]}"`;
+      }
+    }
+
 
     function renderHomeWorlds() {
       const worlds = SOUNDSCAPE_PRESETS.filter(p => p.category === 'worlds').slice(0, 4);
@@ -3555,10 +3784,9 @@
       renderSleepGrid();
       renderImportedAudio();
       renderStats();
-      renderBreathingVisibility();
       selectBreathPreset(appState.breathPreset);
       document.getElementById('breath-cue-btn').innerHTML =
-        `<span>&#128276;</span> Chime Cues: ${appState.breathChimes ? 'On' : 'Off'}`;
+        `<span>&#128276;</span> Chime: ${appState.breathChimes ? 'On' : 'Off'}`;
     }
 
     /* Imported Audio Progress Ticker */
