@@ -2348,7 +2348,7 @@
         return src;
       },
 
-            /* Decodes & caches a real MP3/M4A/WAV from IndexedDB or GitHub sounds/ folder */
+      /* Decodes & caches real MP3/M4A/WAVs (with auto offline IndexedDB caching & smooth loop edges) */
       async getSampleBuffer(id) {
         if (this.sampleBuffers[id]) return this.sampleBuffers[id];
         try {
@@ -2358,13 +2358,37 @@
             if (!blob) return null;
             arrayBuf = await blob.arrayBuffer();
           } else if (GITHUB_AUDIO_FILES[id]) {
-            const res = await fetch(GITHUB_AUDIO_FILES[id]);
-            if (!res.ok) return null;
-            arrayBuf = await res.arrayBuffer();
+            const cacheKey = 'gh_' + id;
+            try {
+              const res = await fetch(GITHUB_AUDIO_FILES[id]);
+              if (res.ok) {
+                const blob = await res.blob();
+                idbPutBlob(cacheKey, blob).catch(() => {}); // save offline copy automatically
+                arrayBuf = await blob.arrayBuffer();
+              }
+            } catch (_) {}
+            // Offline fallback: load previously cached GitHub MP3 from IndexedDB
+            if (!arrayBuf) {
+              const cachedBlob = await idbGetBlob(cacheKey);
+              if (!cachedBlob) return null;
+              arrayBuf = await cachedBlob.arrayBuffer();
+            }
           } else {
             return null;
           }
+
           const decoded = await this.ctx.decodeAudioData(arrayBuf);
+          // Apply a tiny 0.08s edge crossfade so looped MP3s never click at the seam
+          const fade = Math.min(Math.floor(decoded.sampleRate * 0.08), Math.floor(decoded.length / 4));
+          if (fade > 0 && decoded.length > decoded.sampleRate * 2) {
+            for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+              const data = decoded.getChannelData(ch);
+              for (let i = 0; i < fade; i++) {
+                const t = i / fade;
+                data[decoded.length - fade + i] = data[decoded.length - fade + i] * (1 - t) + data[i] * t;
+              }
+            }
+          }
           this.sampleBuffers[id] = decoded;
           return decoded;
         } catch (err) {
@@ -2372,6 +2396,7 @@
           return null;
         }
       },
+
 
       /* Creates a real-audio or procedural node graph for each mixer sound */
       startChannel(id, volume) {
@@ -5319,10 +5344,17 @@
       });
     }
 
-    async function base64ToBlob(dataUrl) {
-      const res = await fetch(dataUrl);
-      return await res.blob();
+        function base64ToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'audio/mpeg';
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
     }
+
 
     async function exportBackupJSON() {
       const btn = document.getElementById('btn-export-json');
@@ -5403,15 +5435,26 @@
         }
         appState = { ...appState, ...data.state };
 
+                let restoredAudioCount = 0;
         if (data.bundledAudio) {
           for (const [id, dataUrl] of Object.entries(data.bundledAudio)) {
-            const blob = await base64ToBlob(dataUrl);
-            await idbPutBlob(id, blob);
+            if (typeof dataUrl === 'string' && dataUrl.includes(',')) {
+              const blob = base64ToBlob(dataUrl);
+              await idbPutBlob(id, blob);
+              restoredAudioCount++;
+            }
           }
         }
         saveState();
         renderAll();
-        showToast('Backup restored successfully!');
+        if (appState.importedMeta.length > 0 && restoredAudioCount === 0) {
+          showToast('Restored settings (backup had no bundled audio)', 'rose');
+        } else if (restoredAudioCount > 0) {
+          showToast(`Restored backup + ${restoredAudioCount} audio file(s)!`);
+        } else {
+          showToast('Backup restored successfully!');
+        }
+
       } catch (err) {
         console.error(err);
         showToast('Failed to read backup JSON', 'rose');
