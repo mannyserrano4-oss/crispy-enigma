@@ -360,19 +360,14 @@
       transform: scale(0.97);
     }
 
-    /* EMDR Bilateral Visual Drift Indicator */
-    @keyframes bilateralGlide {
-      0%, 100% { left: 10%; }
-      50% { left: 90%; }
-    }
+    /* EMDR Bilateral Visual Drift Indicator (Synced Live to Audio LFO) */
     #bilateral-visual-dot {
       left: 50%;
       transform: translate(-50%, -50%);
-      transition: left 0.4s var(--ease-out-expo), opacity 0.3s ease;
+      transition: opacity 0.3s ease;
+      will-change: left;
     }
-    #bilateral-visual-dot.gliding {
-      animation: bilateralGlide var(--shift-dur, 8s) ease-in-out infinite;
-    }
+
 
     /* Mini Player Bar */
     #mini-player {
@@ -2427,9 +2422,8 @@
             hzState: { enabled: false, mode: 'binaural', binauralHz: 4, carrierHz: 160, pureHz: 432, volume: 0.28 },
       hzNodes: null,
       bilateralState: { enabled: false, secPerSide: 4.0, depth: 0.75 },
-      bilateralPanner: null,
-      bilateralLfo: null,
-      bilateralDepthGain: null,
+      bilateralNodes: null,
+
 
       generativeOn: false,   // currently playing generative state
 
@@ -2459,16 +2453,29 @@
           limiter.ratio.value = 8;
           limiter.attack.value = 0.005;
           limiter.release.value = 0.15;
-          if (typeof this.ctx.createStereoPanner === 'function') {
-            this.bilateralPanner = this.ctx.createStereoPanner();
-            this.bilateralPanner.pan.value = 0;
-            this.masterGain.connect(this.bilateralPanner);
-            this.bilateralPanner.connect(limiter);
-          } else {
-            this.masterGain.connect(limiter);
-          }
+          // Stutter-free Dual-Channel Stereo Balance (100% transparent when Shift is Off)
+          const splitter = this.ctx.createChannelSplitter(2);
+          const gainL = this.ctx.createGain();
+          const gainR = this.ctx.createGain();
+          const merger = this.ctx.createChannelMerger(2);
+          gainL.gain.value = 1.0;
+          gainR.gain.value = 1.0;
+
+          this.masterGain.connect(splitter);
+          splitter.connect(gainL, 0);
+          splitter.connect(gainR, 1);
+          gainL.connect(merger, 0, 0);
+          gainR.connect(merger, 0, 1);
+          merger.connect(limiter);
           limiter.connect(this.ctx.destination);
+
+          this.bilateralNodes = {
+            gainL, gainR,
+            lfo: null, depthL: null, depthR: null,
+            analyser: null, analyserBuf: null
+          };
           if (this.bilateralState.enabled) this.applyBilateralAudio();
+
 
                    this.buildNoiseBuffers();
           this.prepareIosAnchor();
@@ -4186,42 +4193,69 @@
         }, 320);
       },
 
-      /* [CTRL+F: BILATERAL_SHIFT_ENGINE] EMDR-Inspired Smooth L↔R Panning */
+      /* [CTRL+F: BILATERAL_SHIFT_ENGINE] Stutter-Free Dual-Gain L↔R Balance + Live LFO Tap */
       applyBilateralAudio() {
-        if (!this.ctx || !this.bilateralPanner) return;
+        if (!this.ctx || !this.bilateralNodes) return;
+        const bn = this.bilateralNodes;
         const now = this.ctx.currentTime;
         const freq = 1 / (this.bilateralState.secPerSide * 2);
 
         if (this.bilateralState.enabled) {
-          if (!this.bilateralLfo) {
-            this.bilateralLfo = this.ctx.createOscillator();
-            this.bilateralLfo.type = 'sine';
-            this.bilateralLfo.frequency.setValueAtTime(freq, now);
-            this.bilateralDepthGain = this.ctx.createGain();
-            this.bilateralDepthGain.gain.setValueAtTime(0.0001, now);
-            this.bilateralLfo.connect(this.bilateralDepthGain);
-            this.bilateralDepthGain.connect(this.bilateralPanner.pan);
-            this.bilateralLfo.start(now);
+          if (!bn.lfo) {
+            bn.lfo = this.ctx.createOscillator();
+            bn.lfo.type = 'sine';
+            bn.lfo.frequency.setValueAtTime(freq, now);
+
+            bn.depthL = this.ctx.createGain();
+            bn.depthR = this.ctx.createGain();
+            bn.depthL.gain.setValueAtTime(0, now);
+            bn.depthR.gain.setValueAtTime(0, now);
+
+            bn.lfo.connect(bn.depthL);
+            bn.lfo.connect(bn.depthR);
+            bn.depthL.connect(bn.gainL.gain);
+            bn.depthR.connect(bn.gainR.gain);
+
+            // Tap exact LFO waveform for sample-accurate visual dot sync
+            bn.analyser = this.ctx.createAnalyser();
+            bn.analyser.fftSize = 32;
+            bn.analyserBuf = new Uint8Array(bn.analyser.fftSize);
+            const silentSink = this.ctx.createGain();
+            silentSink.gain.value = 0;
+            bn.lfo.connect(bn.analyser);
+            bn.analyser.connect(silentSink);
+            silentSink.connect(this.ctx.destination);
+
+            bn.lfo.start(now);
           }
-          this.bilateralLfo.frequency.setTargetAtTime(freq, now, 0.2);
-          this.bilateralDepthGain.gain.setTargetAtTime(this.bilateralState.depth, now, 0.35);
+
+          // Smooth balance: never exceeds 1.0, never hits harsh digital silence
+          const swing = this.bilateralState.depth * 0.45;
+          const base = 1.0 - swing;
+          bn.lfo.frequency.setTargetAtTime(freq, now, 0.25);
+          bn.gainL.gain.setTargetAtTime(base, now, 0.3);
+          bn.gainR.gain.setTargetAtTime(base, now, 0.3);
+          bn.depthL.gain.setTargetAtTime(-swing, now, 0.3); // LFO -1 => loud Left
+          bn.depthR.gain.setTargetAtTime(swing, now, 0.3);  // LFO +1 => loud Right
         } else {
-          if (this.bilateralDepthGain) {
-            this.bilateralDepthGain.gain.setTargetAtTime(0, now, 0.25);
-          }
-          this.bilateralPanner.pan.setTargetAtTime(0, now, 0.25);
+          bn.gainL.gain.setTargetAtTime(1.0, now, 0.25);
+          bn.gainR.gain.setTargetAtTime(1.0, now, 0.25);
+          if (bn.depthL) bn.depthL.gain.setTargetAtTime(0, now, 0.25);
+          if (bn.depthR) bn.depthR.gain.setTargetAtTime(0, now, 0.25);
         }
       },
 
       stopBilateralAudio(clearEnabled = true) {
         if (clearEnabled) this.bilateralState.enabled = false;
-        if (!this.ctx || !this.bilateralPanner) return;
+        if (!this.ctx || !this.bilateralNodes) return;
+        const bn = this.bilateralNodes;
         const now = this.ctx.currentTime;
-        if (this.bilateralDepthGain) {
-          this.bilateralDepthGain.gain.setTargetAtTime(0, now, 0.2);
-        }
-        this.bilateralPanner.pan.setTargetAtTime(0, now, 0.2);
+        bn.gainL.gain.setTargetAtTime(1.0, now, 0.2);
+        bn.gainR.gain.setTargetAtTime(1.0, now, 0.2);
+        if (bn.depthL) bn.depthL.gain.setTargetAtTime(0, now, 0.2);
+        if (bn.depthR) bn.depthR.gain.setTargetAtTime(0, now, 0.2);
       },
+
 
 
       /* Play a Preset Soundscape or Saved Custom Mix (keeps your Mixer sliders untouched!) */
@@ -5446,6 +5480,8 @@
       if (!el) return;
       el.classList.add('open');
       syncModalBodyLock();
+      if (id === 'modal-bilateral' && AudioEngine.bilateralState.enabled) startBilateralVisualLoop();
+
       if (autoAccordionId) {
         setTimeout(() => {
           const item = document.getElementById(autoAccordionId);
@@ -5776,11 +5812,12 @@
 
       const dot = document.getElementById('bilateral-visual-dot');
       if (dot) {
-        dot.style.setProperty('--shift-dur', `${(s.secPerSide * 2).toFixed(1)}s`);
-        dot.classList.toggle('gliding', on);
         dot.classList.toggle('opacity-100', on);
         dot.classList.toggle('opacity-45', !on);
+        if (!on) dot.style.left = '50%';
       }
+      if (on) startBilateralVisualLoop();
+
 
       const spSl = document.getElementById('bilateral-speed-slider');
       const dpSl = document.getElementById('bilateral-depth-slider');
@@ -5795,6 +5832,30 @@
         pBtn.classList.toggle('border-sky-300/50', on);
       }
     }
+
+    let bilateralDotRaf = null;
+    function startBilateralVisualLoop() {
+      if (bilateralDotRaf) return;
+      const tick = () => {
+        const modal = document.getElementById('modal-bilateral');
+        const dot = document.getElementById('bilateral-visual-dot');
+        const bn = AudioEngine.bilateralNodes;
+        if (!AudioEngine.bilateralState.enabled || !modal || !modal.classList.contains('open')) {
+          bilateralDotRaf = null;
+          if (dot && !AudioEngine.bilateralState.enabled) dot.style.left = '50%';
+          return;
+        }
+        if (dot && bn && bn.analyser && bn.analyserBuf && AudioEngine.isPlaying) {
+          bn.analyser.getByteTimeDomainData(bn.analyserBuf);
+          const lfoVal = (bn.analyserBuf[0] - 128) / 128; // -1 (Left) .. 0 (Center) .. +1 (Right)
+          const pct = 50 + lfoVal * AudioEngine.bilateralState.depth * 42;
+          dot.style.left = `${Math.max(8, Math.min(92, pct)).toFixed(2)}%`;
+        }
+        bilateralDotRaf = requestAnimationFrame(tick);
+      };
+      bilateralDotRaf = requestAnimationFrame(tick);
+    }
+
 
 
     /* Hz & Binaural UI Controls */
