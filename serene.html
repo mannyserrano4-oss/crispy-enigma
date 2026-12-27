@@ -4747,10 +4747,93 @@
       w: 0,
       h: 0,
       particles: [],
+      touchEffects: [],
       t: 0,
       lastFrameTs: 0,
       cachedSkyKey: '',
       cachedSkyGrad: null,
+
+      spawnTouch(x, y, isDrag = false) {
+        const sceneId = playerActiveScene || appState.activeScene;
+        const sc = getAllScenes().find(s => s.id === sceneId) || SCENES[0];
+        const c1 = (sc.orb && sc.orb[0]) ? sc.orb[0] : '#a5b4fc';
+        const c2 = (sc.orb && sc.orb[1]) ? sc.orb[1] : '#c084fc';
+
+        // Soft expanding ripple on tap or periodic intervals during drag
+        if (!isDrag || Math.random() < 0.32) {
+          this.touchEffects.push({
+            type: 'ripple',
+            x, y,
+            r: isDrag ? 4 : 8,
+            maxR: isDrag ? (46 + Math.random() * 28) : (68 + Math.random() * 28),
+            alpha: isDrag ? 0.34 : 0.48,
+            color: c1
+          });
+        }
+
+        // Gentle drifting stardust / ember / firefly motes
+        const moteCount = isDrag ? 2 : 4;
+        for (let i = 0; i < moteCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 0.25 + Math.random() * 0.75;
+          this.touchEffects.push({
+            type: 'mote',
+            x: x + (Math.random() - 0.5) * 14,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.35,
+            r: 1.4 + Math.random() * 2.4,
+            alpha: 0.72,
+            decay: 0.014 + Math.random() * 0.01,
+            color: i % 2 === 0 ? c1 : c2
+          });
+        }
+
+        // Keep particle count capped for silky-smooth battery-friendly rendering
+        if (this.touchEffects.length > 72) {
+          this.touchEffects.splice(0, this.touchEffects.length - 72);
+        }
+      },
+
+      drawTouchEffects() {
+        if (!this.touchEffects.length) return;
+        const ctx = this.ctx;
+        ctx.save();
+        for (let i = this.touchEffects.length - 1; i >= 0; i--) {
+          const e = this.touchEffects[i];
+          if (e.type === 'ripple') {
+            e.r += (e.maxR - e.r) * 0.08 + 0.65;
+            e.alpha *= 0.935;
+            if (e.alpha < 0.015 || e.r >= e.maxR) {
+              this.touchEffects.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = Math.max(0, e.alpha);
+            ctx.strokeStyle = e.color;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, Math.max(1, e.r), 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            e.x += e.vx;
+            e.y += e.vy;
+            e.vx *= 0.985;
+            e.vy *= 0.985;
+            e.alpha -= e.decay;
+            if (e.alpha <= 0.015) {
+              this.touchEffects.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = Math.max(0, e.alpha);
+            ctx.fillStyle = e.color;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, Math.max(0.5, e.r), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      },
+
 
       init() {
         this.canvas = document.getElementById('ambient-scene-canvas');
@@ -4993,8 +5076,10 @@
         const customSc = getAllScenes().find(s => s.id === scene && s.recipe);
         if (customSc) {
           this.drawCustomRecipe(customSc.recipe);
+          this.drawTouchEffects();
           return;
         }
+
 
 
 
@@ -5411,8 +5496,11 @@
             ctx.beginPath(); ctx.arc(p.x * w, p.y * h * 0.65, p.r * 0.85, 0, Math.PI * 2); ctx.fill();
           }
         });
+
+        this.drawTouchEffects();
       }
     };
+
 
     /* =========================================================
        7. BREATHING EXERCISES ENGINE (Optional / Toggleable)
@@ -5777,28 +5865,71 @@
       showToast('Only one track in this group');
     }
 
+    let lastZenDragTs = 0;
+
     function initPlayerSwipe() {
       if (playerSwipeBound) return;
       playerSwipeBound = true;
       const fp = document.getElementById('full-player');
       let startX = 0, startY = 0, ignore = false;
+
+      // 1. Horizontal Track Swipe (Active only when controls are visible)
       fp.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1 || e.target.closest('input') || fp.classList.contains('breathing-open')) {
+        if (
+          e.touches.length !== 1 ||
+          e.target.closest('input') ||
+          fp.classList.contains('breathing-open') ||
+          fp.classList.contains('minimal-hidden')
+        ) {
           ignore = true; return;
         }
         ignore = false;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
       }, { passive: true });
+
       fp.addEventListener('touchend', (e) => {
         if (ignore || !e.changedTouches.length) return;
         const dx = e.changedTouches[0].clientX - startX;
         const dy = e.changedTouches[0].clientY - startY;
         if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          lastZenDragTs = Date.now();
           stepPlayerTrack(dx < 0 ? 1 : -1);
         }
       }, { passive: true });
+
+      // 2. Interactive Calm Touch Canvas (Active when controls are hidden)
+      let zenActive = false, zenMoved = false, zenStartX = 0, zenStartY = 0, lastSpawnTs = 0;
+      fp.addEventListener('pointerdown', (e) => {
+        if (!fp.classList.contains('minimal-hidden') || fp.classList.contains('breathing-open')) return;
+        zenActive = true;
+        zenMoved = false;
+        zenStartX = e.clientX;
+        zenStartY = e.clientY;
+        lastSpawnTs = performance.now();
+        SceneCanvas.spawnTouch(e.clientX, e.clientY, false);
+      }, { passive: true });
+
+      fp.addEventListener('pointermove', (e) => {
+        if (!zenActive) return;
+        const dist = Math.hypot(e.clientX - zenStartX, e.clientY - zenStartY);
+        if (dist > 10) zenMoved = true;
+        const now = performance.now();
+        if (now - lastSpawnTs >= 36) {
+          lastSpawnTs = now;
+          SceneCanvas.spawnTouch(e.clientX, e.clientY, true);
+        }
+      }, { passive: true });
+
+      const endZenTouch = () => {
+        if (zenActive && zenMoved) lastZenDragTs = Date.now();
+        zenActive = false;
+        zenMoved = false;
+      };
+      fp.addEventListener('pointerup', endZenTouch, { passive: true });
+      fp.addEventListener('pointercancel', endZenTouch, { passive: true });
     }
+
 
     function openFullPlayer() {
       initPlayerSwipe();
@@ -5831,9 +5962,19 @@
 
 
     function toggleMinimalPlayerChrome(event) {
+      if (Date.now() - lastZenDragTs < 350) return;
       if (event.target.closest('button') || event.target.closest('input')) return;
-      document.getElementById('full-player').classList.toggle('minimal-hidden');
+      const fp = document.getElementById('full-player');
+      const nowHidden = fp.classList.toggle('minimal-hidden');
+      if (nowHidden) {
+        if (typeof event.clientX === 'number') SceneCanvas.spawnTouch(event.clientX, event.clientY, false);
+        if (!localStorage.getItem('serene_zen_hint_shown')) {
+          localStorage.setItem('serene_zen_hint_shown', '1');
+          showToast('Zen Canvas: Drag to ripple • Tap to show controls');
+        }
+      }
     }
+
 
     function openModalFromPlayer(event, id) {
       event.stopPropagation();
