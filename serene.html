@@ -616,6 +616,23 @@
           </button>
         </div>
 
+        <!-- Cozy Warmth & Pillow Muffle Sculptor Card inside Mixer -->
+        <div class="rounded-2xl glass p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/30 to-rose-500/25 border border-white/10 flex items-center justify-center text-amber-100 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-white truncate">Cozy Warmth &amp; Pillow Muffle</p>
+              <p id="mixer-sculptor-summary" class="text-xs text-indigo-200/70 truncate">Crisp &bull; Bass Boost Off</p>
+            </div>
+          </div>
+          <button onclick="openModal('modal-sculptor')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white tap-card">
+            Sculpt
+          </button>
+        </div>
+
+
         <!-- Mixer Channel Grid -->
         <div id="mixer-channels" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
@@ -898,24 +915,30 @@
         </button>
       </div>
 
-      <!-- Secondary Utility Row (Sleep Timer / Bedroom Night Dimmer / Stop) -->
-      <div class="flex items-center justify-center gap-3">
+      <!-- Secondary Utility Row (Timer / Tone Sculptor / Night Dimmer / Stop) -->
+      <div class="flex items-center justify-center gap-2">
         <button onclick="openModal('modal-timer')" aria-label="Sleep Timer"
-                class="h-10 px-4 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+                class="h-10 px-3.5 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
           <span>Timer</span>
         </button>
+        <button id="player-tone-btn" onclick="openModalFromPlayer(event, 'modal-sculptor')" aria-label="Audio Sculptor and Flow"
+                class="h-10 px-3.5 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16M9 8v0m6 8v0"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg>
+          <span id="player-tone-label">Tone</span>
+        </button>
         <button id="player-dimmer-btn" onclick="cycleNightDimmer(event)" aria-label="Bedroom Night Dimmer"
-                class="h-10 px-4 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                class="h-10 px-3.5 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
           <span id="player-dimmer-label">Dim</span>
         </button>
         <button onclick="stopAllAudio(); closeFullPlayer();" aria-label="Stop"
-                class="h-10 px-4 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
-          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                class="h-10 px-3.5 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 tap-card">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
           <span>Stop</span>
         </button>
       </div>
+
 
     </div>
   </div>
@@ -1659,6 +1682,69 @@
                 class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-sm font-semibold text-white shadow-xl shadow-indigo-950/50 tap-card">
           Start Session
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 7.9: AUDIO SCULPTOR (PILLOW MUFFLE, BASS BOOST & ENDLESS JOURNEY)
+       ========================================================= -->
+  <div id="modal-sculptor" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-sculptor')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Tone &amp; Endless Flow</h3>
+          <p class="text-xs text-indigo-200/70">Sculpt cozy warmth &amp; auto-crossfade long sessions</p>
+        </div>
+        <button onclick="closeModal('modal-sculptor')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.8rem + var(--safe-bottom));">
+        <!-- Pillow Muffle Filter -->
+        <div class="rounded-2xl bg-amber-500/12 border border-amber-400/25 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-white">Cozy Pillow Muffle</p>
+              <p id="sculptor-muffle-desc" class="text-xs text-amber-200/80 mt-0.5">Crisp &amp; open clarity</p>
+            </div>
+            <span id="sculptor-muffle-readout" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-black/30 text-amber-100 tabular-nums">0%</span>
+          </div>
+
+          <input type="range" id="sculptor-muffle-slider" min="0" max="100" step="1" value="0" oninput="setPillowMuffle(this.value)" />
+
+          <div class="grid grid-cols-3 gap-2 pt-0.5">
+            <button onclick="applyMufflePreset(0)" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-medium text-white tap-card">Crisp</button>
+            <button onclick="applyMufflePreset(45)" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-medium text-amber-100 tap-card">Window</button>
+            <button onclick="applyMufflePreset(82)" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-medium text-amber-100 tap-card">Blanket</button>
+          </div>
+        </div>
+
+        <!-- Speaker Warmth / Bass Boost Toggle -->
+        <div class="rounded-2xl bg-white/5 border border-white/10 px-4 py-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-white">Speaker Warmth (Bass Boost)</p>
+            <p class="text-xs text-indigo-200/70">Adds gentle low-end richness for iPhone speakers</p>
+          </div>
+          <button id="sculptor-bass-toggle" onclick="toggleBassBoost()" aria-label="Toggle Bass Boost"
+                  class="w-12 h-7 rounded-full bg-white/15 relative transition-colors duration-300 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300"></span>
+          </button>
+        </div>
+
+        <!-- Endless Journey Auto-Crossfade -->
+        <div class="rounded-2xl bg-indigo-500/12 border border-indigo-400/25 p-4 space-y-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Endless Journey (Auto-Crossfade)</p>
+            <p id="sculptor-endless-sub" class="text-xs text-indigo-200/75 mt-0.5">Off &bull; Stays on current soundscape</p>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="setEndlessJourney(0)" data-ej="0" class="ej-pill py-2 rounded-xl text-xs font-semibold bg-indigo-500 text-white transition">Off</button>
+            <button onclick="setEndlessJourney(15)" data-ej="15" class="ej-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">15m</button>
+            <button onclick="setEndlessJourney(30)" data-ej="30" class="ej-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">30m</button>
+            <button onclick="setEndlessJourney(45)" data-ej="45" class="ej-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">45m</button>
+          </div>
+          <p class="text-[11px] text-indigo-200/65 leading-relaxed">Smoothly fades into the next track in your active category so long work, reading, or sleep sessions gently evolve.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -2478,6 +2564,13 @@
       }
       if (!Array.isArray(appState.customScenes)) appState.customScenes = [];
       if (!Array.isArray(appState.aiQuotes)) appState.aiQuotes = [];
+      appState.sculptor = {
+        muffle: 0,
+        bassBoost: false,
+        endlessMins: 0,
+        ...(appState.sculptor || {})
+      };
+
       appState.moodPrefs = {
         output: 'speakers',
         hzOn: true,
@@ -2604,13 +2697,29 @@
           gainL.gain.value = 1.0;
           gainR.gain.value = 1.0;
 
+          // Cozy Warmth Sculptor (Bass Boost + Pillow Muffle — preserves stereo & binaural separation)
+          const bassFilter = this.ctx.createBiquadFilter();
+          bassFilter.type = 'lowshelf';
+          bassFilter.frequency.value = 130;
+          bassFilter.gain.value = 0;
+
+          const muffleFilter = this.ctx.createBiquadFilter();
+          muffleFilter.type = 'lowpass';
+          muffleFilter.frequency.value = 18000;
+          muffleFilter.Q.value = 0.7;
+
           this.masterGain.connect(splitter);
           splitter.connect(gainL, 0);
           splitter.connect(gainR, 1);
           gainL.connect(merger, 0, 0);
           gainR.connect(merger, 0, 1);
-          merger.connect(limiter);
+          merger.connect(bassFilter);
+          bassFilter.connect(muffleFilter);
+          muffleFilter.connect(limiter);
           limiter.connect(this.ctx.destination);
+
+          this.sculptorNodes = { bassFilter, muffleFilter };
+          this.applySculptorAudio();
 
           this.bilateralNodes = {
             gainL, gainR,
@@ -2618,6 +2727,7 @@
             analyser: null, analyserBuf: null
           };
           if (this.bilateralState.enabled) this.applyBilateralAudio();
+
 
 
                    this.buildNoiseBuffers();
@@ -4399,6 +4509,19 @@
         if (bn.depthR) bn.depthR.gain.setTargetAtTime(0, now, 0.2);
       },
 
+      /* [CTRL+F: AUDIO_SCULPTOR_ENGINE] Smooth Logarithmic Pillow Muffle + Speaker Warmth */
+      applySculptorAudio() {
+        if (!this.ctx || !this.sculptorNodes) return;
+        const sc = appState.sculptor || { muffle: 0, bassBoost: false };
+        const now = this.ctx.currentTime;
+        const mufflePct = Math.max(0, Math.min(100, Number(sc.muffle) || 0));
+        // Logarithmic sweep: 18,000 Hz (Crisp) -> 3,300 Hz (Window) -> 814 Hz (Blanket) -> 420 Hz (Deep Pillow)
+        const cutoff = 18000 * Math.pow(420 / 18000, mufflePct / 100);
+        this.sculptorNodes.muffleFilter.frequency.setTargetAtTime(cutoff, now, 0.12);
+        this.sculptorNodes.bassFilter.gain.setTargetAtTime(sc.bassBoost ? 4.8 : 0, now, 0.12);
+      },
+
+
 
 
       /* Play a Preset Soundscape or Saved Custom Mix (keeps your Mixer sliders untouched!) */
@@ -4439,11 +4562,12 @@
           applyBreathSceneTheme(playerActiveScene);
         }
 
-                this.fadeInMaster(2.5);
+        this.fadeInMaster(2.5);
         this.setAnchorPlaying(true);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
         recordRecent(preset.id);
+        scheduleEndlessJourney();
 
         syncMixerUI();
         updatePlayerUI();
@@ -4869,12 +4993,16 @@
         requestAnimationFrame((nextTs) => this.loop(nextTs));
         // Pause rendering completely when screen is locked or app is backgrounded
         if (document.hidden) return;
-        // Smooth 30fps cap cuts iPhone GPU/CPU load in half with zero visual jitter
-        if (ts - this.lastFrameTs < 32) return;
+        // Dynamically unlock 60fps while dragging Zen Touch ripples, 30fps when idle
+        const highFps = ts < (window._zenBoostUntil || 0);
+        const minFrameMs = highFps ? 15 : 32;
+        if (ts - this.lastFrameTs < minFrameMs) return;
+        const dtScale = this.lastFrameTs ? Math.min(2, (ts - this.lastFrameTs) / 33.3) : 1;
         this.lastFrameTs = ts;
-        this.t += 0.024;
+        this.t += 0.024 * dtScale;
         this.draw(playerActiveScene || appState.activeScene);
       },
+
 
             drawCustomRecipe(r) {
         const { ctx, w, h, t } = this;
@@ -6024,6 +6152,7 @@
 
 
     function stopAllAudio() {
+      clearEndlessJourney();
       AudioEngine.stopAllSynth(false); // keeps your Mixer sliders intact!
       AudioEngine.stopHz(true);
       AudioEngine.stopBilateralAudio(true);
@@ -6040,6 +6169,129 @@
       syncMixerUI();
       updatePlayerUI();
     }
+
+    /* =========================================================
+       AUDIO SCULPTOR & ENDLESS JOURNEY CONTROLS
+       ========================================================= */
+    let endlessJourneyTimer = null;
+
+    function getMuffleLabel(pct) {
+      if (pct <= 5) return 'Crisp & open clarity';
+      if (pct < 35) return 'Soft room warmth';
+      if (pct < 68) return 'Behind closed windows';
+      return 'Under a heavy blanket';
+    }
+
+    function setPillowMuffle(val) {
+      appState.sculptor.muffle = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      saveState();
+      AudioEngine.applySculptorAudio();
+      syncSculptorUI();
+    }
+
+    function applyMufflePreset(val) {
+      setPillowMuffle(val);
+      showToast(`Tone: ${getMuffleLabel(val)}`);
+    }
+
+    function toggleBassBoost() {
+      appState.sculptor.bassBoost = !appState.sculptor.bassBoost;
+      saveState();
+      AudioEngine.applySculptorAudio();
+      syncSculptorUI();
+      showToast(appState.sculptor.bassBoost ? 'Speaker Warmth: On' : 'Speaker Warmth: Off');
+    }
+
+    function setEndlessJourney(mins) {
+      appState.sculptor.endlessMins = parseInt(mins, 10) || 0;
+      saveState();
+      syncSculptorUI();
+      if (appState.sculptor.endlessMins > 0) {
+        if (AudioEngine.isPlaying) scheduleEndlessJourney();
+        showToast(`Endless Journey: crossfade every ${appState.sculptor.endlessMins}m`);
+      } else {
+        clearEndlessJourney();
+        showToast('Endless Journey: Off');
+      }
+    }
+
+    function clearEndlessJourney() {
+      if (endlessJourneyTimer) {
+        clearTimeout(endlessJourneyTimer);
+        endlessJourneyTimer = null;
+      }
+    }
+
+    function scheduleEndlessJourney() {
+      clearEndlessJourney();
+      const mins = (appState.sculptor && appState.sculptor.endlessMins) || 0;
+      if (mins <= 0 || !AudioEngine.isPlaying || AudioEngine.mode !== 'synth') return;
+
+      endlessJourneyTimer = setTimeout(() => {
+        if (!AudioEngine.isPlaying || AudioEngine.mode !== 'synth') return;
+        const cur = AudioEngine.currentTrack;
+        if (!cur) return;
+        // Gently fade down over 2.2s before crossfading into the next track
+        if (AudioEngine.ctx && AudioEngine.masterGain) {
+          const now = AudioEngine.ctx.currentTime;
+          AudioEngine.masterGain.gain.cancelScheduledValues(now);
+          AudioEngine.masterGain.gain.setValueAtTime(AudioEngine.masterGain.gain.value, now);
+          AudioEngine.masterGain.gain.linearRampToValueAtTime(0.001, now + 2.2);
+        }
+        setTimeout(() => {
+          if (!AudioEngine.isPlaying) return;
+          stepPlayerTrack(1);
+        }, 2250);
+      }, mins * 60 * 1000);
+    }
+
+    function syncSculptorUI() {
+      const sc = appState.sculptor || { muffle: 0, bassBoost: false, endlessMins: 0 };
+      const sl = document.getElementById('sculptor-muffle-slider');
+      const rd = document.getElementById('sculptor-muffle-readout');
+      const desc = document.getElementById('sculptor-muffle-desc');
+      if (sl) sl.value = sc.muffle;
+      if (rd) rd.textContent = `${sc.muffle}%`;
+      if (desc) desc.textContent = getMuffleLabel(sc.muffle);
+
+      const bBtn = document.getElementById('sculptor-bass-toggle');
+      if (bBtn) {
+        const knob = bBtn.querySelector('span');
+        bBtn.classList.toggle('bg-amber-500', !!sc.bassBoost);
+        bBtn.classList.toggle('bg-white/15', !sc.bassBoost);
+        if (knob) knob.classList.toggle('translate-x-5', !!sc.bassBoost);
+      }
+
+      const ejSub = document.getElementById('sculptor-endless-sub');
+      if (ejSub) {
+        ejSub.textContent = sc.endlessMins > 0
+          ? `Active • Crossfades every ${sc.endlessMins} min`
+          : 'Off • Stays on current soundscape';
+      }
+      document.querySelectorAll('.ej-pill').forEach(btn => {
+        const active = parseInt(btn.dataset.ej, 10) === (sc.endlessMins || 0);
+        btn.className = active
+          ? 'ej-pill py-2 rounded-xl text-xs font-semibold bg-indigo-500 text-white transition'
+          : 'ej-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition';
+      });
+
+      const anyActive = sc.muffle > 0 || sc.bassBoost || sc.endlessMins > 0;
+      const pBtn = document.getElementById('player-tone-btn');
+      const pLbl = document.getElementById('player-tone-label');
+      if (pBtn && pLbl) {
+        pBtn.classList.toggle('bg-amber-500/30', anyActive);
+        pBtn.classList.toggle('border-amber-300/45', anyActive);
+        pLbl.textContent = sc.muffle >= 70 ? 'Blanket' : sc.muffle >= 35 ? 'Window' : anyActive ? 'Warm' : 'Tone';
+      }
+
+      const mixSum = document.getElementById('mixer-sculptor-summary');
+      if (mixSum) {
+        const mTxt = sc.muffle > 5 ? `Muffle ${sc.muffle}%` : 'Crisp';
+        const bTxt = sc.bassBoost ? 'Bass On' : 'Bass Off';
+        mixSum.textContent = `${mTxt} • ${bTxt}`;
+      }
+    }
+
 
     /* EMDR Bilateral Shift UI Controls */
     function toggleBilateralShift(forceState = null) {
@@ -7927,8 +8179,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       renderImportedAudio();
       renderStats();
       syncBilateralUI();
+      syncSculptorUI();
       selectBreathPreset(appState.breathPreset);
-
       document.getElementById('breath-cue-btn').innerHTML =
         `<span>&#128276;</span> Chime: ${appState.breathChimes ? 'On' : 'Off'}`;
     }
@@ -7949,8 +8201,19 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       loadState();
       await initIndexedDB();
       SceneCanvas.init();
+      const fp = document.getElementById('full-player');
+      if (fp) {
+        const boost = () => {
+          if (fp.classList.contains('minimal-hidden')) {
+            window._zenBoostUntil = performance.now() + 1800;
+          }
+        };
+        fp.addEventListener('touchstart', boost, { passive: true });
+        fp.addEventListener('touchmove', boost, { passive: true });
+      }
       renderAll();
     };
+
   </script>
 </body>
 </html>
