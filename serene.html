@@ -2586,6 +2586,9 @@
           this.ctx = new AC();
           this.masterGain = this.ctx.createGain();
           this.masterGain.gain.value = appState.masterVolume;
+          this.masterGain.channelCount = 2;
+          this.masterGain.channelCountMode = 'explicit';
+          this.masterGain.channelInterpretation = 'speakers';
           // Soft limiter prevents any digital clipping or speaker crackle
           const limiter = this.ctx.createDynamicsCompressor();
           limiter.threshold.value = -6;
