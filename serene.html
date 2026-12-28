@@ -290,8 +290,28 @@
       transform: scale(1.18);
     }
 
+    /* In-Player Meditation Overlay Panel */
+    #player-meditation-panel {
+      transition: opacity 0.36s var(--ease-out-expo), transform 0.36s var(--ease-out-expo);
+    }
+    #full-player.meditation-open #player-center-title {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+    #full-player:not(.meditation-open) #player-meditation-panel {
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+
     /* Breathing Orb Smooth Scale & In-Player Panel */
     #breath-orb {
+
       transition-property: transform, box-shadow, opacity, background;
       transition-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
       will-change: transform;
@@ -675,9 +695,114 @@
       </section>
 
       <!-- =====================================================
+           TAB 2.5: MEDITATE (Beginner-Friendly Guided & Unguided)
+           ===================================================== -->
+      <section id="tab-meditate" class="tab-view space-y-6 pt-2">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-semibold text-white">Meditate</h1>
+            <p class="text-xs text-indigo-200/70 mt-0.5">No "empty mind" required &bull; Visual cues &amp; gentle bells</p>
+          </div>
+          <span class="text-[10px] px-2.5 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 font-medium shrink-0">Beginner Friendly</span>
+        </div>
+
+        <!-- Mode Switcher: Guided / Unguided Timer / Meditation 101 -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl glass">
+          <button onclick="setMeditateSubTab('guided')" data-msub="guided"
+                  class="med-sub-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-twilight-950 transition">
+            Guided
+          </button>
+          <button onclick="setMeditateSubTab('timer')" data-msub="timer"
+                  class="med-sub-btn py-2.5 rounded-xl text-xs font-semibold text-indigo-100 transition">
+            Bell Timer
+          </button>
+          <button onclick="setMeditateSubTab('learn')" data-msub="learn"
+                  class="med-sub-btn py-2.5 rounded-xl text-xs font-semibold text-indigo-100 transition">
+            101 Guide
+          </button>
+        </div>
+
+        <!-- Sub-View 1: Guided Beginner Sessions -->
+        <div id="med-view-guided" class="space-y-3.5">
+          <div class="rounded-2xl bg-gradient-to-r from-teal-900/40 to-indigo-900/40 border border-teal-400/25 p-4">
+            <p class="text-xs font-semibold text-teal-100">Can't sit still or stop thinking? Start here.</p>
+            <p class="text-[11px] text-indigo-100/80 mt-1 leading-relaxed">
+              Each session uses gentle on-screen prompts and soft singing bowls—never a robotic voice. Eyes open, lying down, or fidgeting are all welcome.
+            </p>
+          </div>
+          <div id="med-guided-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Sub-View 2: Unguided Bell Timer -->
+        <div id="med-view-timer" class="hidden space-y-4">
+          <div class="rounded-3xl glass p-5 space-y-5">
+            <div>
+              <h2 class="text-base font-semibold text-white">Unguided Bell Session</h2>
+              <p class="text-xs text-indigo-200/70 mt-0.5">Simple Tibetan bowl at the start, optional gentle check-in bells, and a warm closing bell.</p>
+            </div>
+
+            <!-- Duration Pills -->
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-indigo-200/80">Session Length</span>
+                <span id="med-timer-len-readout" class="font-semibold text-white tabular-nums">5 min</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button onclick="setUnguidedDur(2)" data-mdur="2" class="med-dur-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">2m</button>
+                <button onclick="setUnguidedDur(5)" data-mdur="5" class="med-dur-pill py-2 rounded-xl text-xs font-semibold bg-teal-500 text-white transition">5m</button>
+                <button onclick="setUnguidedDur(10)" data-mdur="10" class="med-dur-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">10m</button>
+                <button onclick="setUnguidedDur(15)" data-mdur="15" class="med-dur-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">15m</button>
+                <button onclick="setUnguidedDur(20)" data-mdur="20" class="med-dur-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">20m</button>
+              </div>
+              <input type="range" id="med-timer-custom-slider" min="1" max="60" step="1" value="5" oninput="setUnguidedDur(parseInt(this.value, 10))" />
+            </div>
+
+            <!-- Interval Bell Cadence -->
+            <div class="space-y-2">
+              <p class="text-xs text-indigo-200/80">Gentle Mind-Anchor Interval Bell</p>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button onclick="setUnguidedInterval(0)" data-mint="0" class="med-int-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">Off</button>
+                <button onclick="setUnguidedInterval(1)" data-mint="1" class="med-int-pill py-2 rounded-xl text-xs font-semibold bg-indigo-500 text-white transition">Every 1m</button>
+                <button onclick="setUnguidedInterval(2)" data-mint="2" class="med-int-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">Every 2m</button>
+                <button onclick="setUnguidedInterval(5)" data-mint="5" class="med-int-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition">Every 5m</button>
+              </div>
+              <p class="text-[11px] text-indigo-200/60">Every bell is just a friendly nudge to notice if your mind wandered—and smile as you come back.</p>
+            </div>
+
+            <!-- Background Sound Picker -->
+            <div class="space-y-1.5">
+              <label class="block text-xs text-indigo-200/80">Background Soundscape</label>
+              <select id="med-timer-backdrop"
+                      class="w-full px-3.5 py-3 rounded-xl bg-twilight-800 border border-white/15 text-xs text-white focus:outline-none focus:border-teal-400">
+                <option value="mus-tibetan">Himalayan Monastery Bowls</option>
+                <option value="mus-zen">Zen Garden Koto</option>
+                <option value="mus-bamboo">Bamboo Flute Mist</option>
+                <option value="world-redwood">Ancient Redwood Sanctuary</option>
+                <option value="world-cavern">Subterranean Crystal Cavern</option>
+                <option value="nat-stream">Peaceful Mountain Stream</option>
+                <option value="nat-brown">Deep Brown Noise (Blocks Distractions)</option>
+                <option value="silence">Pure Silence (Bells Only)</option>
+              </select>
+            </div>
+
+            <button onclick="startUnguidedMeditation()"
+                    class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-indigo-500 hover:from-teal-400 hover:to-indigo-400 text-sm font-semibold text-white shadow-xl tap-card">
+              Start Unguided Session
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-View 3: Meditation 101 Beginner Guide -->
+        <div id="med-view-learn" class="hidden space-y-3">
+          <div id="meditate-guide-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
            TAB 3: SLEEP & SOUNDSCAPES
            ===================================================== -->
       <section id="tab-sleep" class="tab-view space-y-6 pt-2">
+
                 <div class="flex items-center justify-between">
           <div>
             <h1 class="text-2xl font-semibold text-white">Sleep &amp; Hz</h1>
@@ -795,7 +920,12 @@
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M8 6v0m8 6v0m-6 6v0"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>
       <span class="text-[10px] font-medium">Mixer</span>
     </button>
+    <button onclick="switchTab('meditate')" data-tab="meditate" class="nav-btn flex-1 py-2 rounded-full flex flex-col items-center gap-0.5 text-indigo-200/65 hover:text-white transition-all duration-300">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.5 4 2.5 8 0 12-2.5-4-2.5-8 0-12z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 15c3.5-1 7-4 8-8-3 1-6 3-8 8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 15c-3.5-1-7-4-8-8 3 1 6 3 8 8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14"/></svg>
+      <span class="text-[10px] font-medium">Meditate</span>
+    </button>
     <button onclick="switchTab('sleep')" data-tab="sleep" class="nav-btn flex-1 py-2 rounded-full flex flex-col items-center gap-0.5 text-indigo-200/65 hover:text-white transition-all duration-300">
+
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
       <span class="text-[10px] font-medium">Sleep</span>
     </button>
@@ -869,8 +999,47 @@
       </div>
 
 
+      <!-- In-Player Guided & Unguided Meditation Overlay -->
+      <div id="player-meditation-panel" class="w-full max-w-sm mx-auto flex flex-col items-center justify-center space-y-4 relative" onclick="event.stopPropagation()">
+        <div class="w-full rounded-3xl bg-black/38 border border-white/15 backdrop-blur-xl p-5 text-center space-y-3.5 shadow-2xl">
+          <div class="flex items-center justify-between text-[11px] text-teal-200/90 font-medium">
+            <span id="med-live-badge" class="px-2.5 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/25">Step 1 of 5</span>
+            <span id="med-live-clock" class="tabular-nums text-white/90 font-semibold">3:00 left</span>
+          </div>
+
+          <div class="py-2 space-y-2">
+            <h3 id="med-live-step-title" class="text-lg font-semibold text-white leading-snug">Settle In</h3>
+            <p id="med-live-step-cue" class="text-sm text-indigo-100/90 leading-relaxed min-h-[64px]">
+              You don't need to sit still or clear your mind. Just let your shoulders drop.
+            </p>
+          </div>
+
+          <!-- Smooth Progress Bar -->
+          <div class="w-full h-1.5 rounded-full bg-white/12 overflow-hidden">
+            <div id="med-live-progress" class="h-full rounded-full bg-gradient-to-r from-teal-400 to-indigo-400 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Session Controls -->
+          <div class="flex items-center justify-center gap-2 pt-1">
+            <button onclick="toggleMeditationPause()" id="med-live-pause-btn"
+                    class="flex-1 py-2.5 rounded-xl bg-white/15 hover:bg-white/20 text-xs font-semibold text-white tap-card">
+              Pause Cue
+            </button>
+            <button onclick="skipMeditationStep()" id="med-live-next-btn"
+                    class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 tap-card">
+              Next &rsaquo;
+            </button>
+            <button onclick="endMeditationSession(false)"
+                    class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-xs font-medium text-rose-200 tap-card">
+              End
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Scene-Color-Matched In-Player Breathing Overlay -->
       <div id="player-breath-panel" class="w-full max-w-sm mx-auto flex flex-col items-center justify-center space-y-4 relative" onclick="event.stopPropagation()">
+
         <!-- Zen Focus Eyeball Toggle (Always accessible, dims softly when hidden) -->
         <button id="breath-zen-btn" onclick="toggleBreathZenMode(event)" aria-label="Toggle Minimal Breathing View"
                 class="w-10 h-10 rounded-full glass flex items-center justify-center text-white/90 tap-card">
@@ -5779,6 +5948,9 @@
       const fp = document.getElementById('full-player');
       const btn = document.getElementById('player-breath-btn');
       const opening = !fp.classList.contains('breathing-open');
+      if (opening && typeof endMeditationSession === 'function' && fp.classList.contains('meditation-open')) {
+        endMeditationSession(true);
+      }
       fp.classList.toggle('breathing-open', opening);
       fp.classList.remove('minimal-hidden', 'breathing-zen');
       updateZenEyeIcon(false);
@@ -6183,6 +6355,8 @@
     function closeFullPlayer(event) {
       if (event) event.stopPropagation();
       if (breathRunning) stopBreathing();
+      if (typeof endMeditationSession === 'function' && medSession.active) endMeditationSession(true);
+
       const fp = document.getElementById('full-player');
       fp.classList.remove('open', 'breathing-open', 'breathing-zen');
       updateZenEyeIcon(false);
@@ -8594,6 +8768,434 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
     });
 
     /* =========================================================
+       14.5 BEGINNER MEDITATION ENGINE (Guided, Bell Timer & 101)
+       ========================================================= */
+    const GUIDED_MEDITATIONS = [
+      {
+        id: 'med-54321',
+        title: '5-4-3-2-1 Grounding',
+        durLabel: '3 min',
+        tag: 'Eyes Open • Anti-Anxiety',
+        icon: ICONS.sparkle,
+        grad: 'from-teal-800/80 via-emerald-950/85 to-slate-950/95',
+        backdropId: 'nat-stream',
+        scene: 'forest',
+        desc: 'Keep your eyes open and anchor into the room around you. Ideal when your mind is spinning.',
+        steps: [
+          { dur: 25, badge: 'Settle', title: 'Keep Your Eyes Open', cue: 'No need to sit still or clear your head. Unclench your jaw and let your shoulders drop a little.' },
+          { dur: 35, badge: '5 • Sight', title: 'Notice 5 Things You Can See', cue: 'Look gently around the room. Spot 5 details you usually ignore—a shadow, a texture, a light, an edge.' },
+          { dur: 35, badge: '4 • Touch', title: 'Notice 4 Things You Can Feel', cue: 'Feel your feet or back resting, the fabric of your clothes, the temperature of the air on your skin.' },
+          { dur: 35, badge: '3 • Sound', title: 'Notice 3 Subtle Sounds', cue: 'Listen past your thoughts—hear the gentle stream, the hum of the room, or distant outside sounds.' },
+          { dur: 25, badge: '2 • Smell', title: 'Notice 2 Scents (or Fresh Air)', cue: 'Take two unhurried breaths through your nose. Just notice the coolness of the air coming in.' },
+          { dur: 25, badge: '1 • Anchor', title: '1 Grounding Exhale', cue: 'Take one slow, slightly longer exhale. You are right here, in this moment, and you are safe.' }
+        ]
+      },
+      {
+        id: 'med-restless',
+        title: 'Restless Mind Anchor',
+        durLabel: '3 min',
+        tag: 'For Overthinkers',
+        icon: ICONS.lotus,
+        grad: 'from-indigo-800/80 via-purple-950/85 to-slate-950/95',
+        backdropId: 'mus-zen',
+        scene: 'bamboo',
+        desc: 'You do not have to stop thinking. Practice simply noticing a thought and coming back.',
+        steps: [
+          { dur: 25, badge: 'Rule #1', title: 'Thoughts Are Not a Mistake', cue: 'Your brain is supposed to think. Getting distracted does not mean you are bad at meditating.' },
+          { dur: 35, badge: 'Anchor', title: 'Pick One Simple Sound', cue: 'Rest your attention loosely on the koto notes or singing bowls—like listening to music in the background.' },
+          { dur: 45, badge: 'Notice', title: 'Caught Yourself Thinking? Nice!', cue: 'Every time you realize your mind wandered, quietly label it "thinking" and drift back to the sound. That return IS the exercise.' },
+          { dur: 45, badge: 'Soften', title: 'Let Thoughts Pass Like Traffic', cue: 'You do not have to chase every car driving by. Just sit on the curb and listen to the music.' },
+          { dur: 30, badge: 'Finish', title: 'One Easy Breath', cue: 'Notice if your shoulders feel even 5% lighter than 3 minutes ago. That is a complete win.' }
+        ]
+      },
+      {
+        id: 'med-tension',
+        title: 'Progressive Tension Melt',
+        durLabel: '4 min',
+        tag: 'Can\'t Sit Still?',
+        icon: ICONS.redwood,
+        grad: 'from-emerald-800/80 via-stone-900/85 to-slate-950/95',
+        backdropId: 'world-redwood',
+        scene: 'redwood',
+        desc: 'Active squeeze-and-release meditation that gives a fidgety body something physical to do.',
+        steps: [
+          { dur: 25, badge: 'Ready', title: 'Move to Relax', cue: 'If sitting still feels impossible, this is for you. We will gently tense and drop one area at a time.' },
+          { dur: 40, badge: 'Hands', title: 'Hands & Forearms', cue: 'Gently make loose fists for 4 seconds... feel the tension... now let your fingers go completely heavy and soft.' },
+          { dur: 40, badge: 'Shoulders', title: 'Shoulders & Neck', cue: 'Shrug your shoulders up toward your ears for 4 seconds... now drop them all the way down on a slow exhale.' },
+          { dur: 40, badge: 'Face', title: 'Jaw & Forehead', cue: 'Notice if your teeth are touching. Let your tongue rest on the floor of your mouth and smooth out your eyebrows.' },
+          { dur: 45, badge: 'Legs', title: 'Legs & Feet', cue: 'Press your heels or toes lightly down for 4 seconds... then let both legs sink heavily into the bed or chair.' },
+          { dur: 50, badge: 'Rest', title: 'Float in the Afterglow', cue: 'Enjoy the warm, heavy feeling of muscles that finally got permission to let go.' }
+        ]
+      },
+      {
+        id: 'med-counting',
+        title: 'Gentle Breath Counting',
+        durLabel: '4 min',
+        tag: 'Focus Builder',
+        icon: ICONS.flute,
+        grad: 'from-sky-800/80 via-indigo-950/85 to-slate-950/95',
+        backdropId: 'mus-bamboo',
+        scene: 'clouds',
+        desc: 'Count each exhale from 1 to 5 to give a busy mind a calm, simple job to do.',
+        steps: [
+          { dur: 30, badge: 'Setup', title: 'Don\'t Force Your Breath', cue: 'Let your body breathe at its own natural pace. No need for big dramatic inhales.' },
+          { dur: 60, badge: 'Count 1–5', title: 'Count Softly on Each Exhale', cue: 'Breathe in naturally... breathe out, silently think "one." Next exhale, "two." Go up to five, then start back at one.' },
+          { dur: 70, badge: 'Reset', title: 'Lost Count? Start Back at 1', cue: 'If you suddenly realize you are at 14—or thinking about dinner—smile and gently start back at "one."' },
+          { dur: 50, badge: 'Cruise', title: 'A Few More Quiet Rounds', cue: 'Let each exhale be just a tiny bit slower and softer than the inhale.' },
+          { dur: 30, badge: 'Close', title: 'Drop the Counting', cue: 'Let go of the numbers now and just enjoy the quiet space you created.' }
+        ]
+      },
+      {
+        id: 'med-unload',
+        title: 'Nighttime Thought Unload',
+        durLabel: '4 min',
+        tag: 'Before Sleep',
+        icon: ICONS.bowl,
+        grad: 'from-violet-800/80 via-indigo-950/85 to-slate-950/95',
+        backdropId: 'mus-piano',
+        scene: 'lake',
+        desc: 'Mentally park tomorrow\'s to-do list on a shelf so your brain stops rehearsing it at 2 AM.',
+        steps: [
+          { dur: 30, badge: 'Arrive', title: 'Today Is Officially Done', cue: 'Lie back comfortably. Whatever did or did not get finished today is already in the past.' },
+          { dur: 55, badge: 'Park It', title: 'Place Tomorrow on a Shelf', cue: 'Picture a wooden shelf across the room. Imagine setting tomorrow\'s tasks and worries up there—they will still be safe in the morning.' },
+          { dur: 60, badge: 'Heavy', title: 'Let the Mattress Hold You', cue: 'Stop trying to hold yourself up. Let your head, shoulders, and hips sink fully into the pillow.' },
+          { dur: 55, badge: 'Slow Down', title: 'Longer, Warmer Exhales', cue: 'With every exhale, imagine turning a dimmer switch down one notch inside your mind.' },
+          { dur: 40, badge: 'Drift', title: 'Permission to Drift Off', cue: 'When the closing bell fades, let the piano carry you straight into sleep.' }
+        ]
+      },
+      {
+        id: 'med-micro',
+        title: '2-Minute Micro-Reset',
+        durLabel: '2 min',
+        tag: 'Quick Starter',
+        icon: ICONS.cavern,
+        grad: 'from-fuchsia-800/75 via-purple-950/85 to-slate-950/95',
+        backdropId: 'mus-tibetan',
+        scene: 'peaks',
+        desc: 'The easiest way to start a habit—just 120 seconds to step out of rush mode.',
+        steps: [
+          { dur: 30, badge: 'Pause', title: 'Step Out of Rush Mode', cue: 'For the next 2 minutes, nothing needs to be fixed, answered, or solved.' },
+          { dur: 45, badge: 'Breathe', title: '3 Slow Sighs Out', cue: 'Inhale gently through your nose, then sigh softly out through your mouth. Feel your chest soften.' },
+          { dur: 45, badge: 'Listen', title: 'Ride the Singing Bowls', cue: 'Follow a single bronze bowl tone all the way until it fades into silence. That\'s it—you just meditated.' }
+        ]
+      }
+    ];
+
+    const MEDITATION_101_CARDS = [
+      {
+        border: 'border-teal-400/30', bg: 'bg-teal-500/15', titleCol: 'text-teal-100', subCol: 'text-teal-200/75',
+        title: 'Myth #1: "I have to think of nothing"',
+        sub: 'Why a busy mind means you\'re actually doing it right',
+        body: 'Trying to force your brain to stop thinking is like trying to force your heart to stop beating—it never works! Real meditation is simply noticing <em>"oh, I got lost in a thought"</em> and gently bringing your attention back to a sound or breath. That moment of noticing <strong>is</strong> the workout.'
+      },
+      {
+        border: 'border-indigo-400/30', bg: 'bg-indigo-500/15', titleCol: 'text-indigo-100', subCol: 'text-indigo-200/75',
+        title: 'Can\'t sit still? You don\'t have to.',
+        sub: 'Lying down, fidgeting & eyes-open tips',
+        body: 'You never need to sit cross-legged on the floor. You can lie in bed, lean back on the couch, adjust an itch, or keep your eyes open while watching Serene\'s animated scenes. Try <strong>Progressive Tension Melt</strong> or <strong>5-4-3-2-1 Grounding</strong> whenever your body feels restless.'
+      },
+      {
+        border: 'border-purple-400/30', bg: 'bg-purple-500/15', titleCol: 'text-purple-100', subCol: 'text-purple-200/75',
+        title: 'What does "grounding" actually mean?',
+        sub: 'Getting out of your head and back into your senses',
+        body: 'Anxiety lives in the future ("what if...") and regret lives in the past. <strong>Grounding</strong> just means pulling your attention out of mental loops and into something physically happening right now—like the weight of your blanket, the sound of rain, or 5 things you can see in the room.'
+      },
+      {
+        border: 'border-amber-400/30', bg: 'bg-amber-500/15', titleCol: 'text-amber-100', subCol: 'text-amber-200/75',
+        title: 'The 2-Minute Rule for Beginners',
+        sub: 'How to actually enjoy meditation without burning out',
+        body: 'Start ridiculously small. Two or three minutes a day beats forcing a miserable 20-minute session once a month. Use the <strong>Bell Timer</strong> with a 1-minute interval chime and your favorite soundscape—let it feel cozy, not like a chore.'
+      }
+    ];
+
+    let medSubTab = 'guided';
+    let unguidedDurMin = 5;
+    let unguidedIntervalMin = 1;
+
+    const medSession = {
+      active: false,
+      paused: false,
+      kind: 'guided', // 'guided' | 'unguided'
+      title: '',
+      steps: [],
+      totalSec: 0,
+      elapsedSec: 0,
+      lastStepIdx: -1,
+      intervalSec: 0,
+      lastBellBucket: 0,
+      ticker: null
+    };
+
+    function setMeditateSubTab(sub) {
+      medSubTab = sub;
+      document.querySelectorAll('.med-sub-btn').forEach(btn => {
+        const active = btn.dataset.msub === sub;
+        btn.className = active
+          ? 'med-sub-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-twilight-950 transition'
+          : 'med-sub-btn py-2.5 rounded-xl text-xs font-semibold text-indigo-100 transition';
+      });
+      document.getElementById('med-view-guided').classList.toggle('hidden', sub !== 'guided');
+      document.getElementById('med-view-timer').classList.toggle('hidden', sub !== 'timer');
+      document.getElementById('med-view-learn').classList.toggle('hidden', sub !== 'learn');
+    }
+
+    function setUnguidedDur(mins) {
+      unguidedDurMin = Math.max(1, Math.min(60, mins));
+      const rd = document.getElementById('med-timer-len-readout');
+      const sl = document.getElementById('med-timer-custom-slider');
+      if (rd) rd.textContent = `${unguidedDurMin} min`;
+      if (sl) sl.value = unguidedDurMin;
+      document.querySelectorAll('.med-dur-pill').forEach(btn => {
+        const active = parseInt(btn.dataset.mdur, 10) === unguidedDurMin;
+        btn.className = active
+          ? 'med-dur-pill py-2 rounded-xl text-xs font-semibold bg-teal-500 text-white transition'
+          : 'med-dur-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition';
+      });
+    }
+
+    function setUnguidedInterval(mins) {
+      unguidedIntervalMin = mins;
+      document.querySelectorAll('.med-int-pill').forEach(btn => {
+        const active = parseInt(btn.dataset.mint, 10) === unguidedIntervalMin;
+        btn.className = active
+          ? 'med-int-pill py-2 rounded-xl text-xs font-semibold bg-indigo-500 text-white transition'
+          : 'med-int-pill py-2 rounded-xl text-xs font-medium bg-white/10 text-indigo-100 transition';
+      });
+    }
+
+    function toggleMeditateAccordion(btnEl) {
+      const item = btnEl.closest('.accordion-item');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('#meditate-guide-list .accordion-item.open').forEach(openItem => {
+        if (openItem !== item) openItem.classList.remove('open');
+      });
+      item.classList.toggle('open', !wasOpen);
+    }
+
+    function renderMeditateTab() {
+      const grid = document.getElementById('med-guided-grid');
+      if (grid) {
+        grid.innerHTML = GUIDED_MEDITATIONS.map(m => `
+          <button onclick="startGuidedMeditation('${m.id}')"
+                  class="rounded-3xl p-4 text-left bg-gradient-to-br ${m.grad} border border-white/12 flex flex-col justify-between min-h-[146px] tap-card">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-white/95">${m.icon}</span>
+              <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-black/30 text-teal-100 font-medium">${m.durLabel}</span>
+            </div>
+            <div class="mt-3">
+              <p class="text-[10px] uppercase tracking-wider text-teal-200/80">${m.tag}</p>
+              <p class="text-sm font-semibold text-white leading-snug mt-0.5">${m.title}</p>
+              <p class="text-[11px] text-indigo-100/75 line-clamp-2 mt-1 leading-relaxed">${m.desc}</p>
+            </div>
+          </button>
+        `).join('');
+      }
+
+      const guide = document.getElementById('meditate-guide-list');
+      if (guide) {
+        guide.innerHTML = MEDITATION_101_CARDS.map((c, idx) => `
+          <div class="accordion-item ${idx === 0 ? 'open' : ''} rounded-2xl border ${c.border} ${c.bg} overflow-hidden">
+            <button onclick="toggleMeditateAccordion(this)" class="w-full px-4 py-3.5 flex items-center justify-between text-left gap-3">
+              <div>
+                <p class="text-sm font-semibold ${c.titleCol}">${c.title}</p>
+                <p class="text-[11px] ${c.subCol} mt-0.5">${c.sub}</p>
+              </div>
+              <svg class="accordion-chevron w-5 h-5 ${c.subCol} shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-inner px-4 pb-4 text-xs text-white/90 leading-relaxed">
+                ${c.body}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function launchMeditationBackdrop(backdropId, fallbackScene, sessionTitle) {
+      if (backdropId && backdropId !== 'silence') {
+        const preset = SOUNDSCAPE_PRESETS.find(p => p.id === backdropId);
+        if (preset) {
+          AudioEngine.playPreset(preset);
+          return;
+        }
+      }
+      // Pure Silence (Bells Only) mode
+      AudioEngine.stopAllSynth(false);
+      AudioEngine.stopImportedIfRunning();
+      AudioEngine.isPlaying = false;
+      AudioEngine.mode = 'none';
+      AudioEngine.currentTrack = {
+        id: 'med-silent',
+        title: sessionTitle,
+        category: 'Meditation • Bells Only',
+        desc: 'Pure singing bowl timer',
+        icon: ICONS.bowl,
+        scene: fallbackScene || 'peaks'
+      };
+      updatePlayerUI();
+    }
+
+    function openMeditationInPlayer() {
+      const fp = document.getElementById('full-player');
+      if (breathRunning) stopBreathing();
+      fp.classList.remove('breathing-open', 'breathing-zen', 'minimal-hidden');
+      const bBtn = document.getElementById('player-breath-btn');
+      if (bBtn) bBtn.classList.remove('bg-white/25', 'border-white/40');
+      openFullPlayer();
+      fp.classList.add('meditation-open');
+    }
+
+    function startGuidedMeditation(id) {
+      const m = GUIDED_MEDITATIONS.find(x => x.id === id);
+      if (!m) return;
+      endMeditationSession(true);
+
+      launchMeditationBackdrop(m.backdropId, m.scene, m.title);
+
+      medSession.active = true;
+      medSession.paused = false;
+      medSession.kind = 'guided';
+      medSession.title = m.title;
+      medSession.steps = m.steps;
+      medSession.totalSec = m.steps.reduce((acc, s) => acc + s.dur, 0);
+      medSession.elapsedSec = 0;
+      medSession.lastStepIdx = -1;
+      medSession.intervalSec = 0;
+      medSession.lastBellBucket = 0;
+
+      document.getElementById('med-live-next-btn').classList.remove('hidden');
+      document.getElementById('med-live-pause-btn').textContent = 'Pause Cue';
+      openMeditationInPlayer();
+      AudioEngine.ensureSessionTracking();
+      playSingingBowl(220, 0.16);
+      tickMeditationSession(true);
+      medSession.ticker = setInterval(() => tickMeditationSession(false), 250);
+    }
+
+    function startUnguidedMeditation() {
+      endMeditationSession(true);
+      const backdropId = document.getElementById('med-timer-backdrop')?.value || 'mus-tibetan';
+      const title = `${unguidedDurMin}-Min Bell Meditation`;
+
+      launchMeditationBackdrop(backdropId, 'peaks', title);
+
+      medSession.active = true;
+      medSession.paused = false;
+      medSession.kind = 'unguided';
+      medSession.title = title;
+      medSession.steps = [];
+      medSession.totalSec = unguidedDurMin * 60;
+      medSession.elapsedSec = 0;
+      medSession.lastStepIdx = 0;
+      medSession.intervalSec = unguidedIntervalMin * 60;
+      medSession.lastBellBucket = 0;
+
+      document.getElementById('med-live-next-btn').classList.add('hidden');
+      document.getElementById('med-live-pause-btn').textContent = 'Pause Timer';
+      openMeditationInPlayer();
+      AudioEngine.ensureSessionTracking();
+      playSingingBowl(220, 0.17);
+      tickMeditationSession(true);
+      medSession.ticker = setInterval(() => tickMeditationSession(false), 250);
+    }
+
+    function tickMeditationSession(isInit = false) {
+      if (!medSession.active) return;
+      if (!isInit && !medSession.paused) {
+        medSession.elapsedSec = Math.min(medSession.totalSec, medSession.elapsedSec + 0.25);
+      }
+
+      const remSec = Math.max(0, Math.ceil(medSession.totalSec - medSession.elapsedSec));
+      const pct = medSession.totalSec > 0 ? Math.min(100, (medSession.elapsedSec / medSession.totalSec) * 100) : 100;
+
+      document.getElementById('med-live-clock').textContent = `${fmtTime(remSec)} left`;
+      document.getElementById('med-live-progress').style.width = `${pct.toFixed(1)}%`;
+
+      if (medSession.kind === 'guided') {
+        let acc = 0;
+        let idx = medSession.steps.length - 1;
+        for (let i = 0; i < medSession.steps.length; i++) {
+          acc += medSession.steps[i].dur;
+          if (medSession.elapsedSec < acc) { idx = i; break; }
+        }
+        if (idx !== medSession.lastStepIdx) {
+          if (medSession.lastStepIdx !== -1) playSingingBowl(261.63, 0.13);
+          medSession.lastStepIdx = idx;
+          const st = medSession.steps[idx];
+          document.getElementById('med-live-badge').textContent = `${st.badge} • ${idx + 1}/${medSession.steps.length}`;
+          document.getElementById('med-live-step-title').textContent = st.title;
+          document.getElementById('med-live-step-cue').textContent = st.cue;
+        }
+      } else {
+        document.getElementById('med-live-badge').textContent = medSession.intervalSec
+          ? `Bell every ${Math.round(medSession.intervalSec / 60)}m`
+          : 'Unguided Bell';
+        document.getElementById('med-live-step-title').textContent = medSession.paused ? 'Paused' : 'Rest Gently Here';
+        document.getElementById('med-live-step-cue').textContent = medSession.paused
+          ? 'Take your time. Resume whenever you are ready.'
+          : 'Let thoughts drift by without fighting them. Each soft bell is just a friendly nudge back to the present.';
+
+        if (medSession.intervalSec > 0 && medSession.elapsedSec > 1 && medSession.elapsedSec < medSession.totalSec - 2) {
+          const bucket = Math.floor(medSession.elapsedSec / medSession.intervalSec);
+          if (bucket > medSession.lastBellBucket) {
+            medSession.lastBellBucket = bucket;
+            playSingingBowl(293.66, 0.13);
+          }
+        }
+      }
+
+      if (medSession.elapsedSec >= medSession.totalSec) {
+        if (medSession.ticker) { clearInterval(medSession.ticker); medSession.ticker = null; }
+        medSession.active = false;
+        playSingingBowl(220, 0.18);
+        setTimeout(() => playSingingBowl(329.63, 0.14), 700);
+        document.getElementById('med-live-badge').textContent = 'Complete';
+        document.getElementById('med-live-clock').textContent = 'Done';
+        document.getElementById('med-live-step-title').textContent = 'Session Complete';
+        document.getElementById('med-live-step-cue').textContent = 'Nice work showing up for yourself. Stay here as long as you like, or tap End to enjoy the scene.';
+        document.getElementById('med-live-pause-btn').textContent = 'Done';
+        document.getElementById('med-live-next-btn').classList.add('hidden');
+        AudioEngine.flushSessionMinutes();
+        showToast(`${medSession.title} complete!`);
+      }
+    }
+
+    function toggleMeditationPause() {
+      if (!medSession.active) {
+        endMeditationSession(false);
+        return;
+      }
+      medSession.paused = !medSession.paused;
+      document.getElementById('med-live-pause-btn').textContent = medSession.paused
+        ? 'Resume'
+        : (medSession.kind === 'guided' ? 'Pause Cue' : 'Pause Timer');
+      tickMeditationSession(true);
+    }
+
+    function skipMeditationStep() {
+      if (!medSession.active || medSession.kind !== 'guided') return;
+      let acc = 0;
+      for (let i = 0; i < medSession.steps.length; i++) {
+        acc += medSession.steps[i].dur;
+        if (medSession.elapsedSec < acc) {
+          medSession.elapsedSec = acc;
+          break;
+        }
+      }
+      tickMeditationSession(true);
+    }
+
+    function endMeditationSession(silent = false) {
+      if (medSession.ticker) { clearInterval(medSession.ticker); medSession.ticker = null; }
+      medSession.active = false;
+      medSession.paused = false;
+      const fp = document.getElementById('full-player');
+      if (fp) fp.classList.remove('meditation-open');
+      if (!silent) showToast('Meditation ended');
+    }
+
+    /* =========================================================
        15. BOOTSTRAP ON WINDOW LOAD
        ========================================================= */
     window.onload = async function () {
@@ -8611,6 +9213,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         fp.addEventListener('touchmove', boost, { passive: true });
       }
       renderAll();
+      renderMeditateTab();
     };
 
   </script>
