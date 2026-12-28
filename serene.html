@@ -3483,14 +3483,15 @@
       },
 
       /* Optional: Copy the currently playing Preset's layers into your Mixer to customize */
-      loadActivePresetIntoMixer() {
+            loadActivePresetIntoMixer() {
         if (!this.activePresetRef) return;
         const p = this.activePresetRef;
-        MIXER_CHANNELS.forEach(ch => { this.mixerValues[ch.id] = 0; });
+        Object.keys(this.mixerValues).forEach(k => { this.mixerValues[k] = 0; });
         Object.entries(p.layers || {}).forEach(([k, v]) => {
           if (v > 0.01) this.mixerValues[k] = v;
         });
         this.userGenerativeOn = !!p.generative;
+        if (p.genStyle) this.userGenStyle = p.genStyle;
         this.resumeUserMixer();
         showToast(`Copied "${p.title}" to Mixer`);
       },
@@ -4873,7 +4874,10 @@
 
 
           this.mode = 'imported';
+          this.playbackSource = 'imported';
+          this.activePresetRef = null;
           this.isPlaying = true;
+          clearEndlessJourney();
           this.currentTrack = {
             id: meta.id,
             title: meta.title,
@@ -4889,6 +4893,7 @@
 
           this.ensureSessionTracking();
           this.updateMediaSession(meta.title, meta.category);
+          syncMixerUI();
           updatePlayerUI();
           openFullPlayer();
         } catch (err) {
@@ -6294,10 +6299,12 @@
           e.touches.length !== 1 ||
           e.target.closest('input') ||
           fp.classList.contains('breathing-open') ||
+          fp.classList.contains('meditation-open') ||
           fp.classList.contains('minimal-hidden')
         ) {
           ignore = true; return;
         }
+
         ignore = false;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
@@ -7017,9 +7024,14 @@
         danger: true
       });
       if (!ok) return;
+      if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === id) stopAllAudio();
       appState.customMixes = appState.customMixes.filter(m => m.id !== id);
+      appState.favorites = (appState.favorites || []).filter(x => x !== id);
+      appState.recentIds = (appState.recentIds || []).filter(x => x !== id);
       saveState();
       renderCustomMixes();
+      renderHomeFavorites();
+      renderHomeRecent();
       showToast('Custom mix deleted');
     }
 
@@ -7142,11 +7154,13 @@
       if (AudioEngine.currentTrack && AudioEngine.currentTrack.id === id) stopAllAudio();
       await idbDeleteBlob(id);
       appState.importedMeta = appState.importedMeta.filter(x => x.id !== id);
-            delete AudioEngine.sampleBuffers[id];
+      delete AudioEngine.sampleBuffers[id];
       delete AudioEngine.mixerValues[id];
+      appState.favorites = (appState.favorites || []).filter(x => x !== id);
       saveState();
       renderImportedAudio();
       renderMixerImportedLayers();
+      renderHomeFavorites();
       renderSleepGrid();
       showToast('Imported audio deleted');
 
@@ -7254,8 +7268,18 @@
           return;
         }
         appState = { ...appState, ...data.state };
+        if (!Array.isArray(appState.customScenes)) appState.customScenes = [];
+        if (!Array.isArray(appState.aiQuotes)) appState.aiQuotes = [];
+        if (!Array.isArray(appState.favorites)) appState.favorites = [];
+        if (!Array.isArray(appState.routines)) appState.routines = [];
+        appState.sculptor = { muffle: 0, bassBoost: false, endlessMins: 0, ...(appState.sculptor || {}) };
+        appState.moodPrefs = {
+          output: 'speakers', hzOn: true, bilateralOn: false, breathOn: false,
+          timerOn: false, timerMinutes: 30, timerIsCustom: false,
+          ...(appState.moodPrefs || {})
+        };
 
-                let restoredAudioCount = 0;
+        let restoredAudioCount = 0;
         if (data.bundledAudio) {
           for (const [id, dataUrl] of Object.entries(data.bundledAudio)) {
             if (typeof dataUrl === 'string' && dataUrl.includes(',')) {
@@ -7266,7 +7290,9 @@
           }
         }
         saveState();
+        AudioEngine.applySculptorAudio();
         renderAll();
+
         if (appState.importedMeta.length > 0 && restoredAudioCount === 0) {
           showToast('Restored settings (backup had no bundled audio)', 'rose');
         } else if (restoredAudioCount > 0) {
@@ -7301,9 +7327,20 @@
         stats: { sessions: 0, minutes: 0 },
         customMixes: [],
         recentIds: [],
-        importedMeta: []
+        importedMeta: [],
+        customScenes: [],
+        aiQuotes: [],
+        favorites: [],
+        routines: [],
+        sculptor: { muffle: 0, bassBoost: false, endlessMins: 0 },
+        moodPrefs: {
+          output: 'speakers', hzOn: true, bilateralOn: false, breathOn: false,
+          timerOn: false, timerMinutes: 30, timerIsCustom: false
+        }
       };
+      AudioEngine.applySculptorAudio();
       renderAll();
+
       closeModal('modal-profile');
       showToast('App data reset');
     }
@@ -8062,18 +8099,11 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
     }
 
     function syncMoodBilateral(wantOn) {
-      const bState = AudioEngine.bilateralState || AudioEngine.bilateral;
-      if (!bState) return;
-      const isOn = !!bState.enabled;
-      if (wantOn === isOn) return;
-      if (typeof toggleBilateral === 'function') toggleBilateral();
-      else if (typeof toggleBilateralLayer === 'function') toggleBilateralLayer();
-      else if (typeof toggleShift === 'function') toggleShift();
-      else {
-        const btn = document.getElementById('bilateral-master-toggle') || document.getElementById('shift-master-toggle');
-        if (btn) btn.click();
-      }
+      AudioEngine.bilateralState.enabled = !!wantOn;
+      if (AudioEngine.ctx) AudioEngine.applyBilateralAudio();
+      syncBilateralUI();
     }
+
 
     function launchMoodSession() {
       const mood = MOOD_PROFILES.find(m => m.id === activeMoodId) || MOOD_PROFILES[0];
@@ -8480,8 +8510,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
     function toggleCurrentFavorite(event) {
       if (event) event.stopPropagation();
       const cur = AudioEngine.currentTrack;
-      if (!cur || cur.id === 'custom-live' || cur.id === 'hz-live') {
-        showToast('Save your mix first to pin it to Favorites', 'rose');
+      if (!cur || cur.id === 'custom-live' || cur.id === 'hz-live' || cur.id === 'med-silent') {
+        showToast('Save your mix or pick a soundscape first', 'rose');
         return;
       }
       if (!Array.isArray(appState.favorites)) appState.favorites = [];
@@ -8549,7 +8579,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
     function openSaveRoutineModal(event) {
       if (event) event.stopPropagation();
       const cur = AudioEngine.currentTrack;
-      if (!cur || cur.id === 'custom-live' || cur.id === 'hz-live') {
+      if (!cur || cur.id === 'custom-live' || cur.id === 'hz-live' || cur.id === 'med-silent') {
         showToast('Play a soundscape, world, or saved mix first', 'rose');
         return;
       }
@@ -8617,15 +8647,16 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       showToast(`Saved routine: ${name}`);
     }
 
-    function launchRoutine(id) {
+    async function launchRoutine(id) {
       const r = (appState.routines || []).find(x => x.id === id);
       if (!r) return;
 
       if (r.trackType === 'imported') {
         const meta = appState.importedMeta.find(m => m.id === r.trackId);
         if (!meta) { showToast('Imported track no longer exists', 'rose'); return; }
-        AudioEngine.playImported(meta);
+        await AudioEngine.playImported(meta);
       } else if (r.trackType === 'mix') {
+
         const mix = appState.customMixes.find(m => m.id === r.trackId);
         if (!mix) { showToast('Saved mix no longer exists', 'rose'); return; }
         AudioEngine.playPreset(mix);
@@ -8759,6 +8790,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       renderSleepGrid();
       renderImportedAudio();
       renderStats();
+      syncHzUI();
       syncBilateralUI();
       syncSculptorUI();
       selectBreathPreset(appState.breathPreset);
