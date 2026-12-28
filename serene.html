@@ -489,8 +489,27 @@
           <div id="home-mood-pills" class="flex flex-wrap gap-2"></div>
         </div>
 
+        <!-- 1-Tap Saved Routines -->
+        <div id="home-routines-wrap" class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Your Routines</h2>
+            <button onclick="openSaveRoutineModal()" class="text-xs text-indigo-300 hover:text-white transition">+ Save Current</button>
+          </div>
+          <div id="home-routines-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Pinned Favorites Shelf -->
+        <div id="home-favorites-wrap" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Favorites</h2>
+            <span id="home-fav-count" class="text-[11px] text-rose-200/75">0 pinned</span>
+          </div>
+          <div id="home-favorites-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
         <!-- Recently Played -->
         <div id="home-recent-wrap" class="hidden space-y-3">
+
 
           <div class="flex items-center justify-between">
             <h2 class="text-base font-semibold text-white">Recently Played</h2>
@@ -675,8 +694,23 @@
           </div>
         </div>
 
+        <!-- Instant Search Bar -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-indigo-200/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+          </svg>
+          <input type="text" id="sleep-search-input" placeholder="Search rain, kalimba, 432 Hz, redwood..." autocomplete="off"
+                 oninput="setSleepSearch(this.value)"
+                 class="w-full pl-10 pr-9 py-2.5 rounded-2xl glass text-xs text-white placeholder-indigo-200/45 focus:outline-none focus:border-indigo-400/60" />
+          <button id="sleep-search-clear" onclick="clearSleepSearch()" aria-label="Clear search"
+                  class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-indigo-100 text-xs flex items-center justify-center">
+            &times;
+          </button>
+        </div>
+
         <!-- Filter Pills (Fixed Uniform Pill Shape) -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="sleep-filters">
+
           <button data-filter="all" onclick="setSleepFilter('all')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium bg-white text-twilight-950 transition">All</button>
           <button data-filter="worlds" onclick="setSleepFilter('worlds')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Imaginative Worlds</button>
           <button data-filter="nature" onclick="setSleepFilter('nature')" class="sleep-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium glass text-indigo-100 transition">Nature &amp; Noise</button>
@@ -813,7 +847,26 @@
         <p id="player-category" class="text-xs uppercase tracking-[0.22em] text-indigo-200/80 mb-2">Soundscape</p>
         <h2 id="player-title" class="text-3xl font-semibold text-white tracking-tight drop-shadow-lg">Dinosaurs in Winter</h2>
         <p id="player-desc" class="text-sm text-indigo-100/80 mt-2 max-w-sm mx-auto leading-relaxed">Tap anywhere to enjoy the scene cleanly</p>
+
+        <!-- Quick Favorite & Save Routine Actions -->
+        <div class="pointer-events-auto flex items-center justify-center gap-2 mt-5" onclick="event.stopPropagation()">
+          <button id="player-fav-btn" onclick="toggleCurrentFavorite(event)" aria-label="Favorite Track"
+                  class="h-9 px-3.5 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 hover:bg-white/15 tap-card transition-colors">
+            <svg id="player-fav-icon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
+            </svg>
+            <span id="player-fav-label">Favorite</span>
+          </button>
+          <button onclick="openSaveRoutineModal(event)" aria-label="Save as 1-Tap Routine"
+                  class="h-9 px-3.5 rounded-full glass flex items-center gap-1.5 text-xs font-medium text-indigo-100 hover:bg-white/15 tap-card">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+            </svg>
+            <span>Save Routine</span>
+          </button>
+        </div>
       </div>
+
 
       <!-- Scene-Color-Matched In-Player Breathing Overlay -->
       <div id="player-breath-panel" class="w-full max-w-sm mx-auto flex flex-col items-center justify-center space-y-4 relative" onclick="event.stopPropagation()">
@@ -1750,6 +1803,52 @@
   </div>
 
   <!-- =========================================================
+       MODAL 7.95: SAVE 1-TAP ROUTINE
+       ========================================================= -->
+  <div id="modal-save-routine" class="modal-backdrop center-desktop" onclick="backdropClose(event, 'modal-save-routine')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Save 1-Tap Routine</h3>
+          <p class="text-xs text-indigo-200/70">Captures your current sound, Hz, Shift, Tone &amp; Timer</p>
+        </div>
+        <button onclick="closeModal('modal-save-routine')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.8rem + var(--safe-bottom));">
+        <!-- Live Summary Preview -->
+        <div id="routine-capture-summary" class="rounded-2xl bg-indigo-500/15 border border-indigo-400/25 p-3.5 text-xs text-indigo-100 leading-relaxed"></div>
+
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Routine Name</label>
+          <input type="text" id="routine-name-input" placeholder="e.g., Nightly Sleep Setup" maxlength="40"
+                 class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-indigo-200">Attach Sleep Timer (Optional)</span>
+            <span id="routine-timer-readout" class="font-semibold text-white">Off</span>
+          </div>
+          <input type="range" id="routine-timer-slider" min="0" max="120" step="5" value="0"
+                 oninput="document.getElementById('routine-timer-readout').textContent = this.value > 0 ? this.value + ' min' : 'Off'" />
+        </div>
+
+        <label class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 cursor-pointer">
+          <div>
+            <p class="text-xs font-medium text-white">Start Guided Breathing Automatically</p>
+            <p class="text-[11px] text-indigo-200/65">Opens the breathing orb when this routine launches</p>
+          </div>
+          <input type="checkbox" id="routine-breath-check" class="w-5 h-5 rounded accent-teal-500" />
+        </label>
+
+        <button onclick="confirmSaveRoutine()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-sm font-semibold text-white shadow-lg tap-card">
+          Save Routine to Home
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODAL 8: UNIVERSAL SMOOTH CONFIRMATION DIALOG (Replaces confirm/alert)
        ========================================================= -->
 
@@ -2564,6 +2663,9 @@
       }
       if (!Array.isArray(appState.customScenes)) appState.customScenes = [];
       if (!Array.isArray(appState.aiQuotes)) appState.aiQuotes = [];
+      if (!Array.isArray(appState.favorites)) appState.favorites = [];
+      if (!Array.isArray(appState.routines)) appState.routines = [];
+
       appState.sculptor = {
         muffle: 0,
         bassBoost: false,
@@ -6599,7 +6701,9 @@
 
       const seekWrap = document.getElementById('player-seek-wrap');
       seekWrap.classList.toggle('hidden', AudioEngine.mode !== 'imported');
+      syncFavoriteBtnUI();
     }
+
 
     /* =========================================================
        11. CUSTOM MIXER CRUD (Save, Edit, Delete with Confirmation)
@@ -8015,12 +8119,34 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       `).join('');
     }
 
+    let sleepSearchQuery = '';
+
+    function setSleepSearch(val) {
+      sleepSearchQuery = (val || '').trim().toLowerCase();
+      const clr = document.getElementById('sleep-search-clear');
+      if (clr) clr.classList.toggle('hidden', !sleepSearchQuery);
+      renderSleepGrid();
+    }
+
+    function clearSleepSearch() {
+      const inp = document.getElementById('sleep-search-input');
+      if (inp) inp.value = '';
+      setSleepSearch('');
+    }
+
     function renderSleepGrid() {
       const grid = document.getElementById('sleep-cards-grid');
+      const q = sleepSearchQuery;
       let cards = [];
 
-      if (sleepFilter !== 'imports') {
-        const filtered = SOUNDSCAPE_PRESETS.filter(p => sleepFilter === 'all' || p.category === sleepFilter);
+      if (q || sleepFilter !== 'imports') {
+        const filtered = SOUNDSCAPE_PRESETS.filter(p => {
+          if (q) {
+            const hay = `${p.title} ${p.desc || ''} ${p.badge || ''} ${p.category || ''}`.toLowerCase();
+            return hay.includes(q);
+          }
+          return sleepFilter === 'all' || p.category === sleepFilter;
+        });
         cards = filtered.map(p => `
           <button onclick="playPresetById('${p.id}', true)"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br ${p.grad} border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
@@ -8037,8 +8163,13 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         `);
       }
 
-      if (sleepFilter === 'all' || sleepFilter === 'imports') {
-        const impCards = appState.importedMeta.map(m => `
+      if (q || sleepFilter === 'all' || sleepFilter === 'imports') {
+        const impFiltered = appState.importedMeta.filter(m => {
+          if (!q) return true;
+          const hay = `${m.title} ${m.desc || ''} ${m.category || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+        const impCards = impFiltered.map(m => `
           <button onclick="playImportedById('${m.id}')"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br from-emerald-900/60 to-indigo-950/90 border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
             <div class="flex items-center justify-between">
@@ -8057,8 +8188,9 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
 
       grid.innerHTML = cards.length
         ? cards.join('')
-        : `<div class="col-span-2 rounded-2xl glass p-6 text-center text-xs text-indigo-200/70">No audio in this filter yet. Import your own MP3s in the Library tab!</div>`;
+        : `<div class="col-span-2 rounded-2xl glass p-6 text-center text-xs text-indigo-200/70">${q ? `No matches for "${escapeHtml(q)}".` : 'No audio in this filter yet. Import your own MP3s in the Library tab!'}</div>`;
     }
+
 
     function renderImportedAudio() {
       const list = document.getElementById('imported-audio-list');
@@ -8141,8 +8273,258 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
 
     function playAnyById(id) {
       if (SOUNDSCAPE_PRESETS.some(p => p.id === id)) playPresetById(id, true);
+      else if (appState.importedMeta.some(m => m.id === id)) playImportedById(id);
       else playCustomMix(id);
     }
+
+    /* =========================================================
+       FAVORITES SHELF & 1-TAP SAVED ROUTINES
+       ========================================================= */
+    function toggleCurrentFavorite(event) {
+      if (event) event.stopPropagation();
+      const cur = AudioEngine.currentTrack;
+      if (!cur || cur.id === 'custom-live' || cur.id === 'hz-live') {
+        showToast('Save your mix first to pin it to Favorites', 'rose');
+        return;
+      }
+      if (!Array.isArray(appState.favorites)) appState.favorites = [];
+      const exists = appState.favorites.includes(cur.id);
+      if (exists) {
+        appState.favorites = appState.favorites.filter(id => id !== cur.id);
+        showToast('Removed from Favorites');
+      } else {
+        appState.favorites = [cur.id, ...appState.favorites];
+        showToast(`Pinned "${cur.title}" to Favorites`);
+      }
+      saveState();
+      syncFavoriteBtnUI();
+      renderHomeFavorites();
+    }
+
+    function syncFavoriteBtnUI() {
+      const btn = document.getElementById('player-fav-btn');
+      const icon = document.getElementById('player-fav-icon');
+      const lbl = document.getElementById('player-fav-label');
+      if (!btn || !icon || !lbl) return;
+      const cur = AudioEngine.currentTrack;
+      const fav = !!(cur && Array.isArray(appState.favorites) && appState.favorites.includes(cur.id));
+      btn.classList.toggle('bg-rose-500/30', fav);
+      btn.classList.toggle('border-rose-300/45', fav);
+      btn.classList.toggle('text-rose-100', fav);
+      icon.setAttribute('fill', fav ? 'currentColor' : 'none');
+      lbl.textContent = fav ? 'Favorited' : 'Favorite';
+    }
+
+    function renderHomeFavorites() {
+      const wrap = document.getElementById('home-favorites-wrap');
+      const list = document.getElementById('home-favorites-list');
+      const cnt = document.getElementById('home-fav-count');
+      if (!wrap || !list) return;
+
+      const items = (appState.favorites || [])
+        .map(id =>
+          SOUNDSCAPE_PRESETS.find(p => p.id === id) ||
+          appState.customMixes.find(m => m.id === id) ||
+          appState.importedMeta.find(m => m.id === id)
+        )
+        .filter(Boolean);
+
+      if (!items.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      if (cnt) cnt.textContent = `${items.length} pinned`;
+
+      list.innerHTML = items.map(item => `
+        <button onclick="playAnyById('${item.id}')"
+                class="shrink-0 w-36 rounded-2xl p-3.5 text-left bg-gradient-to-br from-rose-500/18 to-indigo-500/18 border border-rose-300/20 hover:bg-white/15 tap-card space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">${item.icon || '&#127925;'}</span>
+            <span class="text-rose-300 text-xs">&#9829;</span>
+          </div>
+          <p class="text-xs font-semibold text-white truncate">${escapeHtml(item.title)}</p>
+          <p class="text-[10px] text-indigo-200/75 truncate">${escapeHtml(item.badge || item.category || 'Soundscape')}</p>
+        </button>
+      `).join('');
+    }
+
+    function openSaveRoutineModal(event) {
+      if (event) event.stopPropagation();
+      const cur = AudioEngine.currentTrack;
+      if (!cur || cur.id === 'custom-live' || cur.id === 'hz-live') {
+        showToast('Play a soundscape, world, or saved mix first', 'rose');
+        return;
+      }
+
+      const bits = [`<strong>Sound:</strong> ${escapeHtml(cur.title)}`];
+      if (AudioEngine.hzState.enabled) bits.push(`<strong>Hz:</strong> ${getHzShortLabel()} (${Math.round(AudioEngine.hzState.volume * 100)}%)`);
+      if (AudioEngine.bilateralState.enabled) bits.push(`<strong>Shift:</strong> ${AudioEngine.bilateralState.secPerSide}s/side`);
+      const sc = appState.sculptor || { muffle: 0, bassBoost: false };
+      if (sc.muffle > 0 || sc.bassBoost) {
+        bits.push(`<strong>Tone:</strong> ${sc.muffle > 0 ? `Muffle ${sc.muffle}%` : 'Crisp'}${sc.bassBoost ? ' + Bass' : ''}`);
+      }
+
+      document.getElementById('routine-capture-summary').innerHTML = bits.join(' &bull; ');
+      document.getElementById('routine-name-input').value = '';
+
+      // Pre-fill active sleep timer if one is currently running
+      const activeMs = sleepTimerEndTs ? (sleepTimerEndTs - Date.now()) : sleepTimerPausedRemMs;
+      const preMins = activeMs ? Math.min(120, Math.max(5, Math.round(activeMs / 60000 / 5) * 5)) : 0;
+      const tSl = document.getElementById('routine-timer-slider');
+      const tRd = document.getElementById('routine-timer-readout');
+      if (tSl && tRd) {
+        tSl.value = preMins;
+        tRd.textContent = preMins > 0 ? `${preMins} min` : 'Off';
+      }
+      const fp = document.getElementById('full-player');
+      document.getElementById('routine-breath-check').checked = !!(fp && fp.classList.contains('breathing-open'));
+
+      openModal('modal-save-routine');
+    }
+
+    function confirmSaveRoutine() {
+      const cur = AudioEngine.currentTrack;
+      if (!cur) return;
+      const name = (document.getElementById('routine-name-input').value || '').trim();
+      if (!name) { showToast('Give your routine a name', 'rose'); return; }
+
+      const trackType = AudioEngine.mode === 'imported'
+        ? 'imported'
+        : appState.customMixes.some(m => m.id === cur.id)
+        ? 'mix'
+        : 'preset';
+
+      const timerMinutes = parseInt(document.getElementById('routine-timer-slider').value, 10) || 0;
+      const breathOn = document.getElementById('routine-breath-check').checked;
+
+      const routine = {
+        id: 'rtn-' + Date.now(),
+        name,
+        trackType,
+        trackId: cur.id,
+        trackTitle: cur.title,
+        hz: AudioEngine.hzState.enabled ? { ...AudioEngine.hzState } : { enabled: false },
+        bilateral: AudioEngine.bilateralState.enabled ? { ...AudioEngine.bilateralState } : { enabled: false },
+        sculptor: { ...(appState.sculptor || { muffle: 0, bassBoost: false, endlessMins: 0 }) },
+        timerMinutes,
+        breathOn,
+        breathPreset: appState.breathPreset || 'box'
+      };
+
+      if (!Array.isArray(appState.routines)) appState.routines = [];
+      appState.routines.unshift(routine);
+      saveState();
+      renderHomeRoutines();
+      closeModal('modal-save-routine');
+      showToast(`Saved routine: ${name}`);
+    }
+
+    function launchRoutine(id) {
+      const r = (appState.routines || []).find(x => x.id === id);
+      if (!r) return;
+
+      if (r.trackType === 'imported') {
+        const meta = appState.importedMeta.find(m => m.id === r.trackId);
+        if (!meta) { showToast('Imported track no longer exists', 'rose'); return; }
+        AudioEngine.playImported(meta);
+      } else if (r.trackType === 'mix') {
+        const mix = appState.customMixes.find(m => m.id === r.trackId);
+        if (!mix) { showToast('Saved mix no longer exists', 'rose'); return; }
+        AudioEngine.playPreset(mix);
+      } else {
+        const preset = SOUNDSCAPE_PRESETS.find(p => p.id === r.trackId);
+        if (!preset) { showToast('Soundscape not found', 'rose'); return; }
+        AudioEngine.playPreset(preset);
+      }
+
+      // Restore Hz
+      if (r.hz && r.hz.enabled) {
+        AudioEngine.hzState = { ...AudioEngine.hzState, ...r.hz, enabled: true };
+        AudioEngine.startHz();
+      } else {
+        AudioEngine.stopHz(true);
+      }
+      syncHzUI();
+
+      // Restore Bilateral Shift
+      AudioEngine.bilateralState = { ...AudioEngine.bilateralState, ...(r.bilateral || { enabled: false }) };
+      if (AudioEngine.ctx) AudioEngine.applyBilateralAudio();
+      syncBilateralUI();
+
+      // Restore Sculptor Tone
+      if (r.sculptor) {
+        appState.sculptor = { ...appState.sculptor, ...r.sculptor };
+        saveState();
+        AudioEngine.applySculptorAudio();
+        syncSculptorUI();
+      }
+
+      // Restore Sleep Timer
+      if (r.timerMinutes > 0) startSleepTimer(r.timerMinutes);
+
+      openFullPlayer();
+
+      // Restore Optional Guided Breathing
+      if (r.breathOn) {
+        selectBreathPreset(r.breathPreset || 'box');
+        const fp = document.getElementById('full-player');
+        if (fp && !fp.classList.contains('breathing-open')) togglePlayerBreathing();
+        if (!breathRunning) startBreathing();
+      }
+
+      showToast(`Started: ${r.name}`);
+    }
+
+    async function deleteRoutine(id) {
+      const r = (appState.routines || []).find(x => x.id === id);
+      if (!r) return;
+      const ok = await showConfirm({
+        title: 'Delete Routine?',
+        message: `Remove "${r.name}" from your 1-tap routines?`,
+        okText: 'Delete',
+        danger: true
+      });
+      if (!ok) return;
+      appState.routines = appState.routines.filter(x => x.id !== id);
+      saveState();
+      renderHomeRoutines();
+      showToast('Routine deleted');
+    }
+
+    function renderHomeRoutines() {
+      const list = document.getElementById('home-routines-list');
+      if (!list) return;
+      const routines = appState.routines || [];
+      if (!routines.length) {
+        list.innerHTML = `<div class="rounded-2xl border border-dashed border-white/15 p-3.5 text-center text-xs text-indigo-200/65">No routines saved yet. Play any combo and tap <strong>Save Routine</strong> in the player for 1-tap launch.</div>`;
+        return;
+      }
+
+      list.innerHTML = routines.map(r => {
+        const tags = [r.trackTitle];
+        if (r.hz && r.hz.enabled) tags.push(r.hz.mode === 'binaural' ? `${r.hz.binauralHz}Hz` : `${r.hz.pureHz}Hz`);
+        if (r.bilateral && r.bilateral.enabled) tags.push('Shift');
+        if (r.sculptor && r.sculptor.muffle > 5) tags.push(`Muffle ${r.sculptor.muffle}%`);
+        if (r.timerMinutes > 0) tags.push(`${r.timerMinutes}m`);
+        if (r.breathOn) tags.push('Breathe');
+        return `
+          <div class="rounded-2xl bg-gradient-to-r from-indigo-500/20 to-purple-500/15 border border-indigo-300/25 p-3.5 flex items-center justify-between gap-3">
+            <button onclick="launchRoutine('${r.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-left tap-card">
+              <div class="w-10 h-10 rounded-xl bg-indigo-500/35 text-indigo-100 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-white truncate">${escapeHtml(r.name)}</p>
+                <p class="text-[11px] text-indigo-200/80 truncate">${escapeHtml(tags.join(' • '))}</p>
+              </div>
+            </button>
+            <button onclick="deleteRoutine('${r.id}')" aria-label="Delete routine" class="w-8 h-8 rounded-lg hover:bg-rose-500/20 text-rose-300 flex items-center justify-center text-xs shrink-0">&#128465;</button>
+          </div>
+        `;
+      }).join('');
+    }
+
 
     function playImportedById(id) {
       const meta = appState.importedMeta.find(x => x.id === id);
@@ -8171,6 +8553,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       document.getElementById('master-volume-slider').value = appState.masterVolume;
       renderScenesModal();
       renderHomeMoods();
+      renderHomeRoutines();
+      renderHomeFavorites();
       renderHomeWorlds();
       renderHomeRecent();
       renderMixerChannels();
