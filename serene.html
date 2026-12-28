@@ -224,11 +224,19 @@
     .player-chrome {
       transition: opacity 0.55s var(--ease-out-expo), transform 0.55s var(--ease-out-expo);
     }
-       #full-player.minimal-hidden .player-chrome {
+    #full-player.minimal-hidden .player-chrome {
       opacity: 0;
       pointer-events: none;
       transform: translateY(8px);
     }
+    /* Prevent invisible buttons (like Favorite / Save Routine) from catching ghost taps */
+    #full-player:not(.open) *,
+    #full-player.minimal-hidden .player-chrome *,
+    #full-player.breathing-open #player-center-title *,
+    #full-player.meditation-open #player-center-title * {
+      pointer-events: none !important;
+    }
+
 
     /* Bedroom Night Dimmer: softens UI glare in pitch-dark rooms */
     #full-player.night-dim-soft .player-chrome {
