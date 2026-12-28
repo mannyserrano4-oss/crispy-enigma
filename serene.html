@@ -699,9 +699,10 @@
           <svg class="w-4 h-4 text-indigo-200/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
           </svg>
-          <input type="text" id="sleep-search-input" placeholder="Search rain, kalimba, 432 Hz, redwood..." autocomplete="off"
+          <input type="text" id="sleep-search-input" placeholder="Search rain, kalimba, 432 Hz, redwood..." autocomplete="off" enterkeyhint="search"
                  oninput="setSleepSearch(this.value)"
-                 class="w-full pl-10 pr-9 py-2.5 rounded-2xl glass text-xs text-white placeholder-indigo-200/45 focus:outline-none focus:border-indigo-400/60" />
+                 onkeydown="if(event.key==='Enter'){this.blur();}"
+                 class="w-full pl-10 pr-9 py-2.5 rounded-2xl glass text-sm text-white placeholder-indigo-200/45 focus:outline-none focus:border-indigo-400/60" />
           <button id="sleep-search-clear" onclick="clearSleepSearch()" aria-label="Clear search"
                   class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-indigo-100 text-xs flex items-center justify-center">
             &times;
@@ -5917,7 +5918,11 @@
        8. UI CONTROLLERS, NAVIGATION, SMOOTH MODALS & ACCORDION
        ========================================================= */
     function switchTab(tabName) {
+      if (currentTab === 'sleep' && tabName !== 'sleep' && typeof clearSleepSearch === 'function') {
+        clearSleepSearch();
+      }
       currentTab = tabName;
+
       document.querySelectorAll('.tab-view').forEach(el => {
         el.classList.toggle('active', el.id === `tab-${tabName}`);
       });
@@ -8139,16 +8144,15 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       const q = sleepSearchQuery;
       let cards = [];
 
-      if (q || sleepFilter !== 'imports') {
+      if (sleepFilter !== 'imports') {
         const filtered = SOUNDSCAPE_PRESETS.filter(p => {
-          if (q) {
-            const hay = `${p.title} ${p.desc || ''} ${p.badge || ''} ${p.category || ''}`.toLowerCase();
-            return hay.includes(q);
-          }
-          return sleepFilter === 'all' || p.category === sleepFilter;
+          if (sleepFilter !== 'all' && p.category !== sleepFilter) return false;
+          if (!q) return true;
+          const hay = `${p.title} ${p.desc || ''} ${p.badge || ''} ${p.category || ''}`.toLowerCase();
+          return hay.includes(q);
         });
         cards = filtered.map(p => `
-          <button onclick="playPresetById('${p.id}', true)"
+          <button onclick="document.activeElement?.blur(); playPresetById('${p.id}', true)"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br ${p.grad} border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
             <div class="flex items-center justify-between">
               <span class="text-2xl">${p.icon}</span>
@@ -8163,14 +8167,14 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         `);
       }
 
-      if (q || sleepFilter === 'all' || sleepFilter === 'imports') {
+      if (sleepFilter === 'all' || sleepFilter === 'imports') {
         const impFiltered = appState.importedMeta.filter(m => {
           if (!q) return true;
           const hay = `${m.title} ${m.desc || ''} ${m.category || ''}`.toLowerCase();
           return hay.includes(q);
         });
         const impCards = impFiltered.map(m => `
-          <button onclick="playImportedById('${m.id}')"
+          <button onclick="document.activeElement?.blur(); playImportedById('${m.id}')"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br from-emerald-900/60 to-indigo-950/90 border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
             <div class="flex items-center justify-between">
               <span class="text-2xl">&#127925;</span>
@@ -8186,10 +8190,21 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         cards = cards.concat(impCards);
       }
 
-      grid.innerHTML = cards.length
-        ? cards.join('')
-        : `<div class="col-span-2 rounded-2xl glass p-6 text-center text-xs text-indigo-200/70">${q ? `No matches for "${escapeHtml(q)}".` : 'No audio in this filter yet. Import your own MP3s in the Library tab!'}</div>`;
+      if (cards.length) {
+        grid.innerHTML = cards.join('');
+      } else if (q && sleepFilter !== 'all') {
+        grid.innerHTML = `
+          <div class="col-span-2 rounded-2xl glass p-6 text-center space-y-2.5">
+            <p class="text-xs text-indigo-200/75">No matches for "${escapeHtml(q)}" in this category.</p>
+            <button onclick="setSleepFilter('all')" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white tap-card">
+              Search All Categories
+            </button>
+          </div>`;
+      } else {
+        grid.innerHTML = `<div class="col-span-2 rounded-2xl glass p-6 text-center text-xs text-indigo-200/70">${q ? `No matches for "${escapeHtml(q)}".` : 'No audio in this filter yet. Import your own MP3s in the Library tab!'}</div>`;
+      }
     }
+
 
 
     function renderImportedAudio() {
