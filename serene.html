@@ -4848,6 +4848,7 @@
         if (preset.special) this.startSpecial(preset.special);
         if (preset.hz && preset.hz.enabled) {
           this.hzState = { ...this.hzState, ...preset.hz, enabled: true };
+          this.hzFromPreset = true;
           this.startHz();
         }
         syncHzUI();
@@ -4967,6 +4968,11 @@
         Object.keys(this.activeNodes).forEach(id => this.stopChannel(id));
         this.stopGenerative();
         this.stopSpecial();
+        if (this.hzFromPreset) {
+          this.stopHz(true);
+          this.hzFromPreset = false;
+          if (typeof syncHzUI === 'function') syncHzUI();
+        }
         if (resetValues) {
           MIXER_CHANNELS.forEach(ch => { this.mixerValues[ch.id] = 0; });
           syncMixerUI();
@@ -6561,15 +6567,29 @@
       }
     }
 
+    function canStepPlayerTrack() {
+      const cur = AudioEngine.currentTrack;
+      if (!cur) return false;
+      if (AudioEngine.mode === 'imported') return appState.importedMeta.length > 1;
+      if (appState.customMixes.some(m => m.id === cur.id)) return appState.customMixes.length > 1;
+      const curPreset = SOUNDSCAPE_PRESETS.find(p => p.id === cur.id);
+      if (curPreset) {
+        return SOUNDSCAPE_PRESETS.filter(p => p.category === curPreset.category).length > 1;
+      }
+      return false;
+    }
+
     function scheduleEndlessJourney() {
       clearEndlessJourney();
       const mins = (appState.sculptor && appState.sculptor.endlessMins) || 0;
       if (mins <= 0 || !AudioEngine.isPlaying || AudioEngine.mode !== 'synth') return;
+      if (!canStepPlayerTrack()) return;
 
       endlessJourneyTimer = setTimeout(() => {
         if (!AudioEngine.isPlaying || AudioEngine.mode !== 'synth') return;
-        const cur = AudioEngine.currentTrack;
-        if (!cur) return;
+        if (!canStepPlayerTrack()) return;
+        // Don't interrupt a sleep timer's final fade-out
+        if (sleepTimerEndTs && sleepTimerEndTs - Date.now() < 15000) return;
         // Gently fade down over 2.2s before crossfading into the next track
         if (AudioEngine.ctx && AudioEngine.masterGain) {
           const now = AudioEngine.ctx.currentTime;
@@ -6794,6 +6814,7 @@
       } else {
         AudioEngine.hzState.pureHz = val;
       }
+      AudioEngine.hzFromPreset = false;
       AudioEngine.startHz();
       ensureHzPlaybackContext();
       syncHzUI();
@@ -9009,6 +9030,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       steps: [],
       totalSec: 0,
       elapsedSec: 0,
+      accumulatedSec: 0,
+      startedAtMs: 0,
       lastStepIdx: -1,
       intervalSec: 0,
       lastBellBucket: 0,
@@ -9149,6 +9172,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       medSession.steps = m.steps;
       medSession.totalSec = m.steps.reduce((acc, s) => acc + s.dur, 0);
       medSession.elapsedSec = 0;
+      medSession.accumulatedSec = 0;
+      medSession.startedAtMs = Date.now();
       medSession.lastStepIdx = -1;
       medSession.intervalSec = 0;
       medSession.lastBellBucket = 0;
@@ -9176,6 +9201,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       medSession.steps = [];
       medSession.totalSec = unguidedDurMin * 60;
       medSession.elapsedSec = 0;
+      medSession.accumulatedSec = 0;
+      medSession.startedAtMs = Date.now();
       medSession.lastStepIdx = 0;
       medSession.intervalSec = unguidedIntervalMin * 60;
       medSession.lastBellBucket = 0;
@@ -9192,7 +9219,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
     function tickMeditationSession(isInit = false) {
       if (!medSession.active) return;
       if (!isInit && !medSession.paused) {
-        medSession.elapsedSec = Math.min(medSession.totalSec, medSession.elapsedSec + 0.25);
+        const liveSec = medSession.accumulatedSec + (Date.now() - medSession.startedAtMs) / 1000;
+        medSession.elapsedSec = Math.min(medSession.totalSec, liveSec);
       }
 
       const remSec = Math.max(0, Math.ceil(medSession.totalSec - medSession.elapsedSec));
@@ -9255,7 +9283,17 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         endMeditationSession(false);
         return;
       }
-      medSession.paused = !medSession.paused;
+      if (!medSession.paused) {
+        medSession.elapsedSec = Math.min(
+          medSession.totalSec,
+          medSession.accumulatedSec + (Date.now() - medSession.startedAtMs) / 1000
+        );
+        medSession.accumulatedSec = medSession.elapsedSec;
+        medSession.paused = true;
+      } else {
+        medSession.startedAtMs = Date.now();
+        medSession.paused = false;
+      }
       document.getElementById('med-live-pause-btn').textContent = medSession.paused
         ? 'Resume'
         : (medSession.kind === 'guided' ? 'Pause Cue' : 'Pause Timer');
@@ -9264,16 +9302,30 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
 
     function skipMeditationStep() {
       if (!medSession.active || medSession.kind !== 'guided') return;
+      if (!medSession.paused) {
+        medSession.elapsedSec = Math.min(
+          medSession.totalSec,
+          medSession.accumulatedSec + (Date.now() - medSession.startedAtMs) / 1000
+        );
+      }
       let acc = 0;
       for (let i = 0; i < medSession.steps.length; i++) {
         acc += medSession.steps[i].dur;
         if (medSession.elapsedSec < acc) {
           medSession.elapsedSec = acc;
+          medSession.accumulatedSec = acc;
+          medSession.startedAtMs = Date.now();
           break;
         }
       }
       tickMeditationSession(true);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && medSession.active && !medSession.paused) {
+        tickMeditationSession(false);
+      }
+    });
 
     function endMeditationSession(silent = false) {
       if (medSession.ticker) { clearInterval(medSession.ticker); medSession.ticker = null; }
