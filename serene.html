@@ -496,8 +496,8 @@
 
           <!-- Quick Pills -->
           <div class="flex flex-wrap gap-2 mt-4">
-            <button onclick="startInfiniteMusic()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white flex items-center gap-1.5 tap-card">
-              <span>&infin;</span> Infinite Ambient Music
+            <button onclick="switchTab('sleep'); setSleepFilter('music');" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white flex items-center gap-1.5 tap-card">
+              <span>&infin;</span> Browse Infinite Music
             </button>
             <button onclick="switchTab('mixer')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 flex items-center gap-1.5 tap-card">
               Open Sound Mixer
@@ -6930,7 +6930,11 @@
     }
 
     function startInfiniteMusic() {
-      const preset = SOUNDSCAPE_PRESETS.find(p => p.id === 'mus-unwind') || SOUNDSCAPE_PRESETS.find(p => p.id === 'mus-infinite');
+      const pool = SOUNDSCAPE_PRESETS.filter(p => p.category === 'music');
+      const curId = AudioEngine.currentTrack && AudioEngine.currentTrack.id;
+      const choices = pool.length > 1 ? pool.filter(p => p.id !== curId) : pool;
+      const preset = choices[Math.floor(Math.random() * choices.length)];
+      if (!preset) return;
       AudioEngine.playPreset(preset);
       openFullPlayer();
     }
