@@ -3008,9 +3008,18 @@
           };
           if (this.bilateralState.enabled) this.applyBilateralAudio();
 
+          // Route imported audio through masterGain so iOS supports fades, Tone & Shift
+          const impEl = document.getElementById('imported-audio-player');
+          if (impEl && !this.importedSourceNode) {
+            try {
+              this.importedSourceNode = this.ctx.createMediaElementSource(impEl);
+              this.importedSourceNode.connect(this.masterGain);
+            } catch (e) {
+              console.warn('Imported audio bridge skipped:', e);
+            }
+          }
 
-
-                   this.buildNoiseBuffers();
+          this.buildNoiseBuffers();
           this.prepareIosAnchor();
           this.attachIosAutoRecovery();
         }
@@ -3024,16 +3033,21 @@
         if (this._recoveryAttached) return;
         this._recoveryAttached = true;
         const tryWake = () => {
-          if (this.isPlaying && this.mode === 'synth' && this.ctx && this.ctx.state !== 'running') {
+          if (this.isPlaying && this.ctx && this.ctx.state !== 'running') {
             this.ctx.resume().catch(() => {});
           }
         };
         this.ctx.onstatechange = () => {
-          if (this.isPlaying && this.mode === 'synth' && this.ctx.state !== 'running') {
+          if (this.isPlaying && this.ctx.state !== 'running') {
             setTimeout(tryWake, 250);
           }
         };
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) tryWake(); });
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            tryWake();
+            if (typeof tickSleepTimer === 'function') tickSleepTimer();
+          }
+        });
         window.addEventListener('focus', tryWake);
         document.addEventListener('touchstart', tryWake, { passive: true });
         const anchor = document.getElementById('ios-audio-anchor');
@@ -3476,6 +3490,7 @@
           scene: appState.activeScene
         };
         this.setAnchorPlaying(true);
+        syncSleepTimerOnPlay(0.5);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
         syncMixerUI();
@@ -4844,6 +4859,7 @@
         }
 
         this.fadeInMaster(2.5);
+        syncSleepTimerOnPlay(2.5);
         this.setAnchorPlaying(true);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
@@ -4858,6 +4874,8 @@
       /* Play an Imported Offline Audio Blob from IndexedDB */
       async playImported(meta) {
         try {
+          // Unlock iOS Web Audio synchronously on tap before reading IndexedDB
+          this.ensureContext();
           const blob = await idbGetBlob(meta.id);
           if (!blob) {
             showToast('Audio file not found in offline storage', 'rose');
@@ -4867,11 +4885,10 @@
           const el = document.getElementById('imported-audio-player');
           if (this.importedUrl) URL.revokeObjectURL(this.importedUrl);
           this.importedUrl = URL.createObjectURL(blob);
-                    el.src = this.importedUrl;
-          el.volume = 0;
+          el.src = this.importedUrl;
+          el.volume = 1;
+          this.fadeInMaster(2.2);
           await el.play();
-          this.fadeInImported(2200);
-
 
           this.mode = 'imported';
           this.playbackSource = 'imported';
@@ -4886,11 +4903,13 @@
             icon: '&#127925;',
             scene: meta.scene || appState.activeScene
           };
-                    if (document.body.classList.contains('player-open')) {
+          if (document.body.classList.contains('player-open')) {
             playerActiveScene = meta.scene || appState.activeScene;
             applyBreathSceneTheme(playerActiveScene);
           }
 
+          this.setAnchorPlaying(true);
+          syncSleepTimerOnPlay(2.2);
           this.ensureSessionTracking();
           this.updateMediaSession(meta.title, meta.category);
           syncMixerUI();
@@ -5016,20 +5035,58 @@
 
 
     /* =========================================================
-       5. SLEEP TIMER (Pause/Resume Synced + Clean Fade-Out End)
+       5. SLEEP TIMER (Hardware-Scheduled Fade for Locked iPhones)
        ========================================================= */
     let sleepTimerEndTs = null;
     let sleepTimerPausedRemMs = null;
     let sleepTimerInterval = null;
-    let isFadingOut = false;
+
+    function scheduleHardwareSleepFade(remMs, keepCurrentRampSec = 0) {
+      if (!AudioEngine.ctx || !AudioEngine.masterGain) return;
+      const now = AudioEngine.ctx.currentTime;
+      const gain = AudioEngine.masterGain.gain;
+      const remSec = Math.max(0.3, remMs / 1000);
+      const fadeDur = Math.min(10, remSec);
+      const fadeStart = now + Math.max(0, remSec - fadeDur);
+      const curVol = Math.max(0.001, appState.masterVolume);
+
+      if (keepCurrentRampSec > 0) {
+        const safeStart = Math.max(now + keepCurrentRampSec, fadeStart);
+        const safeEnd = Math.max(safeStart + 0.2, now + remSec);
+        gain.setValueAtTime(curVol, safeStart);
+        gain.linearRampToValueAtTime(0.0001, safeEnd);
+        gain.setValueAtTime(0.0001, safeEnd + 0.05);
+      } else {
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(Math.max(0.0001, gain.value), now);
+        if (fadeStart > now + 0.2) {
+          gain.linearRampToValueAtTime(curVol, now + 0.15);
+          gain.setValueAtTime(curVol, fadeStart);
+          gain.linearRampToValueAtTime(0.0001, now + remSec);
+          gain.setValueAtTime(0.0001, now + remSec + 0.05);
+        } else {
+          gain.linearRampToValueAtTime(curVol, now + 0.05);
+          gain.linearRampToValueAtTime(0.0001, now + remSec);
+          gain.setValueAtTime(0.0001, now + remSec + 0.05);
+        }
+      }
+    }
+
+    function syncSleepTimerOnPlay(fadeInSec = 0) {
+      if (sleepTimerPausedRemMs !== null && sleepTimerPausedRemMs > 0) {
+        resumeSleepTimer(fadeInSec);
+      } else if (sleepTimerEndTs && sleepTimerEndTs > Date.now()) {
+        scheduleHardwareSleepFade(sleepTimerEndTs - Date.now(), fadeInSec);
+      }
+    }
 
     function startSleepTimer(minutes) {
       cancelSleepTimer(true);
       const ms = minutes * 60 * 1000;
-      isFadingOut = false;
       if (AudioEngine.isPlaying) {
         sleepTimerEndTs = Date.now() + ms;
         sleepTimerInterval = setInterval(tickSleepTimer, 500);
+        scheduleHardwareSleepFade(ms, 0);
       } else {
         sleepTimerPausedRemMs = ms;
       }
@@ -5042,7 +5099,6 @@
       if (!sleepTimerEndTs) return;
       sleepTimerPausedRemMs = Math.max(1000, sleepTimerEndTs - Date.now());
       sleepTimerEndTs = null;
-      isFadingOut = false;
       if (sleepTimerInterval) { clearInterval(sleepTimerInterval); sleepTimerInterval = null; }
       if (AudioEngine.ctx && AudioEngine.masterGain) {
         AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
@@ -5051,56 +5107,39 @@
       updateSleepTimerUI();
     }
 
-    function resumeSleepTimer() {
+    function resumeSleepTimer(fadeInSec = 0) {
       if (sleepTimerPausedRemMs === null || sleepTimerPausedRemMs <= 0) return;
-      sleepTimerEndTs = Date.now() + sleepTimerPausedRemMs;
+      const remMs = sleepTimerPausedRemMs;
+      sleepTimerEndTs = Date.now() + remMs;
       sleepTimerPausedRemMs = null;
-      isFadingOut = false;
       if (sleepTimerInterval) clearInterval(sleepTimerInterval);
       sleepTimerInterval = setInterval(tickSleepTimer, 500);
+      scheduleHardwareSleepFade(remMs, fadeInSec);
       updateSleepTimerUI();
     }
 
     function tickSleepTimer() {
       if (!sleepTimerEndTs) return;
       const remMs = sleepTimerEndTs - Date.now();
-      if (remMs <= 10000 && remMs > 0 && !isFadingOut && AudioEngine.isPlaying) {
-        isFadingOut = true;
-        if (AudioEngine.ctx && AudioEngine.masterGain) {
-          const now = AudioEngine.ctx.currentTime;
-          AudioEngine.masterGain.gain.cancelScheduledValues(now);
-          AudioEngine.masterGain.gain.setValueAtTime(AudioEngine.masterGain.gain.value, now);
-          AudioEngine.masterGain.gain.linearRampToValueAtTime(0.0001, now + remMs / 1000);
-        }
-        const imp = document.getElementById('imported-audio-player');
-        if (AudioEngine.mode === 'imported' && imp && !imp.paused) {
-          imp.volume = Math.max(0, appState.masterVolume * (remMs / 10000));
-        }
-      } else if (isFadingOut && AudioEngine.mode === 'imported') {
-        const imp = document.getElementById('imported-audio-player');
-        if (imp) imp.volume = Math.max(0, appState.masterVolume * (remMs / 10000));
-      }
-
       if (remMs <= 0) {
-        // Pause cleanly so track stays loaded & Play button flips to Play (▶)
         if (AudioEngine.mode === 'imported') {
           const imp = document.getElementById('imported-audio-player');
-          if (imp) { imp.pause(); imp.volume = appState.masterVolume; }
-        } else if (AudioEngine.ctx) {
+          if (imp) { imp.pause(); imp.volume = 1; }
+        }
+        if (AudioEngine.ctx) {
           AudioEngine.ctx.suspend().catch(() => {});
           if (AudioEngine.masterGain) {
             AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
             AudioEngine.masterGain.gain.setValueAtTime(appState.masterVolume, AudioEngine.ctx.currentTime);
           }
         }
-                if (breathRunning) stopBreathing();
+        if (breathRunning) stopBreathing();
         AudioEngine.isPlaying = false;
         AudioEngine.setAnchorPlaying(false);
         AudioEngine.flushSessionMinutes();
         cancelSleepTimer(true);
         updatePlayerUI();
         showToast('Sleep timer finished');
-
         return;
       }
       updateSleepTimerUI();
@@ -5109,14 +5148,13 @@
     function cancelSleepTimer(silent = false) {
       sleepTimerEndTs = null;
       sleepTimerPausedRemMs = null;
-      isFadingOut = false;
       if (sleepTimerInterval) { clearInterval(sleepTimerInterval); sleepTimerInterval = null; }
       if (AudioEngine.ctx && AudioEngine.masterGain) {
         AudioEngine.masterGain.gain.cancelScheduledValues(AudioEngine.ctx.currentTime);
         AudioEngine.masterGain.gain.setTargetAtTime(appState.masterVolume, AudioEngine.ctx.currentTime, 0.15);
       }
       const imp = document.getElementById('imported-audio-player');
-      if (imp) imp.volume = appState.masterVolume;
+      if (imp && !AudioEngine.importedSourceNode) imp.volume = appState.masterVolume;
       updateSleepTimerUI();
       if (!silent) showToast('Sleep timer cancelled');
     }
@@ -6406,23 +6444,27 @@
     }
 
     function togglePlayPause() {
-            if (AudioEngine.mode === 'imported') {
+      if (AudioEngine.mode === 'imported') {
         const el = document.getElementById('imported-audio-player');
         if (el.paused) {
-          el.volume = 0;
-          el.play().then(() => AudioEngine.fadeInImported(1800)).catch(() => {});
+          AudioEngine.ensureContext();
+          el.volume = 1;
+          AudioEngine.fadeInMaster(1.8);
+          el.play().catch(() => {});
           AudioEngine.isPlaying = true;
-          resumeSleepTimer();
+          AudioEngine.setAnchorPlaying(true);
+          AudioEngine.ensureSessionTracking();
+          syncSleepTimerOnPlay(1.8);
         } else {
-          AudioEngine.cancelImportedFade();
           el.pause();
           AudioEngine.isPlaying = false;
+          AudioEngine.setAnchorPlaying(false);
+          AudioEngine.flushSessionMinutes();
           pauseSleepTimer();
         }
         updatePlayerUI();
         return;
       }
-
 
       if (!AudioEngine.ctx) {
         startInfiniteMusic();
@@ -6436,12 +6478,13 @@
         AudioEngine.flushSessionMinutes();
         pauseSleepTimer();
       } else {
-                AudioEngine.ctx.resume().then(() => AudioEngine.fadeInMaster(1.8)).catch(() => {});
-
+        AudioEngine.ctx.resume().then(() => {
+          AudioEngine.fadeInMaster(1.8);
+          syncSleepTimerOnPlay(1.8);
+        }).catch(() => {});
         AudioEngine.isPlaying = true;
         AudioEngine.setAnchorPlaying(true);
         AudioEngine.ensureSessionTracking();
-        resumeSleepTimer();
       }
       updatePlayerUI();
     }
