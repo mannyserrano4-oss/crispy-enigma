@@ -3489,8 +3489,8 @@
           icon: '&#127899;',
           scene: appState.activeScene
         };
-        this.setAnchorPlaying(true);
-        syncSleepTimerOnPlay(0.5);
+          this.setAnchorPlaying(false);
+          syncSleepTimerOnPlay(2.2);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
         syncMixerUI();
@@ -6458,7 +6458,7 @@
           AudioEngine.fadeInMaster(1.8);
           el.play().catch(() => {});
           AudioEngine.isPlaying = true;
-          AudioEngine.setAnchorPlaying(true);
+          AudioEngine.setAnchorPlaying(false);
           AudioEngine.ensureSessionTracking();
           syncSleepTimerOnPlay(1.8);
         } else {
@@ -6787,6 +6787,7 @@
     }
 
     function toggleHzLayer() {
+      AudioEngine.hzFromPreset = false;
       if (AudioEngine.hzState.enabled) {
         AudioEngine.stopHz(true);
         AudioEngine.checkIfStillActive();
@@ -8206,8 +8207,10 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
             volume: 0.02
           };
         }
+        AudioEngine.hzFromPreset = true;
         AudioEngine.startHz();
       } else {
+        AudioEngine.hzFromPreset = false;
         AudioEngine.stopHz(true);
       }
       syncHzUI();
