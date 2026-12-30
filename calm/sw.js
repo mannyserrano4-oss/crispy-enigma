@@ -1,7 +1,7 @@
 /* =========================================================
    SERENE OFFLINE — SERVICE WORKER (iOS / iPadOS PWA)
    ========================================================= */
-const CACHE_NAME = 'serene-offline-v1';
+const CACHE_NAME = 'serene-offline-v2';
 
 // Core files pre-cached on first online visit
 const CORE_ASSETS = [
