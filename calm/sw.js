@@ -1,7 +1,8 @@
 /* =========================================================
    SERENE OFFLINE — SERVICE WORKER (iOS / iPadOS PWA)
    ========================================================= */
-const CACHE_NAME = 'serene-offline-v2';
+
+const CACHE_NAME = 'serene-offline-v6';
 
 // Core files pre-cached on first online visit
 const CORE_ASSETS = [
@@ -46,19 +47,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.hostname.includes('generativelanguage.googleapis.com')) return;
 
-  // 1. Network-First for HTML & manifest (grabs GitHub updates when online, instant offline fallback)
+  // 1. Network-First with 5-second timeout for HTML & manifest
   const isNavOrDoc = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('manifest.json');
   if (isNavOrDoc) {
+    let timerId;
+    const timeoutPromise = new Promise((_, reject) => {
+      timerId = setTimeout(() => reject(new Error('Timeout')), 5000);
+    });
+
+    const networkFetch = fetch(req)
+      .then((res) => {
+        clearTimeout(timerId);
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch((err) => {
+        clearTimeout(timerId);
+        throw err;
+      });
+
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+      Promise.race([networkFetch, timeoutPromise]).catch(() => {
+        networkFetch.catch(() => {});
+        return caches.match(req).then((hit) => hit || caches.match('./index.html'));
+      })
     );
     return;
   }
