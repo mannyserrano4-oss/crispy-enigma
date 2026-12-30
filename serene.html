@@ -6884,18 +6884,22 @@
 
 
 
-        function setMasterVolume(val) {
+    function setMasterVolume(val) {
       const v = parseFloat(val);
       appState.masterVolume = v;
       saveState();
       AudioEngine.cancelImportedFade();
       if (AudioEngine.masterGain && AudioEngine.ctx) {
-        const now = AudioEngine.ctx.currentTime;
-        AudioEngine.masterGain.gain.cancelScheduledValues(now);
-        AudioEngine.masterGain.gain.setTargetAtTime(v, now, 0.06);
+        if (sleepTimerEndTs && sleepTimerEndTs > Date.now() && AudioEngine.isPlaying) {
+          scheduleHardwareSleepFade(sleepTimerEndTs - Date.now(), 0);
+        } else {
+          const now = AudioEngine.ctx.currentTime;
+          AudioEngine.masterGain.gain.cancelScheduledValues(now);
+          AudioEngine.masterGain.gain.setTargetAtTime(v, now, 0.06);
+        }
       }
       const imp = document.getElementById('imported-audio-player');
-      if (imp) imp.volume = v;
+      if (imp && !AudioEngine.importedSourceNode) imp.volume = v;
     }
 
 
