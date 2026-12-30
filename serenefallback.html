@@ -954,16 +954,16 @@
        ========================================================= -->
   <div id="full-player" class="flex flex-col justify-between" onclick="toggleMinimalPlayerChrome(event)">
         <!-- Top Chrome -->
-    <div class="player-chrome player-top-bar px-5 pt-4 flex items-center justify-between" style="padding-top: calc(1rem + var(--safe-top));">
+    <div class="player-chrome player-top-bar px-4 pt-4 flex items-center justify-between gap-2" style="padding-top: calc(1rem + var(--safe-top));">
       <button onclick="closeFullPlayer(event)" aria-label="Minimize Player"
-              class="w-11 h-11 rounded-full glass flex items-center justify-center text-white tap-card">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              class="w-10 h-10 shrink-0 rounded-full glass flex items-center justify-center text-white tap-card">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
-      <div class="flex items-center gap-1.5">
-        <span id="player-timer-badge" class="hidden px-3 py-1.5 rounded-full glass text-xs font-medium text-indigo-100"></span>
-        <span id="player-flow-badge" class="hidden px-2.5 py-1.5 rounded-full bg-indigo-500/30 border border-indigo-300/40 text-xs font-medium text-indigo-100"></span>
+      <div class="flex items-center gap-1.5 mr-1 min-w-0">
+        <span id="player-timer-badge" class="hidden px-2.5 py-1.5 rounded-full glass text-[11px] leading-tight font-medium text-indigo-100"></span>
+        <span id="player-flow-badge" class="hidden px-2.5 py-1.5 rounded-full bg-indigo-500/30 border border-indigo-300/40 text-[11px] leading-tight font-medium text-indigo-100"></span>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button id="player-shift-btn" onclick="openModalFromPlayer(event, 'modal-bilateral')" aria-label="Bilateral Shift Audio"
                 class="h-11 px-2.5 rounded-full glass flex items-center gap-1 text-white text-xs font-medium tap-card transition-colors">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -3520,13 +3520,14 @@
         });
         this.userGenerativeOn = !!p.generative;
         if (p.genStyle) this.userGenStyle = p.genStyle;
+        if (typeof p.genVolume === 'number') this.userGenVolume = p.genVolume;
         this.resumeUserMixer();
         showToast(`Copied "${p.title}" to Mixer`);
       },
 
 
       /* [CTRL+F: GENERATIVE_MUSIC_ENGINES] 10 Distinct Non-Repeating Generative Styles */
-      startGenerative(style = 'drift') {
+      startGenerative(style = 'drift', volumeOverride = null) {
         this.ensureContext();
         if (this.generativeOn) this.stopGenerative();
         this.generativeOn = true;
@@ -3549,7 +3550,8 @@
 
         const genBus = this.ctx.createGain();
         const baseGain = style === 'space' ? 0.60 : 0.72;
-        genBus.gain.value = baseGain * (this.userGenVolume || 0.65);
+        const vol = (typeof volumeOverride === 'number') ? volumeOverride : (this.userGenVolume || 0.65);
+        genBus.gain.value = baseGain * vol;
         this._genVolBus = genBus;
         this._genBaseGain = baseGain;
 
@@ -4860,7 +4862,7 @@
           if (v > 0.01) this.startChannel(k, v);
         });
 
-        if (preset.generative) this.startGenerative(preset.genStyle || 'drift');
+        if (preset.generative) this.startGenerative(preset.genStyle || 'drift', preset.genVolume);
         if (preset.special) this.startSpecial(preset.special);
         if (preset.hz && preset.hz.enabled) {
           this.hzState = { ...this.hzState, ...preset.hz, enabled: true };
@@ -7112,6 +7114,7 @@
           layers: activeLayers,
           generative: AudioEngine.userGenerativeOn,
           genStyle: AudioEngine.userGenStyle || 'drift',
+          genVolume: +(AudioEngine.userGenVolume || 0.65).toFixed(2),
           hz: AudioEngine.hzState.enabled ? { ...AudioEngine.hzState } : null
         });
 
@@ -8385,8 +8388,14 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         if (lb) lb.textContent = val > 0.01 ? `${Math.round(val * 100)}%` : 'Off';
         if (card) card.classList.toggle('border-indigo-400/50', val > 0.01);
       });
-      const styleSel = document.getElementById('mixer-gen-style');
+      
+            const styleSel = document.getElementById('mixer-gen-style');
       if (styleSel) styleSel.value = AudioEngine.userGenStyle || 'drift';
+
+      const genVolSl = document.getElementById('mixer-gen-vol');
+      const genVolLbl = document.getElementById('mixer-gen-vol-val');
+      if (genVolSl) genVolSl.value = AudioEngine.userGenVolume || 0.65;
+      if (genVolLbl) genVolLbl.textContent = `${Math.round((AudioEngine.userGenVolume || 0.65) * 100)}%`;
 
       const genBtn = document.getElementById('mixer-gen-toggle');
       if (genBtn) {
