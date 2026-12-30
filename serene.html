@@ -3489,8 +3489,8 @@
           icon: '&#127899;',
           scene: appState.activeScene
         };
-          this.setAnchorPlaying(false);
-          syncSleepTimerOnPlay(2.2);
+        this.setAnchorPlaying(true);
+        syncSleepTimerOnPlay(0);
         this.ensureSessionTracking();
         this.updateMediaSession(this.currentTrack.title, this.currentTrack.category);
         syncMixerUI();
@@ -4909,7 +4909,7 @@
             applyBreathSceneTheme(playerActiveScene);
           }
 
-          this.setAnchorPlaying(true);
+          this.setAnchorPlaying(false);
           syncSleepTimerOnPlay(2.2);
           this.ensureSessionTracking();
           this.updateMediaSession(meta.title, meta.category);
@@ -8739,11 +8739,13 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         AudioEngine.playPreset(preset);
       }
 
-      // Restore Hz
+       // Restore Hz
       if (r.hz && r.hz.enabled) {
         AudioEngine.hzState = { ...AudioEngine.hzState, ...r.hz, enabled: true };
+        AudioEngine.hzFromPreset = true;
         AudioEngine.startHz();
       } else {
+        AudioEngine.hzFromPreset = false;
         AudioEngine.stopHz(true);
       }
       syncHzUI();
