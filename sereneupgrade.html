@@ -721,15 +721,15 @@
           <span class="text-[10px] px-2.5 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 font-medium shrink-0">Beginner Friendly</span>
         </div>
 
-        <!-- Mode Switcher: Guided / Unguided Timer / Meditation 101 -->
+        <!-- Mode Switcher: Step-by-Step / Just Bells / Meditation 101 -->
         <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl glass">
           <button onclick="setMeditateSubTab('guided')" data-msub="guided"
                   class="med-sub-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-twilight-950 transition">
-            Guided
+            Step-by-Step
           </button>
           <button onclick="setMeditateSubTab('timer')" data-msub="timer"
                   class="med-sub-btn py-2.5 rounded-xl text-xs font-semibold text-indigo-100 transition">
-            Bell Timer
+            Just Bells
           </button>
           <button onclick="setMeditateSubTab('learn')" data-msub="learn"
                   class="med-sub-btn py-2.5 rounded-xl text-xs font-semibold text-indigo-100 transition">
@@ -744,6 +744,25 @@
             <p class="text-[11px] text-indigo-100/80 mt-1 leading-relaxed">
               Each session uses gentle on-screen prompts and soft singing bowls—never a robotic voice. Eyes open, lying down, or fidgeting are all welcome.
             </p>
+          </div>
+          <div class="rounded-2xl glass p-3.5 space-y-1.5">
+            <label for="med-guided-backdrop" class="block text-xs text-indigo-200/80">Background Sound</label>
+            <select id="med-guided-backdrop"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-twilight-800 border border-white/15 text-xs text-white focus:outline-none focus:border-teal-400">
+              <option value="default">Session Default (Recommended)</option>
+              <option value="current">Keep What's Currently Playing</option>
+              <option value="mus-tibetan">Himalayan Monastery Bowls</option>
+              <option value="mus-zen">Zen Garden Koto</option>
+              <option value="mus-bamboo">Bamboo Flute Mist</option>
+              <option value="mus-piano">Nocturne Felt Piano</option>
+              <option value="world-redwood">Ancient Redwood Sanctuary</option>
+              <option value="world-cavern">Subterranean Crystal Cavern</option>
+              <option value="nat-stream">Peaceful Mountain Stream</option>
+              <option value="nat-storm">Midnight Thunderstorm</option>
+              <option value="nat-brown">Deep Brown Noise</option>
+              <option value="nat-green">Pure Green Noise</option>
+              <option value="silence">Pure Silence (Bells Only)</option>
+            </select>
           </div>
           <div id="med-guided-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
@@ -9283,7 +9302,15 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       if (!m) return;
       endMeditationSession(true);
 
-      launchMeditationBackdrop(m.backdropId, m.scene, m.title);
+      const pickedBg = document.getElementById('med-guided-backdrop')?.value || 'default';
+      if (pickedBg === 'current') {
+        if (!AudioEngine.isPlaying) {
+          launchMeditationBackdrop(m.backdropId, m.scene, m.title);
+        }
+      } else {
+        const bgId = pickedBg === 'default' ? m.backdropId : pickedBg;
+        launchMeditationBackdrop(bgId, m.scene, m.title);
+      }
 
       medSession.active = true;
       medSession.paused = false;
