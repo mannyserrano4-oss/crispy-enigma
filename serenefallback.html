@@ -5109,6 +5109,7 @@
           syncSleepTimerOnPlay(2.2);
           this.ensureSessionTracking();
           this.updateMediaSession(meta.title, meta.category);
+          recordRecent(meta.id);
           syncMixerUI();
           updatePlayerUI();
           openFullPlayer();
@@ -7674,10 +7675,12 @@
       delete AudioEngine.sampleBuffers[id];
       delete AudioEngine.mixerValues[id];
       appState.favorites = (appState.favorites || []).filter(x => x !== id);
+      appState.recentIds = (appState.recentIds || []).filter(x => x !== id);
       saveState();
       renderImportedAudio();
       renderMixerImportedLayers();
       renderHomeFavorites();
+      renderHomeRecent();
       renderSleepGrid();
       showToast('Imported audio deleted');
 
@@ -8707,18 +8710,24 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       const wrap = document.getElementById('home-recent-wrap');
       const list = document.getElementById('home-recent-list');
       const items = appState.recentIds
-        .map(id => SOUNDSCAPE_PRESETS.find(p => p.id === id) || appState.customMixes.find(m => m.id === id))
+        .map(id =>
+          SOUNDSCAPE_PRESETS.find(p => p.id === id) ||
+          appState.customMixes.find(m => m.id === id) ||
+          appState.importedMeta.find(m => m.id === id)
+        )
         .filter(Boolean);
       if (!items.length) { wrap.classList.add('hidden'); return; }
       wrap.classList.remove('hidden');
-      list.innerHTML = items.map(item => `
+      list.innerHTML = items.map(item => {
+        const iconHtml = item.id.startsWith('mix-') ? ICONS.mixer : item.id.startsWith('imp-') ? ICONS.music : (item.icon || ICONS.sparkle);
+        return `
         <button onclick="playAnyById('${item.id}')"
                 class="shrink-0 w-36 rounded-2xl p-3.5 text-left glass hover:bg-white/15 tap-card space-y-2">
-          <span class="text-xl block">${item.icon || '&#10024;'}</span>
-          <p class="text-xs font-semibold text-white truncate">${item.title}</p>
-          <p class="text-[10px] text-indigo-200/70 truncate">${item.badge || 'Soundscape'}</p>
-        </button>
-      `).join('');
+          <span class="text-white/95 block">${iconHtml}</span>
+          <p class="text-xs font-semibold text-white truncate">${escapeHtml(item.title)}</p>
+          <p class="text-[10px] text-indigo-200/70 truncate">${escapeHtml(item.badge || item.category || 'Soundscape')}</p>
+        </button>`;
+      }).join('');
     }
 
         function renderMixerChannels() {
