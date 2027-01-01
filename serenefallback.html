@@ -713,12 +713,9 @@
            TAB 2.5: MEDITATE (Beginner-Friendly Guided & Unguided)
            ===================================================== -->
       <section id="tab-meditate" class="tab-view space-y-6 pt-2">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h1 class="text-2xl font-semibold text-white">Meditate</h1>
-            <p class="text-xs text-indigo-200/70 mt-0.5">No "empty mind" required &bull; Visual cues &amp; gentle bells</p>
-          </div>
-          <span class="text-[10px] px-2.5 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 font-medium shrink-0">Beginner Friendly</span>
+        <div>
+          <h1 class="text-2xl font-semibold text-white">Meditate</h1>
+          <p class="text-xs text-indigo-200/70 mt-0.5">No "empty mind" required &bull; Visual cues &amp; gentle bells</p>
         </div>
 
         <!-- Mode Switcher: Step-by-Step / Just Bells / Meditation 101 -->
@@ -1376,6 +1373,16 @@
           <label class="block text-xs text-indigo-200/80 mb-1.5">Description</label>
           <textarea id="import-desc-input" rows="2" placeholder="Optional notes or narrator name..." maxlength="120"
                     class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400 resize-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Eyes Preference (for Meditations)</label>
+          <input type="hidden" id="import-eyes-input" value="closed" />
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/25 border border-white/10">
+            <button type="button" onclick="setImportEyes('open')" data-ieye="open" class="imp-eye-btn py-2 rounded-lg text-xs font-medium text-indigo-200/80 transition">Open</button>
+            <button type="button" onclick="setImportEyes('either')" data-ieye="either" class="imp-eye-btn py-2 rounded-lg text-xs font-medium text-indigo-200/80 transition">Either</button>
+            <button type="button" onclick="setImportEyes('closed')" data-ieye="closed" class="imp-eye-btn py-2 rounded-lg text-xs font-semibold bg-indigo-500 text-white transition">Closed</button>
+          </div>
         </div>
 
         <button onclick="saveImportedAudio()" id="import-save-btn" class="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold text-white shadow-lg tap-card">
@@ -7267,6 +7274,7 @@
         catSel.value = meta.category;
         sceneSel.value = meta.scene || 'lake';
         descInput.value = meta.desc || '';
+        setImportEyes(meta.eyes || 'closed');
       } else {
         document.getElementById('import-modal-title').textContent = 'Import Offline Audio';
         document.getElementById('import-save-btn').textContent = 'Save to Offline Library';
@@ -7275,8 +7283,20 @@
         catSel.value = 'Sleep Story';
         sceneSel.value = appState.activeScene;
         descInput.value = '';
+        setImportEyes('closed');
       }
       openModal('modal-import');
+    }
+
+    function setImportEyes(mode) {
+      const inp = document.getElementById('import-eyes-input');
+      if (inp) inp.value = mode;
+      document.querySelectorAll('.imp-eye-btn').forEach(btn => {
+        const active = btn.dataset.ieye === mode;
+        btn.className = active
+          ? 'imp-eye-btn py-2 rounded-lg text-xs font-semibold bg-indigo-500 text-white transition'
+          : 'imp-eye-btn py-2 rounded-lg text-xs font-medium text-indigo-200/80 transition';
+      });
     }
 
     function handleImportFileChosen(input) {
@@ -7298,7 +7318,8 @@
       const title = document.getElementById('import-title-input').value.trim();
       const category = document.getElementById('import-cat-select').value;
       const scene = document.getElementById('import-scene-select').value;
-      const desc = document.getElementById('import-desc-input').value.trim();
+        const desc = document.getElementById('import-desc-input').value.trim();
+      const eyes = document.getElementById('import-eyes-input')?.value || 'closed';
 
       if (!title) { showToast('Please add a title', 'rose'); return; }
 
@@ -7312,7 +7333,7 @@
         if (!ok) return;
         const idx = appState.importedMeta.findIndex(x => x.id === editId);
         if (idx !== -1) {
-          appState.importedMeta[idx] = { ...appState.importedMeta[idx], title, category, scene, desc };
+          appState.importedMeta[idx] = { ...appState.importedMeta[idx], title, category, scene, desc, eyes };
         }
         saveState();
         renderImportedAudio();
@@ -7332,8 +7353,8 @@
       try {
         const id = 'imp-' + Date.now();
         await idbPutBlob(id, pendingImportFile);
-        appState.importedMeta.unshift({
-          id, title, category, scene, desc,
+            appState.importedMeta.unshift({
+          id, title, category, scene, desc, eyes,
           mime: pendingImportFile.type || 'audio/mpeg',
           createdAt: Date.now()
         });
@@ -8384,9 +8405,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       document.getElementById('home-worlds-grid').innerHTML = worlds.map(w => `
         <button onclick="playPresetById('${w.id}', true)"
                 class="rounded-3xl p-4 text-left bg-gradient-to-br ${w.grad} border border-white/12 flex flex-col justify-between min-h-[132px] relative overflow-hidden tap-card">
-          <div class="flex items-center justify-between">
-            <span class="text-2xl">${w.icon}</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-indigo-100">&infin;</span>
+          <div class="flex items-center">
+            <span class="text-white/95">${w.icon}</span>
           </div>
           <div class="mt-4">
             <p class="text-sm font-semibold text-white leading-snug">${w.title}</p>
@@ -8525,7 +8545,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       const cardsHtml = appState.customMixes.map(m => `
         <div class="rounded-2xl glass p-3.5 flex items-center justify-between gap-3">
           <button onclick="playCustomMix('${m.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-left tap-card">
-            <div class="w-10 h-10 rounded-xl bg-indigo-500/25 flex items-center justify-center text-lg shrink-0">&#127899;</div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/25 text-indigo-200 flex items-center justify-center shrink-0">${ICONS.mixer}</div>
             <div class="min-w-0">
               <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
               <p class="text-xs text-indigo-200/70 truncate">${escapeHtml(m.desc || '')}</p>
@@ -8542,7 +8562,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       homeEl.innerHTML = appState.customMixes.slice(0, 3).map(m => `
         <button onclick="playCustomMix('${m.id}')" class="w-full rounded-2xl glass p-3.5 flex items-center justify-between gap-3 text-left tap-card">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-indigo-500/25 flex items-center justify-center text-lg shrink-0">&#127899;</div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/25 text-indigo-200 flex items-center justify-center shrink-0">${ICONS.mixer}</div>
             <div class="min-w-0">
               <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
               <p class="text-xs text-indigo-200/70 truncate">${escapeHtml(m.desc || '')}</p>
@@ -8580,12 +8600,11 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
           const hay = `${p.title} ${p.desc || ''} ${p.badge || ''} ${p.category || ''}`.toLowerCase();
           return hay.includes(q);
         });
-        cards = filtered.map(p => `
+                cards = filtered.map(p => `
           <button onclick="document.activeElement?.blur(); playPresetById('${p.id}', true)"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br ${p.grad} border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">${p.icon}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-indigo-100">&infin;</span>
+            <div class="flex items-center">
+              <span class="text-white/95">${p.icon}</span>
             </div>
             <div class="mt-3">
               <p class="text-[10px] uppercase tracking-wider text-indigo-200/75">${p.badge}</p>
@@ -8605,9 +8624,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         const impCards = impFiltered.map(m => `
           <button onclick="document.activeElement?.blur(); playImportedById('${m.id}')"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br from-emerald-900/60 to-indigo-950/90 border border-white/12 flex flex-col justify-between min-h-[152px] tap-card">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">&#127925;</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/25 text-emerald-200">Offline</span>
+            <div class="flex items-center">
+              <span class="text-emerald-200">${ICONS.music}</span>
             </div>
             <div class="mt-3">
               <p class="text-[10px] uppercase tracking-wider text-emerald-200/80">${escapeHtml(m.category)}</p>
@@ -8650,7 +8668,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       list.innerHTML = appState.importedMeta.map(m => `
         <div class="rounded-2xl glass p-3.5 flex items-center justify-between gap-3">
           <button onclick="playImportedById('${m.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-left tap-card">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-200 flex items-center justify-center text-lg shrink-0">&#127925;</div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-200 flex items-center justify-center shrink-0">${ICONS.music}</div>
             <div class="min-w-0">
               <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
               <p class="text-xs text-indigo-200/70 truncate">${escapeHtml(m.category)}${m.desc ? ' • ' + escapeHtml(m.desc) : ''}</p>
@@ -9051,7 +9069,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         id: 'med-54321',
         title: '5-4-3-2-1 Grounding',
         durLabel: '3 min',
-        tag: 'Eyes Open • Anti-Anxiety',
+        tag: 'Anti-Anxiety',
         icon: ICONS.sparkle,
         grad: 'from-teal-800/80 via-emerald-950/85 to-slate-950/95',
         backdropId: 'nat-stream',
@@ -9250,13 +9268,26 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       item.classList.toggle('open', !wasOpen);
     }
 
+    const EYE_OPEN_SVG = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE_CLOSED_SVG = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>';
+
+    function getEyeBadgeHtml(mode = 'either') {
+      if (mode === 'open') {
+        return `<span title="Eyes Open" class="inline-flex items-center px-2 py-1 rounded-full bg-black/30 text-amber-200">${EYE_OPEN_SVG}</span>`;
+      }
+      if (mode === 'closed') {
+        return `<span title="Eyes Closed" class="inline-flex items-center px-2 py-1 rounded-full bg-black/30 text-indigo-200">${EYE_CLOSED_SVG}</span>`;
+      }
+      return `<span title="Eyes Open or Closed" class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/30 text-teal-100">${EYE_OPEN_SVG}<span class="text-[9px] opacity-55">/</span>${EYE_CLOSED_SVG}</span>`;
+    }
+
     const MED_CARD_HINTS = {
-      'med-54321':    { eyes: 'Eyes Open',      cheat: '5 see → 4 feel → 3 hear → 2 breathe → 1 exhale' },
-      'med-restless': { eyes: 'Eyes Closed OK', cheat: 'Pick 1 sound → catch thoughts → drift back' },
-      'med-tension':  { eyes: 'Eyes Closed OK', cheat: 'Each bell: Hands → Shoulders → Jaw → Legs' },
-      'med-counting': { eyes: 'Eyes Closed OK', cheat: 'Count exhales 1 to 5 → restart at 1' },
-      'med-unload':   { eyes: 'Eyes Closed OK', cheat: 'Park tomorrow on a shelf → sink into bed' },
-      'med-micro':    { eyes: 'Eyes Closed OK', cheat: '3 slow sighs → ride 1 bowl into silence' }
+      'med-54321':    { eyes: 'open',   cheat: '5 see → 4 feel → 3 hear → 2 breathe → 1 exhale' },
+      'med-restless': { eyes: 'either', cheat: 'Pick 1 sound → catch thoughts → drift back' },
+      'med-tension':  { eyes: 'either', cheat: 'Each bell: Hands → Shoulders → Jaw → Legs' },
+      'med-counting': { eyes: 'either', cheat: 'Count exhales 1 to 5 → restart at 1' },
+      'med-unload':   { eyes: 'either', cheat: 'Park tomorrow on a shelf → sink into bed' },
+      'med-micro':    { eyes: 'either', cheat: '3 slow sighs → ride 1 bowl into silence' }
     };
 
     function renderMeditateImports() {
@@ -9272,17 +9303,18 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       wrap.classList.remove('hidden');
       list.innerHTML = meds.map(m => `
         <button onclick="playImportedById('${m.id}')"
-                class="w-full rounded-2xl bg-gradient-to-r from-teal-900/45 to-indigo-900/45 border border-teal-400/25 p-3.5 flex items-center justify-between gap-3 text-left tap-card">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-teal-500/25 text-teal-200 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-white truncate">${escapeHtml(m.title)}</p>
-              <p class="text-[11px] text-teal-200/80 truncate">Voice Guided${m.desc ? ' • ' + escapeHtml(m.desc) : ''}</p>
+                class="w-full rounded-3xl p-4 text-left bg-gradient-to-br from-teal-900/65 via-indigo-950/85 to-slate-950/95 border border-white/12 flex flex-col justify-between min-h-[132px] tap-card">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-teal-200">${ICONS.music}</span>
+            <div class="flex items-center gap-1.5">
+              ${getEyeBadgeHtml(m.eyes || 'closed')}
             </div>
           </div>
-          <span class="text-[10px] px-2.5 py-1 rounded-full bg-black/30 text-teal-100 shrink-0">Eyes Closed</span>
+          <div class="mt-3">
+            <p class="text-[10px] uppercase tracking-wider text-teal-200/80">Voice Guided</p>
+            <p class="text-sm font-semibold text-white leading-snug mt-0.5">${escapeHtml(m.title)}</p>
+            ${m.desc ? `<p class="text-[11px] text-indigo-100/75 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(m.desc)}</p>` : ''}
+          </div>
         </button>
       `).join('');
     }
@@ -9291,18 +9323,15 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       const grid = document.getElementById('med-guided-grid');
       if (grid) {
         grid.innerHTML = GUIDED_MEDITATIONS.map(m => {
-          const h = MED_CARD_HINTS[m.id] || { eyes: 'Eyes Closed OK', cheat: '' };
-          const eyeStyle = h.eyes === 'Eyes Open'
-            ? 'bg-amber-500/25 text-amber-100 border border-amber-400/30'
-            : 'bg-teal-500/20 text-teal-100 border border-teal-400/25';
+          const h = MED_CARD_HINTS[m.id] || { eyes: 'either', cheat: '' };
           return `
           <button onclick="startGuidedMeditation('${m.id}')"
                   class="rounded-3xl p-4 text-left bg-gradient-to-br ${m.grad} border border-white/12 flex flex-col justify-between min-h-[168px] tap-card">
             <div class="flex items-center justify-between gap-1.5">
               <span class="text-white/95">${m.icon}</span>
-              <div class="flex items-center gap-1">
-                <span class="text-[9px] px-2 py-0.5 rounded-full ${eyeStyle} font-medium">${h.eyes}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/30 text-teal-100 font-medium">${m.durLabel}</span>
+              <div class="flex items-center gap-1.5">
+                ${getEyeBadgeHtml(h.eyes)}
+                <span class="text-[10px] px-2.5 py-1 rounded-full bg-black/30 text-teal-100 font-medium">${m.durLabel}</span>
               </div>
             </div>
             <div class="mt-3">
