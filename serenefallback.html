@@ -1370,13 +1370,22 @@
           <label class="block text-xs text-indigo-200/80 mb-1.5">Visual Scene Pairing</label>
           <select id="mix-scene-select" class="w-full px-4 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400"></select>
         </div>
-        <label class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 cursor-pointer">
+          <label class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 cursor-pointer">
           <div>
             <p class="text-xs font-medium text-white">Show in Meditate Tab</p>
             <p class="text-[11px] text-indigo-200/65">Also lists this mix under Your Meditations</p>
           </div>
-          <input type="checkbox" id="mix-meditate-check" class="w-5 h-5 rounded accent-teal-500" />
+          <input type="checkbox" id="mix-meditate-check" onchange="toggleMixEyesRow(this.checked)" class="w-5 h-5 rounded accent-teal-500" />
         </label>
+        <div id="mix-eyes-wrap" class="hidden">
+          <label class="block text-xs text-indigo-200/80 mb-1.5">Eyes Preference (for Meditate Tab)</label>
+          <input type="hidden" id="mix-eyes-input" value="either" />
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/25 border border-white/10">
+            <button type="button" onclick="setMixEyes('open')" data-meye="open" class="mix-eye-btn py-2 rounded-lg text-xs font-medium text-indigo-200/80 transition">Open</button>
+            <button type="button" onclick="setMixEyes('either')" data-meye="either" class="mix-eye-btn py-2 rounded-lg text-xs font-semibold bg-indigo-500 text-white transition">Either</button>
+            <button type="button" onclick="setMixEyes('closed')" data-meye="closed" class="mix-eye-btn py-2 rounded-lg text-xs font-medium text-indigo-200/80 transition">Closed</button>
+          </div>
+        </div>
         <button onclick="confirmSaveCustomMix()" class="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold text-white shadow-lg tap-card">
           Save Soundscape
         </button>
@@ -7256,7 +7265,7 @@
       const sceneSel = document.getElementById('mix-scene-select');
       document.getElementById('edit-mix-id').value = editId || '';
 
-       const medCheck = document.getElementById('mix-meditate-check');
+         const medCheck = document.getElementById('mix-meditate-check');
       if (editId) {
         const mix = appState.customMixes.find(m => m.id === editId);
         if (!mix) return;
@@ -7265,6 +7274,8 @@
         descInput.value = mix.desc || '';
         sceneSel.value = mix.scene || appState.activeScene;
         if (medCheck) medCheck.checked = !!mix.inMeditate;
+        setMixEyes(mix.eyes || 'either');
+        toggleMixEyesRow(!!mix.inMeditate);
       } else {
         const hasActive = Object.values(AudioEngine.mixerValues).some(v => v > 0.01) || AudioEngine.userGenerativeOn;
         if (!hasActive) {
@@ -7276,8 +7287,26 @@
         descInput.value = '';
         sceneSel.value = appState.activeScene;
         if (medCheck) medCheck.checked = false;
+        setMixEyes('either');
+        toggleMixEyesRow(false);
       }
       openModal('modal-save-mix');
+    }
+
+    function toggleMixEyesRow(show) {
+      const wrap = document.getElementById('mix-eyes-wrap');
+      if (wrap) wrap.classList.toggle('hidden', !show);
+    }
+
+    function setMixEyes(mode) {
+      const inp = document.getElementById('mix-eyes-input');
+      if (inp) inp.value = mode;
+      document.querySelectorAll('.mix-eye-btn').forEach(btn => {
+        const active = btn.dataset.meye === mode;
+        btn.className = active
+          ? 'mix-eye-btn py-2 rounded-lg text-xs font-semibold bg-indigo-500 text-white transition'
+          : 'mix-eye-btn py-2 rounded-lg text-xs font-medium text-indigo-200/80 transition';
+      });
     }
 
 
@@ -7288,6 +7317,7 @@
       const scene = document.getElementById('mix-scene-select').value;
       const editId = document.getElementById('edit-mix-id').value;
       const inMeditate = !!document.getElementById('mix-meditate-check')?.checked;
+      const eyes = document.getElementById('mix-eyes-input')?.value || 'either';
 
       if (editId) {
         const ok = await showConfirm({
@@ -7299,7 +7329,7 @@
         if (!ok) return;
         const idx = appState.customMixes.findIndex(m => m.id === editId);
         if (idx !== -1) {
-          appState.customMixes[idx] = { ...appState.customMixes[idx], title, desc, scene, inMeditate };
+          appState.customMixes[idx] = { ...appState.customMixes[idx], title, desc, scene, inMeditate, eyes };
         }
         showToast('Custom mix updated');
       } else {
@@ -7311,6 +7341,7 @@
           desc: desc || `${Object.keys(activeLayers).length} blended layers`,
           scene,
           inMeditate,
+          eyes,
           badge: 'Custom Mix',
           icon: ICONS.mixer,
           layers: activeLayers,
@@ -9477,6 +9508,9 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
                 class="w-full rounded-3xl p-4 text-left bg-gradient-to-br from-indigo-800/70 via-purple-950/85 to-slate-950/95 border border-white/12 flex flex-col justify-between min-h-[132px] overflow-hidden tap-card">
           <div class="flex items-center justify-between gap-2">
             <span class="text-indigo-200">${ICONS.mixer}</span>
+            <div class="flex items-center gap-1.5">
+              ${getEyeBadgeHtml(m.eyes || 'either')}
+            </div>
           </div>
           <div class="mt-3 min-w-0">
             <p class="text-[10px] uppercase tracking-wider text-indigo-200/80">Custom Mix</p>
