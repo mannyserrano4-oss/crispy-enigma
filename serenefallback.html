@@ -623,9 +623,12 @@
               <span class="block w-5 h-5 rounded-full bg-white shadow absolute top-1 left-1 transition-transform duration-300"></span>
             </button>
           </div>
-          <select id="mixer-gen-style" onchange="changeMixerGenStyle(this.value)"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-twilight-800/90 border border-white/12 text-xs text-indigo-100 focus:outline-none focus:border-indigo-400">
-            <option value="drift">Infinite Drift — Warm Ambient Pads</option>
+          <button type="button" onclick="openPickerSheet('mixer-gen-style', 'Infinite Music Style', '20 non-repeating offline engines', 'music')"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-twilight-800/90 border border-white/12 text-xs text-indigo-100 flex items-center justify-between gap-2 text-left tap-card">
+            <span id="picker-lbl-mixer-gen-style" class="truncate">Infinite Drift — Warm Ambient Pads</span>
+            <svg class="w-4 h-4 text-indigo-300/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <select id="mixer-gen-style" onchange="changeMixerGenStyle(this.value)" class="hidden">            <option value="drift">Infinite Drift — Warm Ambient Pads</option>
             <option value="unwind">Celestial Harp — Plucked Arpeggios</option>
             <option value="ethereal">Ethereal Keys — Lo-Fi Rhodes</option>
             <option value="lullaby">Music Box Lullaby — Delicate Bells</option>
@@ -771,8 +774,12 @@
           </div>
           <div class="rounded-2xl glass p-3.5 space-y-1.5">
             <label for="med-guided-backdrop" class="block text-xs text-indigo-200/80">Background Sound</label>
-            <select id="med-guided-backdrop"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-twilight-800 border border-white/15 text-xs text-white focus:outline-none focus:border-teal-400">
+            <button type="button" onclick="openPickerSheet('med-guided-backdrop', 'Background Sound', 'Choose audio behind your session', 'backdrop')"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-twilight-800 border border-white/15 text-xs text-white flex items-center justify-between gap-2 text-left tap-card">
+              <span id="picker-lbl-med-guided-backdrop" class="truncate">Session Default (Recommended)</span>
+              <svg class="w-4 h-4 text-indigo-300/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <select id="med-guided-backdrop" class="hidden">
               <option value="default">Session Default (Recommended)</option>
               <option value="current">Keep What's Currently Playing</option>
               <option value="mus-tibetan">Himalayan Monastery Bowls</option>
@@ -863,9 +870,12 @@
             <!-- Background Sound Picker -->
             <div class="space-y-1.5">
               <label class="block text-xs text-indigo-200/80">Background Soundscape</label>
-              <select id="med-timer-backdrop"
-                      class="w-full px-3.5 py-3 rounded-xl bg-twilight-800 border border-white/15 text-xs text-white focus:outline-none focus:border-teal-400">
-                <option value="mus-tibetan">Himalayan Monastery Bowls</option>
+              <button type="button" onclick="openPickerSheet('med-timer-backdrop', 'Background Soundscape', 'Plays gently behind your bells', 'backdrop')"
+                      class="w-full px-3.5 py-3 rounded-xl bg-twilight-800 border border-white/15 text-xs text-white flex items-center justify-between gap-2 text-left tap-card">
+                <span id="picker-lbl-med-timer-backdrop" class="truncate">Himalayan Monastery Bowls</span>
+                <svg class="w-4 h-4 text-indigo-300/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <select id="med-timer-backdrop" class="hidden">                <option value="mus-tibetan">Himalayan Monastery Bowls</option>
                 <option value="mus-zen">Zen Garden Koto</option>
                 <option value="mus-bamboo">Bamboo Flute Mist</option>
                 <option value="world-redwood">Ancient Redwood Sanctuary</option>
@@ -1368,7 +1378,12 @@
         </div>
         <div>
           <label class="block text-xs text-indigo-200/80 mb-1.5">Visual Scene Pairing</label>
-          <select id="mix-scene-select" class="w-full px-4 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400"></select>
+          <select          <button type="button" onclick="openPickerSheet('mix-scene-select', 'Visual Scene Pairing', 'Animated background for this mix', 'scene')"
+                  class="w-full px-4 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white flex items-center justify-between gap-2 text-left tap-card">
+            <span id="picker-lbl-mix-scene-select" class="truncate">Moonlit Mountain Lake</span>
+            <svg class="w-4 h-4 text-indigo-300/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <select id="mix-scene-select" class="hidden"></select>id="mix-scene-select" class="w-full px-4 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none focus:border-indigo-400"></select>
         </div>
           <label class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 cursor-pointer">
           <div>
@@ -1421,10 +1436,15 @@
                  class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-indigo-200/40 focus:outline-none focus:border-indigo-400" />
         </div>
 
-                <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-indigo-200/80 mb-1.5">Category</label>
-            <select id="import-cat-select" onchange="autoSetImportLoop(this.value)" class="w-full px-3 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none">
+            <button type="button" onclick="openPickerSheet('import-cat-select', 'Import Category', 'Choose where this track appears', 'category')"
+                    class="w-full px-3 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white flex items-center justify-between gap-2 text-left tap-card">
+              <span id="picker-lbl-import-cat-select" class="truncate">Guided Meditation</span>
+              <svg class="w-4 h-4 text-indigo-300/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <select id="import-cat-select" onchange="autoSetImportLoop(this.value)" class="hidden">
               <option value="Guided Meditation">Guided Meditation</option>
               <option value="Sleep Story">Sleep Story</option>
               <option value="Imaginative World">Imaginative World</option>
@@ -1434,7 +1454,12 @@
           </div>
           <div>
             <label class="block text-xs text-indigo-200/80 mb-1.5">Visual Scene</label>
-            <select id="import-scene-select" class="w-full px-3 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white focus:outline-none"></select>
+            <button type="button" onclick="openPickerSheet('import-scene-select', 'Visual Scene', 'Animated background for this file', 'scene')"
+                    class="w-full px-3 py-3 rounded-xl bg-twilight-800 border border-white/15 text-sm text-white flex items-center justify-between gap-2 text-left tap-card">
+              <span id="picker-lbl-import-scene-select" class="truncate">Moonlit Mountain Lake</span>
+              <svg class="w-4 h-4 text-indigo-300/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <select id="import-scene-select" class="hidden"></select>
           </div>
         </div>
 
@@ -2144,6 +2169,22 @@
           Save Routine to Home
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 7.98: CUSTOM FROSTED-GLASS PICKER SHEET
+       ========================================================= -->
+  <div id="modal-picker" class="modal-backdrop center-desktop" style="z-index: 75;" onclick="backdropClose(event, 'modal-picker')">
+    <div class="modal-sheet">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 id="picker-title" class="text-lg font-semibold text-white">Choose Option</h3>
+          <p id="picker-sub" class="text-xs text-indigo-200/70">Tap to select</p>
+        </div>
+        <button onclick="closeModal('modal-picker')" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-indigo-100 tap-card">&times;</button>
+      </div>
+      <div id="picker-list" class="p-4 space-y-2 overflow-y-auto no-scrollbar" style="padding-bottom: calc(1.8rem + var(--safe-bottom));"></div>
     </div>
   </div>
 
@@ -6347,6 +6388,102 @@
       syncModalBodyLock();
     }
 
+    const PICKER_CAT_META = {
+      'Guided Meditation': { icon: ICONS.lotus,   sub: 'Shows in Meditate & My Imports • Non-looping' },
+      'Sleep Story':       { icon: ICONS.sparkle, sub: 'Shows in Sleep & My Imports • Non-looping' },
+      'Imaginative World': { icon: ICONS.planet,  sub: 'Shows in Worlds & My Imports • Loops' },
+      'Nature & Noise':    { icon: ICONS.rain,    sub: 'Shows in Nature & My Imports • Loops' },
+      'Infinite Music':    { icon: ICONS.music,   sub: 'Shows in Infinite Music & My Imports • Loops' }
+    };
+
+    function syncPickerButtons() {
+      ['mixer-gen-style', 'med-guided-backdrop', 'med-timer-backdrop', 'mix-scene-select', 'import-cat-select', 'import-scene-select'].forEach(id => {
+        const sel = document.getElementById(id);
+        const lbl = document.getElementById('picker-lbl-' + id);
+        if (sel && lbl && sel.selectedIndex >= 0) {
+          lbl.textContent = sel.options[sel.selectedIndex].textContent;
+        }
+      });
+    }
+
+    function openPickerSheet(selectId, title, subtitle, kind = 'default') {
+      const sel = document.getElementById(selectId);
+      const list = document.getElementById('picker-list');
+      if (!sel || !list) return;
+
+      document.getElementById('picker-title').textContent = title;
+      document.getElementById('picker-sub').textContent = subtitle || 'Tap to select';
+
+      const currentVal = sel.value;
+      const allScenes = kind === 'scene' ? getAllScenes() : [];
+
+      list.innerHTML = Array.from(sel.options).map(opt => {
+        const val = opt.value;
+        const active = val === currentVal;
+        const activeCls = active
+          ? 'bg-indigo-500/25 border-indigo-400/50 text-white'
+          : 'bg-white/5 hover:bg-white/10 border-white/10 text-indigo-100';
+
+        let leftHtml = '';
+        let mainTxt = opt.textContent;
+        let subTxt = '';
+
+        if (kind === 'scene') {
+          const sc = allScenes.find(s => s.id === val);
+          const bgStyle = sc && sc.recipe && Array.isArray(sc.recipe.sky)
+            ? `style="background: linear-gradient(135deg, ${sc.recipe.sky[0]}, ${sc.recipe.sky[1]}, ${sc.recipe.sky[2]});"`
+            : '';
+          const bgClass = (sc && !sc.recipe) ? `bg-gradient-to-br ${sc.accent}` : 'bg-indigo-950';
+          leftHtml = `<div class="w-10 h-10 rounded-xl ${bgClass} border border-white/15 shrink-0" ${bgStyle}></div>`;
+          subTxt = sc ? sc.tag : '';
+        } else if (kind === 'music') {
+          const parts = opt.textContent.split(' — ');
+          mainTxt = parts[0];
+          subTxt = parts[1] || '';
+          const preset = SOUNDSCAPE_PRESETS.find(p => p.genStyle === val);
+          leftHtml = `<div class="w-9 h-9 rounded-xl bg-white/10 text-indigo-200 flex items-center justify-center shrink-0">${preset ? preset.icon : ICONS.infinity}</div>`;
+        } else if (kind === 'backdrop') {
+          const preset = SOUNDSCAPE_PRESETS.find(p => p.id === val);
+          const icon = val === 'default' ? ICONS.sparkle : val === 'current' ? ICONS.music : val === 'silence' ? ICONS.bowl : (preset ? preset.icon : ICONS.wave);
+          subTxt = val === 'default' ? 'Uses each session’s tailored soundscape'
+            : val === 'current' ? 'Layers prompts over your active audio or custom mix'
+            : val === 'silence' ? 'No background audio — singing bowls only'
+            : (preset ? preset.badge : '');
+          leftHtml = `<div class="w-9 h-9 rounded-xl bg-white/10 text-teal-200 flex items-center justify-center shrink-0">${icon}</div>`;
+        } else if (kind === 'category') {
+          const meta = PICKER_CAT_META[val] || { icon: ICONS.music, sub: '' };
+          leftHtml = `<div class="w-9 h-9 rounded-xl bg-white/10 text-indigo-200 flex items-center justify-center shrink-0">${meta.icon}</div>`;
+          subTxt = meta.sub;
+        }
+
+        const safeVal = val.replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="selectPickerOption('${selectId}', '${safeVal}')"
+                  class="w-full p-3 rounded-2xl border ${activeCls} flex items-center justify-between gap-3 text-left tap-card transition">
+            <div class="flex items-center gap-3 min-w-0">
+              ${leftHtml}
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-white truncate">${escapeHtml(mainTxt)}</p>
+                ${subTxt ? `<p class="text-[11px] text-indigo-200/75 truncate">${escapeHtml(subTxt)}</p>` : ''}
+              </div>
+            </div>
+            ${active ? '<span class="w-5 h-5 rounded-full bg-indigo-400 text-twilight-950 flex items-center justify-center text-xs font-bold shrink-0">&#10003;</span>' : ''}
+          </button>`;
+      }).join('');
+
+      openModal('modal-picker');
+    }
+
+    function selectPickerOption(selectId, val) {
+      const sel = document.getElementById(selectId);
+      if (sel) {
+        sel.value = val;
+        sel.dispatchEvent(new Event('change'));
+      }
+      syncPickerButtons();
+      closeModal('modal-picker');
+    }
+
     function backdropClose(event, id) {
       if (event.target === event.currentTarget) {
         if (id === 'modal-confirm') resolveConfirm(false);
@@ -7290,6 +7427,7 @@
         setMixEyes('either');
         toggleMixEyesRow(false);
       }
+      syncPickerButtons();
       openModal('modal-save-mix');
     }
 
@@ -7427,6 +7565,7 @@
         setImportEyes('closed');
         autoSetImportLoop('Guided Meditation');
       }
+      syncPickerButtons();
       openModal('modal-import');
     }
 
@@ -8651,8 +8790,9 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         if (card) card.classList.toggle('border-indigo-400/50', val > 0.01);
       });
       
-            const styleSel = document.getElementById('mixer-gen-style');
+      const styleSel = document.getElementById('mixer-gen-style');
       if (styleSel) styleSel.value = AudioEngine.userGenStyle || 'drift';
+      if (typeof syncPickerButtons === 'function') syncPickerButtons();
 
       const genVolSl = document.getElementById('mixer-gen-vol');
       const genVolLbl = document.getElementById('mixer-gen-vol-val');
@@ -9209,6 +9349,7 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       syncHzUI();
       syncBilateralUI();
       syncSculptorUI();
+      syncPickerButtons();
       selectBreathPreset(appState.breathPreset);
       document.getElementById('breath-cue-btn').innerHTML =
         `<span>&#128276;</span> Chime: ${appState.breathChimes ? 'On' : 'Off'}`;
