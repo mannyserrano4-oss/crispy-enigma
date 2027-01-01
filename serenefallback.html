@@ -5083,7 +5083,7 @@
           title: preset.title,
           category: preset.badge || 'Soundscape',
           desc: preset.desc || '',
-          icon: preset.icon || '&#10024;',
+          icon: (preset.id && preset.id.startsWith('mix-')) ? ICONS.mixer : (preset.icon || ICONS.sparkle),
           scene: preset.scene || appState.activeScene
         };
 
@@ -8220,7 +8220,7 @@
       if (wrap) wrap.classList.toggle('open');
     }
 
-    async function generateAIScene() {
+     async function generateAIScene(source = 'scenes') {
       const apiKey = getGeminiKey();
       if (!apiKey) {
         showToast('Add your Gemini API key in Profile & Backups first', 'rose');
@@ -8230,11 +8230,15 @@
         showToast('WiFi needed to generate a new AI scene', 'rose');
         return;
       }
-      const input = document.getElementById('ai-scene-prompt');
+      const isImport = source === 'import';
+      const input = document.getElementById(isImport ? 'import-ai-scene-prompt' : 'ai-scene-prompt');
+      const tagInput = document.getElementById(isImport ? 'import-ai-scene-tag' : 'ai-scene-tag');
       const prompt = (input.value || '').trim();
+      const customTag = (tagInput ? tagInput.value : '').trim();
       if (!prompt) { showToast('Describe the scene you want first', 'rose'); return; }
 
-      const btn = document.getElementById('btn-gen-ai-scene');
+      const btn = document.getElementById(isImport ? 'btn-gen-import-ai-scene' : 'btn-gen-ai-scene');
+      const origLabel = btn.textContent;
       btn.textContent = 'Creating Scene...';
       btn.disabled = true;
 
@@ -8261,28 +8265,80 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         const newScene = {
           id: 'ai-' + Date.now(),
           name: String(data.name || prompt).slice(0, 32),
-          tag: String(data.tag || 'AI Scene').slice(0, 14),
+          tag: String(customTag || data.tag || 'AI Scene').slice(0, 14),
           accent: 'from-indigo-950 to-slate-950',
           orb: Array.isArray(data.orb) && data.orb.length === 2 ? data.orb : ['#a78bfa', '#38bdf8'],
           glow: data.orbGlow || 'rgba(167,139,250,0.5)',
           recipe: data.recipe
         };
 
-        appState.customScenes = [newScene, ...(appState.customScenes || [])];
-        saveState();
-        input.value = '';
-        setActiveScene(newScene.id);
-        toggleAISceneCreator();
-        showToast(`Created scene: ${newScene.name}!`);
-            } catch (err) {
+        startAIScenePreview(newScene, source);
+      } catch (err) {
         console.error(err);
         const shortMsg = String(err?.message || 'Generation failed').slice(0, 58);
         showToast(`Gemini: ${shortMsg}`, 'rose');
       } finally {
-
-        btn.textContent = 'Generate Animated Scene';
+        btn.textContent = origLabel;
         btn.disabled = false;
       }
+    }
+
+    function startAIScenePreview(sceneObj, source) {
+      pendingAIScene = sceneObj;
+      pendingAISceneSource = source;
+      playerActiveScene = sceneObj.id;
+      document.getElementById('preview-scene-tag').textContent = sceneObj.tag;
+      document.getElementById('preview-scene-name').textContent = sceneObj.name;
+      document.getElementById('scene-scrim').style.opacity = '0.12';
+      document.body.classList.add('scene-preview-open');
+      const bar = document.getElementById('ai-scene-preview-bar');
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+    }
+
+    function endAIScenePreview() {
+      const bar = document.getElementById('ai-scene-preview-bar');
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+      document.body.classList.remove('scene-preview-open');
+      document.getElementById('scene-scrim').style.opacity = document.body.classList.contains('player-open') ? '0.18' : '1';
+      playerActiveScene = document.body.classList.contains('player-open')
+        ? ((AudioEngine.currentTrack && AudioEngine.currentTrack.scene) || appState.activeScene)
+        : null;
+    }
+
+    function discardPreviewScene() {
+      pendingAIScene = null;
+      endAIScenePreview();
+      showToast('Scene discarded');
+    }
+
+    function keepPreviewScene() {
+      if (!pendingAIScene) return;
+      const kept = pendingAIScene;
+      const source = pendingAISceneSource;
+      pendingAIScene = null;
+
+      appState.customScenes = [kept, ...(appState.customScenes || [])];
+      saveState();
+      endAIScenePreview();
+      renderScenesModal();
+
+      if (source === 'import') {
+        document.getElementById('import-ai-scene-prompt').value = '';
+        document.getElementById('import-ai-scene-tag').value = '';
+        const wrap = document.getElementById('import-ai-scene-wrap');
+        if (wrap) wrap.classList.remove('open');
+        const sel = document.getElementById('import-scene-select');
+        if (sel) sel.value = kept.id;
+        syncPickerButtons();
+      } else {
+        document.getElementById('ai-scene-prompt').value = '';
+        document.getElementById('ai-scene-tag').value = '';
+        setActiveScene(kept.id);
+        toggleAISceneCreator();
+      }
+      showToast(`Saved scene: ${kept.name}!`);
     }
 
     async function deleteCustomScene(sceneId) {
