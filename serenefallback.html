@@ -7700,9 +7700,10 @@
 
       try {
         const id = 'imp-' + Date.now();
+        const durationSec = Math.round(await getAudioDurationSec(pendingImportFile));
         await idbPutBlob(id, pendingImportFile);
-              appState.importedMeta.unshift({
-          id, title, category, scene, desc, eyes, loop,
+        appState.importedMeta.unshift({
+          id, title, category, scene, desc, eyes, loop, durationSec,
           mime: pendingImportFile.type || 'audio/mpeg',
           createdAt: Date.now()
         });
@@ -9480,8 +9481,40 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
         `<span>&#128276;</span> Chime: ${appState.breathChimes ? 'On' : 'Off'}`;
     }
 
+     function getAudioDurationSec(blob) {
+      return new Promise((resolve) => {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = new Audio();
+          a.preload = 'metadata';
+          let settled = false;
+          const done = (sec) => {
+            if (settled) return;
+            settled = true;
+            URL.revokeObjectURL(url);
+            resolve(isFinite(sec) && sec > 0 ? sec : 0);
+          };
+          a.onloadedmetadata = () => done(a.duration);
+          a.onerror = () => done(0);
+          setTimeout(() => done(0), 4000);
+          a.src = url;
+        } catch (_) {
+          resolve(0);
+        }
+      });
+    }
+
     /* Imported Audio Progress Ticker */
     const impAudioEl = document.getElementById('imported-audio-player');
+    impAudioEl.addEventListener('loadedmetadata', () => {
+      if (AudioEngine.mode !== 'imported' || !AudioEngine.currentTrack || !isFinite(impAudioEl.duration)) return;
+      const meta = appState.importedMeta.find(m => m.id === AudioEngine.currentTrack.id);
+      if (meta && !meta.durationSec) {
+        meta.durationSec = Math.round(impAudioEl.duration);
+        saveState();
+        if (typeof renderMeditateImports === 'function') renderMeditateImports();
+      }
+    });
     impAudioEl.addEventListener('timeupdate', () => {
       if (AudioEngine.mode !== 'imported' || !impAudioEl.duration) return;
       document.getElementById('player-seek-slider').value = (impAudioEl.currentTime / impAudioEl.duration) * 100;
@@ -9752,13 +9785,35 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
       wrap.classList.remove('hidden');
       if (cnt) cnt.textContent = `${total} saved`;
 
-      const impHtml = impMeds.map(m => `
+      if (!window._durBackfillStarted && idb) {
+        const missing = impMeds.filter(m => !m.durationSec);
+        if (missing.length) {
+          window._durBackfillStarted = true;
+          (async () => {
+            let changed = false;
+            for (const m of missing) {
+              const blob = await idbGetBlob(m.id);
+              if (!blob) continue;
+              const sec = Math.round(await getAudioDurationSec(blob));
+              if (sec > 0) { m.durationSec = sec; changed = true; }
+            }
+            if (changed) { saveState(); renderMeditateImports(); }
+          })();
+        }
+      }
+
+      const impHtml = impMeds.map(m => {
+        const durTxt = m.durationSec
+          ? (m.durationSec < 60 ? `${m.durationSec} sec` : `${Math.max(1, Math.round(m.durationSec / 60))} min`)
+          : '';
+        return `
         <button onclick="playImportedById('${m.id}')"
                 class="w-full rounded-3xl p-4 text-left bg-gradient-to-br from-teal-900/65 via-indigo-950/85 to-slate-950/95 border border-white/12 flex flex-col justify-between min-h-[132px] overflow-hidden tap-card">
           <div class="flex items-center justify-between gap-2">
             <span class="text-teal-200">${ICONS.music}</span>
             <div class="flex items-center gap-1.5">
               ${getEyeBadgeHtml(m.eyes || 'closed')}
+              ${durTxt ? `<span class="text-[10px] px-2.5 py-1 rounded-full bg-black/30 text-teal-100 font-medium">${durTxt}</span>` : ''}
             </div>
           </div>
           <div class="mt-3 min-w-0">
@@ -9766,8 +9821,8 @@ Keep sky colors rich, deep, and restful for nighttime viewing (never bright whit
             <p class="text-sm font-semibold text-white leading-snug mt-0.5 line-clamp-2 [overflow-wrap:anywhere]">${escapeHtml(m.title)}</p>
             ${m.desc ? `<p class="text-[11px] text-indigo-100/75 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(m.desc)}</p>` : ''}
           </div>
-        </button>
-      `);
+        </button>`;
+      });
 
       const mixHtml = mixMeds.map(m => `
         <button onclick="playCustomMix('${m.id}')"
